@@ -1,6 +1,10 @@
 import { test, expect, abrir, jugar, elegirRom, esperarJuego } from './apoyo.js';
-import { partida, pokemon } from '../pruebas/fabrica.js';
+import { PERFILES } from '../docs/js/nucleo/partida.js';
+import { nombreLugar } from '../docs/js/nucleo/pk.js';
+import { partida, pokemon, general } from '../pruebas/fabrica.js';
 
+const { zonas, salvajes } = PERFILES.hgss, mapaDe = n => zonas.findIndex((l, i) => nombreLugar(l, 4) === n && salvajes.has(i));
+const R29 = mapaDe('Ruta 29'), R30 = mapaDe('Ruta 30');
 const SAVE = Buffer.from(partida('hgss', { equipo: [pokemon({ pid: 0x1234ABCD, especie: 155, lugar: 7, habilidad: 66, nivel: 14 })], medallas: 1, tiempo: 5400 }));
 
 /** Apunta lo que se ve en la pestaña Red: lo enviado y lo recibido del servidor. */
@@ -12,7 +16,7 @@ const espiarRed = page => page.evaluate(() => {
 const falso = page => page.route('**/js/emulador.js', r => r.fulfill({ contentType: 'text/javascript', body: `
   export async function arrancar({ partida }) {
     let save = partida; window.falso = { recibida: partida, guardar: s => { save = s; } };
-    return { emu: { paused: false }, ram: () => null, partida: () => save, pausar() {}, volumen: () => 0.5, abrirControles() {}, enfocar() {}, pulsar() {} };
+    return { emu: { paused: false }, ram: () => window.falso.ram?.slice() ?? null, partida: () => save, pausar() {}, volumen: () => 0.5, abrirControles() {}, enfocar() {}, pulsar() {} };
   }` }));
 const gzip = b64 => b64.startsWith('H4sI') || Buffer.from(b64, 'base64').subarray(12, 14).equals(Buffer.from([0x1F, 0x8B]));
 
@@ -62,4 +66,30 @@ test('la página no deja nada del emulador en las variables globales', async ({ 
   await jugar(page);
   // Lo único nuevo: el enganche de las ventanitas, nuestro sustituto de MediaRecorder donde no existe, y restos sin valor que el navegador no deja borrar
   expect(await page.evaluate(antes => Object.getOwnPropertyNames(window).filter(k => !antes.includes(k) && window[k] !== undefined && k !== 'MediaRecorder'), antes)).toEqual(['__xd']);
+});
+
+test('avisa al entrar en una ruta donde aún se puede capturar, y no después del primer salvaje', async ({ page }) => {
+  const equipo = [pokemon({ pid: 0x1234ABCD, especie: 155, lugar: 7 })];
+  let tiempo = 100;
+  const poner = (mapa, salvaje) => { const ram = new Uint8Array(0x60000); general(ram, 0x10000, 'hgss', { equipo, mapa, mochila: { 4: 5 }, tiempo: tiempo++ });
+    if (salvaje) ram.set(pokemon({ pid: 77, especie: 16, nivel: 3 }), 0x40000);
+    return page.evaluate(b => { falso.ram = Uint8Array.from(atob(b), c => c.charCodeAt(0)); }, Buffer.from(ram).toString('base64')); };
+  const entrar = async () => { await abrir(page); await elegirRom(page); await esperarJuego(page); };
+  const aviso = page.locator('.ventanita', { hasText: 'Ruta 29' });
+  await falso(page);
+  await entrar();
+  await poner(R29);
+  await expect(aviso).toContainText('puedes capturar');
+  if (process.env.CAPTURAS) await page.addStyleTag({ content: '#juego{background:linear-gradient(135deg,#fff,#9ad67a,#fff)!important}' });
+  if (process.env.CAPTURAS) for (const [w, a, n] of [[1280, 800, 'esc'], [360, 740, 'mov'], [667, 331, 'tum']]) { await page.setViewportSize({ width: w, height: a }); await page.screenshot({ path: `${process.env.CAPTURAS}/a-${n}.png` }); }
+  await poner(R29, true);
+  await page.waitForTimeout(4000);   // dos lecturas de memoria para darlo por cierto
+  await expect.poll(() => page.evaluate(() => __xd.estado().cola), { timeout: 20_000 }).toBe(0);
+
+  await entrar();
+  await poner(R29);
+  await page.waitForTimeout(5000);
+  await expect(aviso).toHaveCount(0);
+  await poner(R30);
+  await expect(page.locator('.ventanita', { hasText: 'Ruta 30' })).toBeVisible();
 });

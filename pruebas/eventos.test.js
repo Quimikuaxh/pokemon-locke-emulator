@@ -1,9 +1,9 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { pokemon, general, partida } from './fabrica.js';
-import { analizarPartida } from '../docs/js/nucleo/partida.js';
+import { analizarPartida, PERFILES } from '../docs/js/nucleo/partida.js';
 import { escanear } from '../docs/js/nucleo/escaner.js';
 import { Rastreador } from '../docs/js/nucleo/rastreador.js';
-import { nombreObjeto, esBall } from '../docs/js/nucleo/pk.js';
+import { nombreObjeto, nombreLugar, esBall } from '../docs/js/nucleo/pk.js';
 import { nombreEntrenador, cargoEntrenador } from '../docs/js/nucleo/entrenadores.js';
 
 const mio = (o = {}) => pokemon({ pid: 0xAABBCCDD, especie: 155, lugar: 5, ...o });
@@ -76,4 +76,25 @@ test('mochila y vencidos se leen igual del .sav', () => {
 test('nombres de objetos y entrenadores', () => {
   assert.equal(nombreObjeto(4), 'Poké Ball'); assert.ok(esBall(492) && !esBall(17));
   assert.equal(nombreEntrenador(20), 'Líder Pegaso'); assert.equal(cargoEntrenador(713), 'Líder'); assert.equal(nombreEntrenador(100), 'Entrenador n.º 100');
+});
+
+/* ── Rutas ── */
+const { zonas, salvajes } = PERFILES.hgss, mapaDe = n => zonas.findIndex((l, i) => nombreLugar(l, 4) === n && salvajes.has(i));
+const R29 = mapaDe('Ruta 29'), R30 = mapaDe('Ruta 30'), PUEBLO = zonas.findIndex(l => nombreLugar(l, 4) === 'Pueblo Primavera');
+const salvaje = (pid, o = {}) => pokemon({ pid, especie: 16, nivel: 3, ...o });
+function viaje(opciones) { const rutas = []; return { ...juego({ alLlegar: r => rutas.push(r), ...opciones }), rutas: () => rutas.splice(0) }; }
+
+test('rutas: avisa al llegar, una vez, y no en los pueblos ni sin Poké Balls', () => {
+  const j = viaje(); j.est.mapa = R29; j.paso(5); assert.deepEqual(j.rutas(), []);
+  j.paso(8, [salvaje(1)]); j.est.x++; j.paso(2); assert.equal(j.suc[0][1].primero, undefined);
+  j.est.mochila = { 4: 5 }; j.paso(3); assert.deepEqual(j.rutas(), ['Ruta 29']);   // las consigue estando en la ruta
+  j.est.mapa = PUEBLO; j.paso(3); j.est.mapa = R30; j.paso(1); assert.deepEqual(j.rutas(), []);
+  j.paso(3); assert.deepEqual(j.rutas(), ['Ruta 30']); j.est.mapa = R29; j.paso(3); assert.deepEqual(j.rutas(), []);
+});
+test('rutas: solo el primer salvaje con Poké Balls gasta la ruta, también si se reinicia', () => {
+  const j = viaje({ balls: true, rutas: ['Ruta 30'] }), primeros = () => j.suc.splice(0).filter(x => x[0] === 'salvaje').map(x => !!x[1].primero);
+  j.est.mapa = R30; j.paso(3); assert.deepEqual(j.rutas(), []);
+  j.est.mapa = R29; j.paso(1, [salvaje(1)]); j.paso(8, [salvaje(1)]); assert.deepEqual(j.rutas(), []);
+  j.est.x++; j.paso(1); j.paso(8, [salvaje(2)]); assert.deepEqual(primeros(), [true, false]);
+  j.est.tiempo = 5; j.est.x++; j.paso(3); j.paso(8, [salvaje(3)]); assert.deepEqual(primeros(), [false]); assert.deepEqual(j.rutas(), []);
 });

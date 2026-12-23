@@ -1,5 +1,5 @@
 // Convierte lecturas sucesivas de memoria en sucesos: inicial, salvajes, capturas, muertes, combates, objetos, medallas, reinicios.
-import { esBall } from './pk.js';
+import { esBall, nombreLugar } from './pk.js';
 import { importante } from './entrenadores.js';
 const CONFIRMAR = 2;     // lecturas seguidas para dar algo por cierto
 const PERDER = 4;        // lecturas sin verlo para dar el combate por terminado
@@ -11,7 +11,7 @@ const ficha = m => ({ clave: m.clave, especie: m.especie, nivel: m.nivel ?? m.ni
   habilidad: m.habilidad, gen: m.gen, variocolor: m.variocolor });
 
 export class Rastreador {
-  constructor({ propios = [], muertos = [], medallas = null, balls = false, emitir }) {
+  constructor({ propios = [], muertos = [], medallas = null, balls = false, rutas = [], emitir, alLlegar = () => {} }) {
     this.propios = new Set(propios);
     this.muertos = new Set(muertos);
     this.medallas = medallas;
@@ -21,6 +21,10 @@ export class Rastreador {
     this.posibles = new Map();
     this.caidos = new Map();
     this.balls = balls;              // ya ha tenido Poké Balls alguna vez
+    this.gastadas = new Set(rutas);  // rutas donde ya salió el primer salvaje teniendo Poké Balls: ese era el que contaba
+    this.anunciadas = new Set();
+    this.alLlegar = alLlegar;
+    this.sitio = { ruta: null, veces: 0 };
     this.empezando = !propios.length; // todavía no hay ningún Pokémon en el servidor: falta por elegir el inicial
     this.combate = null;
     this.rivales = new Map();        // Pokémon de entrenadores ya vistos: pueden quedarse un rato en la memoria
@@ -51,8 +55,18 @@ export class Rastreador {
     this.#combates(equipo, mons, general);
     this.#objetos(general);
     this.#salvajes(equipo, mons, general);
+    this.#rutas(general);
     for (const m of general.equipo) if (!m.esHuevo && m.lugar) this.propios.add(m.clave);
     this.ultimo = general;
+  }
+
+  /** Avisa una vez por sesión de cada ruta donde todavía se puede capturar. Ver un salvaje a medio confirmar lo retrasa. */
+  #rutas(g) {
+    const ruta = nombreLugar(g.lugar, g.gen), s = this.sitio;
+    s.veces = ruta === s.ruta ? s.veces + 1 : 1; s.ruta = ruta;
+    if (!ruta || !this.balls || !g.hayPokemon || s.veces < CONFIRMAR || this.posibles.size || this.gastadas.has(ruta) || this.anunciadas.has(ruta)) return;
+    this.anunciadas.add(ruta);
+    this.alLlegar(ruta);
   }
 
   #inicial(g) {
@@ -168,7 +182,9 @@ export class Rastreador {
       this.posibles.delete(k);
       this.salvajes.set(k, { m, lugar: g.lugar, pos: g.pos, ausente: 0, cero: 0, edad: 0, nuevo: true });
       nuevo = true;
-      this.emitir('salvaje', { ...ficha(m), lugar: g.lugar });
+      const ruta = nombreLugar(g.lugar, g.gen), primero = this.balls && !!ruta && !this.gastadas.has(ruta);
+      if (primero) this.gastadas.add(ruta);
+      this.emitir('salvaje', { ...ficha(m), lugar: g.lugar, ...(primero && { primero }) });
     }
     for (const k of this.posibles.keys()) if (!vistos.has(k)) this.posibles.delete(k);
 

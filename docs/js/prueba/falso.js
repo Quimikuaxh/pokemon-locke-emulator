@@ -24,7 +24,9 @@ const VISTAS = {
     jugando: d.sesiones.some(s => s.jugador === j.id && !s.fin && Date.now() - Date.parse(s.latido) < 18e4) }; }),
   publico_capturas: d => d.capturas.map(c => ({ ...c, muerto: viva(d, c.jugador).some(m => m.clave === c.clave) }))
 };
-const val = (f, c) => c.includes('->>') ? f[c.split('->>')[0]]?.[c.split('->>')[1]] : f[c];
+// Como en Postgres, ->> devuelve siempre texto
+const texto = v => v === undefined || v === null ? null : typeof v === 'object' ? JSON.stringify(v) : String(v);
+const val = (f, c) => c.includes('->>') ? texto(f[c.split('->>')[0]]?.[c.split('->>')[1]]) : f[c];
 
 class Consulta {
   constructor(t) { this.t = t; this.f = []; this.que = 'select'; }

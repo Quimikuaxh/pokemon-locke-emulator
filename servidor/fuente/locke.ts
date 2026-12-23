@@ -100,11 +100,13 @@ async function iniciar(jug: any, c: any) {
     q(db.from('capturas').select('clave').eq('jugador', jug.id)),
     q(db.from('muertes').select('clave').eq('jugador', jug.id)),
     // Si se reinició al jugador después, vuelve a empezar sin Poké Balls
-    q(db.from('eventos').select('tipo').eq('jugador', jug.id).in('tipo', ['poke_balls', 'jugador_reiniciado']).order('id', { ascending: false }).limit(1))
+    q(db.from('eventos').select('id, tipo').eq('jugador', jug.id).in('tipo', ['poke_balls', 'jugador_reiniciado']).order('id', { ascending: false }).limit(1))
   ]);
+  // Rutas donde ya ha salido el primer salvaje que cuenta para la captura
+  const rutas = balls[0]?.tipo !== 'poke_balls' ? [] : await q(db.from('eventos').select('ruta:datos->>ruta').eq('jugador', jug.id).eq('tipo', 'salvaje').eq('datos->>primero', 'true').gt('id', balls[0].id));
   // La partida solo sale cifrada, con una llave que cambia en cada sesión
   const llave = await llaveDeSesion(SECRETA, ses.id);
-  return { sesion: ses.id, entrega: await entregarLlave(llave, c.publica, ses.id), partida: gz && await cifrar(llave, gz, ses.id, 'bajar'), perfil: cfg.perfil, turbo: cfg.turbo, medallas: previa ? jug.medallas : null, balls: balls[0]?.tipo === 'poke_balls',
+  return { sesion: ses.id, entrega: await entregarLlave(llave, c.publica, ses.id), partida: gz && await cifrar(llave, gz, ses.id, 'bajar'), perfil: cfg.perfil, turbo: cfg.turbo, medallas: previa ? jug.medallas : null, balls: balls[0]?.tipo === 'poke_balls', rutas: [...new Set(rutas.map((x: any) => x.ruta))],
     propios: caps.map((x: any) => x.clave), muertos: mue.map((x: any) => x.clave), nick: jug.nick, ...v };
 }
 
@@ -126,6 +128,7 @@ async function registrar(jug: any, ses: any, lista: any) {
       datos = { clave: d.clave, especie: num(d.especie, 2000), pokemon: nombreEspecie(num(d.especie, 2000) ?? 0), nivel: num(d.nivel, 100),
         naturaleza: nombreNaturaleza(num(d.naturaleza, 24) ?? 99), habilidad: nombreHabilidad(num(d.habilidad, 400) ?? 0), ruta,
         ...(d.variocolor === true && { variocolor: true }) };
+      if (e.tipo === 'salvaje' && d.primero === true && ruta) datos.primero = true;
       if (e.tipo === 'no_capturado') datos.resultado = ['debilitado', 'escapado', 'reinicio', 'cierre'].includes(d.resultado) ? d.resultado : 'escapado';
     } else if (e.tipo === 'medalla') datos = { total: num(d.total, 16), ruta };
     else if (e.tipo === 'combate') {

@@ -1,9 +1,9 @@
 // Lectura de partidas guardadas (.sav) y del mismo bloque cuando está en la memoria de la consola.
 import { leerPokemon, TAM_CAJA, TAM_EQUIPO4, TAM_EQUIPO5 } from './pk.js';
-import { MAPAS_PT, MAPAS_HGSS } from './datos.js';
+import { MAPAS_PT, MAPAS_HGSS, SALVAJES_HGSS } from './datos.js';
 
 // mochila: todos los bolsillos seguidos, en huecos de 4 bytes (objeto y cantidad): dónde empieza y cuántos hay.
-// vencidos: un bit por entrenador al que se ha ganado, por su número. Datos de PKHeX y pret.
+// salvajes: mapas donde salen Pokémon andando. vencidos: un bit por entrenador al que se ha ganado, por su número. Datos de PKHeX y pret.
 export const PERFILES = {
   dp:   { nombre: 'Diamante / Perla', gen: 4, general: 0xC100, pie: 0x14, alm: 0xC100, almTam: 0x121E0, cajas: 4, cajaTam: 0xFF0, nCajas: 18,
           ent: 0x64, equipo: 0x98, mapa: 0x1238, x: 0x1240, y: 0x1244, medallasMax: 8, zonas: MAPAS_PT, mochila: [0x624, 476] },
@@ -11,7 +11,7 @@ export const PERFILES = {
           ent: 0x68, equipo: 0xA0, mapa: 0x1280, x: 0x1288, y: 0x128C, medallasMax: 8, zonas: MAPAS_PT, mochila: [0x630, 476] },
   hgss: { nombre: 'HeartGold / SoulSilver', gen: 4, general: 0xF628, pie: 0x10, alm: 0xF700, almTam: 0x12310, cajas: 0, cajaTam: 0x1000, nCajas: 18,
           ent: 0x64, equipo: 0x98, mapa: 0x1234, x: 0x123C, y: 0x1240, medallasMax: 16, zonas: MAPAS_HGSS,
-          mochila: [0x644, 486], vencidos: [0x10C4 + 0x550 / 8, 738] },
+          mochila: [0x644, 486], vencidos: [0x10C4 + 0x550 / 8, 738], salvajes: new Set(SALVAJES_HGSS) },
   bw:   { nombre: 'Negro / Blanco', gen: 5, ranura: 0x24000, sumas: 0x23F00, sumasTam: 0x8C, ent: 0x19400, equipo: 0x18E08,
           cajasDe: 0x400, medallas: 0x21204, medallasMax: 8 },
   b2w2: { nombre: 'Negro 2 / Blanco 2', gen: 5, ranura: 0x26000, sumas: 0x25F00, sumasTam: 0x94, ent: 0x19400, equipo: 0x18E08,
@@ -58,6 +58,7 @@ export function leerGeneral(b, base, id) {
     g.horas = u16(b, t + 0x22); g.min = b[t + 0x24]; g.seg = b[t + 0x25];
     g.mapa = u16(b, base + P.mapa);
     g.lugar = P.zonas[g.mapa] || 0;
+    g.hayPokemon = !!P.salvajes?.has(g.mapa);
     g.dinero = u32(b, t + 0x14);
     g.mochila = leerMochila(b, base, P);
     if (P.vencidos) g.vencidos = b.slice(base + P.vencidos[0], base + P.vencidos[0] + Math.ceil(P.vencidos[1] / 8));

@@ -26,9 +26,13 @@ maps={m[1]:int(m[2]) for m in re.finditer(r'#define (MAP_\w+)\s+(\d+)',(inc/'map
 secs={m[1]:int(m[2]) for m in re.finditer(r'#define (MAPSEC_\w+)\s+(\d+)',(inc/'map_sections.h').read_text())}
 hg={}
 cur=None
+# Mapas donde salen Pokémon salvajes andando (hierba o cueva); los de solo agua no cuentan
+enc={e['map'] for e in json.loads((R/'pokeheartgold/files/fielddata/encountdata/gs_enc_data.json').read_text())['encounters'] if e['land']['rate']}
+andando=[]
 for l in (R/'pokeheartgold/src/data/map_headers.h').read_text().split('\n'):
     if m:=re.search(r'\[(MAP_\w+)\] = \{',l): cur=maps[m[1]]
     elif m:=re.search(r'\.mapsec = (MAPSEC_\w+)',l): hg[cur]=secs[m[1]]
+    elif (m:=re.search(r'\.wildEncounterBank = ENCDATA_(\w+)',l)) and m[1] in enc: andando.append(cur)
 # Platino
 ids=[x.strip() for x in (R/'pokeplatinum/generated/map_headers.txt').read_text().split('\n') if x.strip()]
 mens=[m['id'] for m in json.loads((R/'pokeplatinum/res/text/location_names.json').read_text())['messages']]
@@ -49,6 +53,7 @@ export const LUGARES4={j(loc4)};
 export const LUGARES5={j(loc5)};
 export const MAPAS_PT={j(arr(pt))};
 export const MAPAS_HGSS={j(arr(hg))};
+export const SALVAJES_HGSS={j(sorted(andando))};
 """)
 print(len(esp),len(hab),len(nat),len(loc4),len(loc5),'pt',len(pt),'/',len(ids),'hg',len(hg),'/',len(maps))
 for n,t in (('MAP_HEADER_ROUTE_201',pt),('MAP_HEADER_ETERNA_FOREST',pt)): print(n,loc4[t[ids.index(n)]])
