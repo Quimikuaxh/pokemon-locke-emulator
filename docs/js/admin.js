@@ -52,9 +52,12 @@ const ORIGEN = { huevo: 'huevo', intercambio: 'intercambio', otro: 'regalo, inic
 const ficha = d => `${d.pokemon}${d.nivel ? ' Nv. ' + d.nivel : ''}${d.variocolor ? ' (variocolor)' : ''}`;
 const rasgos = d => `${d.naturaleza}, ${d.habilidad}`;
 const en = d => d.ruta ? ` en ${d.ruta}` : '';
+const HUBO = { inicial: ['inicial', 'iniciales'], captura: ['captura', 'capturas'], salvaje: ['encuentro salvaje', 'encuentros salvajes'], combate: ['combate con entrenador', 'combates con entrenadores'], muerte: ['muerte', 'muertes'], medalla: ['medalla', 'medallas'], objeto: ['objeto', 'objetos'] };
+const hubo = d => Object.keys(HUBO).filter(k => d.hubo?.[k]).map(k => plural(d.hubo[k], ...HUBO[k])).join(', ');
 const TIPOS = {
   sesion_inicio: ['Empieza a jugar', d => d.partida === 'nueva' ? 'Partida nueva' : `Continúa su partida (${tiempo(d.tiempo)} jugadas)`, 'sesion'],
   sesion_cierre: ['Cierra el juego', d => `${duracion(d.duracion || 0)} de sesión; ${MOTIVO[d.motivo] || d.motivo}${d.sin_guardar ? '. La última partida no llegó a subirse' : ''}`, 'sesion'],
+  sin_guardar: ['Salió sin guardar', d => `Perdió ${d.tiempo ? duracion(d.tiempo) + ' de juego' : 'lo último que hizo'}${hubo(d) ? ': ' + hubo(d) : ''}. Esa vez, ${MOTIVO[d.motivo] || d.motivo}`, 'aviso-f'],
   sesion_reanudada: ['Vuelve la señal', d => `Sin señal desde ${fecha(d.sin_senal_desde)}`, 'sesion'],
   partida_guardada: ['Guarda la partida', d => `${tiempo(d.tiempo)} jugadas, ${plural(d.medallas, 'medalla', 'medallas')}${en(d)}. Equipo: ${(d.equipo || []).join(', ') || 'vacío'}${d.avisos?.length ? '. OJO: ' + d.avisos.map(a => AVISOS[a] || a).join('; ') : ''}`, d => d.avisos?.length ? 'aviso-f' : ''],
   salvaje: ['Aparece salvaje', d => `${ficha(d)}${en(d)} (${rasgos(d)})`],
@@ -72,7 +75,7 @@ const TIPOS = {
   vidas_cambiadas: ['Vidas cambiadas', d => `De ${d.antes} a ${d.ahora}`], muerte_anulada: ['Muerte anulada', d => d.pokemon], muerte_restaurada: ['Muerte restaurada', d => d.pokemon],
   partida_restaurada: ['Copia restaurada', d => `La del ${fecha(d.de)} (${tiempo(d.tiempo)} jugadas)`, 'sesion'], jugador_reiniciado: ['Jugador reiniciado', () => 'Partidas, capturas y muertes borradas', 'sesion']
 };
-const GRUPOS = { todo: ['Todo', null], sesiones: ['Sesiones y guardados', ['sesion_inicio', 'sesion_cierre', 'sesion_reanudada', 'partida_guardada', 'reinicio']], encuentros: ['Salvajes y capturas', ['inicial', 'salvaje', 'captura', 'no_capturado', 'obtenido', 'poke_balls']], combates: ['Combates y medallas', ['combate', 'combate_fin', 'medalla']], objetos: ['Objetos', ['objeto', 'poke_balls']], muertes: ['Muertes', ['muerte', 'muerte_anulada', 'muerte_restaurada']] };
+const GRUPOS = { todo: ['Todo', null], sesiones: ['Sesiones y guardados', ['sesion_inicio', 'sesion_cierre', 'sin_guardar', 'sesion_reanudada', 'partida_guardada', 'reinicio']], encuentros: ['Salvajes y capturas', ['inicial', 'salvaje', 'captura', 'no_capturado', 'obtenido', 'poke_balls']], combates: ['Combates y medallas', ['combate', 'combate_fin', 'medalla']], objetos: ['Objetos', ['objeto', 'poke_balls']], muertes: ['Muertes', ['muerte', 'muerte_anulada', 'muerte_restaurada']] };
 /** El detalle con su icono delante; el hueco se deja siempre para que los textos queden en columna. El equipo guardado va como 'Nombre nivel'. */
 const conIcono = (d, texto) => h('div', { class: 'suceso' }, h('span', { class: 'hueco' }, d.pokemon && iconoPokemon(d.especie, d.pokemon)),
   h('div', {}, texto, d.equipo?.length > 0 && h('div', { class: 'equipo-i' }, d.equipo.map(m => iconoPokemon(0, m.replace(/ \d+$/, ''))))));

@@ -54,8 +54,8 @@ async function vidasDe(j: any) {
 
 /* ─────────────── Jugador ─────────────── */
 
-async function sesionViva(jug: any, id: unknown) {
-  const s = await q(db.from('sesiones').select('*').eq('id', uuid(id)).eq('jugador', jug.id).maybeSingle());
+async function sesionViva(jug: any, c: any) {
+  const s = await q(db.from('sesiones').select('*').eq('id', uuid(c.sesion)).eq('jugador', jug.id).maybeSingle());
   if (!s) throw new Fallo(409, 'Esta sesión ya no existe', 'sesion');
   if (s.fin) {
     if (s.motivo !== 'sin_senal') throw new Fallo(409, 'El juego se ha abierto en otro sitio o la sesión se ha cerrado. Vuelve a entrar.', 'sesion');
@@ -64,7 +64,7 @@ async function sesionViva(jug: any, id: unknown) {
     await q(db.from('sesiones').update({ fin: null, motivo: null }).eq('id', s.id));
     await suceso(jug.id, s.id, 'sesion_reanudada', { sin_senal_desde: s.latido });
   }
-  await q(db.from('sesiones').update({ latido: new Date().toISOString() }).eq('id', s.id));
+  await q(db.from('sesiones').update({ latido: new Date().toISOString(), ...(c.tiempo !== undefined && { tiempo: num(c.tiempo, 4e6) }) }).eq('id', s.id));
   return s;
 }
 
@@ -75,6 +75,25 @@ async function bajar(archivo: string) {
   const { data, error } = await db.storage.from('partidas').download(archivo);
   if (error || !data) throw new Error('No se ha podido leer la partida guardada: ' + (error?.message || ''));
   return new Uint8Array(await data.arrayBuffer());
+}
+
+const AVANCE = ['inicial', 'salvaje', 'captura', 'muerte', 'combate', 'medalla', 'objeto'];
+const MARGEN = 120;                // segundos de juego sin guardar que no merecen aviso si no pasó nada
+
+/** Si en la última sesión se avanzó sin guardar, lo apunta para los administradores. Es un aviso: también pasa con un corte de luz. */
+async function avisarSinGuardar(jug: any, previa: any) {
+  const s = (await q(db.from('sesiones').select('*').eq('jugador', jug.id).order('inicio', { ascending: false }).limit(1)))[0];
+  if (!s) return;
+  const base = (await q(db.from('eventos').select('id, momento').eq('jugador', jug.id).in('tipo', ['partida_guardada', 'partida_restaurada', 'jugador_reiniciado']).order('id', { ascending: false }).limit(1)))[0];
+  if (base && Date.parse(s.latido) <= Date.parse(base.momento)) return;
+  // Lo perdido en un reinicio de la consola ya quedó apuntado entonces
+  const reinicio = (await q(db.from('eventos').select('id').eq('sesion', s.id).eq('tipo', 'reinicio').order('id', { ascending: false }).limit(1)))[0];
+  const ev = await q(db.from('eventos').select('tipo').eq('sesion', s.id).in('tipo', AVANCE).gt('id', Math.max(base?.id ?? 0, reinicio?.id ?? 0)));
+  const tiempo = s.tiempo == null ? 0 : Math.max(0, s.tiempo - (previa?.tiempo ?? 0));
+  if (!ev.length && tiempo < MARGEN) return;
+  const hubo: Record<string, number> = {};
+  for (const e of ev) hubo[e.tipo] = (hubo[e.tipo] || 0) + 1;
+  await suceso(jug.id, s.id, 'sin_guardar', { tiempo, hubo, motivo: s.motivo || 'reemplazada' });
 }
 
 async function iniciar(jug: any, c: any) {
@@ -90,6 +109,7 @@ async function iniciar(jug: any, c: any) {
   const previa = await ultimaPartida(jug.id);
   const gz = previa ? await bajar(previa.archivo) : null;   // si falla, NO se empieza una partida nueva
 
+  await avisarSinGuardar(jug, previa);
   const ahora = new Date().toISOString();
   const abiertas = await q(db.from('sesiones').update({ fin: ahora, motivo: 'reemplazada' }).eq('jugador', jug.id).is('fin', null).select('id, inicio'));
   for (const s of abiertas) await suceso(jug.id, s.id, 'sesion_cierre', { motivo: 'reemplazada', duracion: Math.round((Date.now() - Date.parse(s.inicio)) / 1000) });
@@ -153,13 +173,13 @@ async function registrar(jug: any, ses: any, lista: any) {
 }
 
 async function latido(jug: any, c: any) {
-  const s = await sesionViva(jug, c.sesion);
+  const s = await sesionViva(jug, c);
   await registrar(jug, s, c.eventos);
   return vidasDe(jug);
 }
 
 async function cerrar(jug: any, c: any) {
-  const s = await sesionViva(jug, c.sesion);
+  const s = await sesionViva(jug, c);
   await registrar(jug, s, c.eventos);
   await q(db.from('sesiones').update({ fin: new Date().toISOString(), motivo: 'jugador' }).eq('id', s.id));
   await suceso(jug.id, s.id, 'sesion_cierre', { motivo: 'jugador', duracion: Math.round((Date.now() - Date.parse(s.inicio)) / 1000), sin_guardar: c.sin_guardar === true });
@@ -222,7 +242,7 @@ async function archivar(jug: any, sesion: string | null, gz: Uint8Array, sha: st
 }
 
 async function guardar(jug: any, c: any) {
-  const s = await sesionViva(jug, c.sesion);
+  const s = await sesionViva(jug, c);
   await registrar(jug, s, c.eventos);
   if (typeof c.datos !== 'string' || c.datos.length > 1.5e6) throw new Fallo(413, 'Partida no válida');
   let gz: Uint8Array, sav: Uint8Array;

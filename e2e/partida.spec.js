@@ -93,3 +93,47 @@ test('avisa al entrar en una ruta donde aún se puede capturar, y no después de
   await poner(R30);
   await expect(page.locator('.ventanita', { hasText: 'Ruta 30' })).toBeVisible();
 });
+
+test('salir sin guardar avisa a los administradores cuando el jugador vuelve', async ({ page }) => {
+  await jugar(page);
+  await page.evaluate(async save => {
+    const { llamar, sb } = await import('/js/api.js'), { crearPar, recibirLlave, cifrar } = await import('/js/nucleo/cifrado.js');
+    const rom = (await sb.from('config').select('*').single()).data.rom_sha256;
+    const entrar = async () => { const par = await crearPar(), p = await llamar('iniciar', { rom, publica: par.publica }); return { ...p, llave: await recibirLlave(par.privada, p.entrega, p.sesion) }; };
+    const e = (tipo, datos = {}) => ({ uid: crypto.randomUUID(), tipo, datos, momento: new Date().toISOString() });
+    const bicho = { clave: '00000001-00000002', especie: 16, nivel: 3, lugar: 126, gen: 4 }, avisos = async () => (await sb.from('eventos').select('*').eq('tipo', 'sin_guardar')).data.map(x => x.datos);
+    const guardar = async p => { const gz = new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(save), c => c.charCodeAt(0))]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+      await llamar('guardar', { sesion: p.sesion, tiempo: 5400, eventos: [], datos: await cifrar(p.llave, gz, p.sesion, 'subir') }); };
+    const pasos = window.pasos = [], apuntar = async () => pasos.push((await avisos()).length);
+    let p = await entrar(); await llamar('latido', { sesion: p.sesion, tiempo: 20, eventos: [] });
+    p = await entrar(); await apuntar();                                   // 20 segundos y nada registrado: no avisa
+    await llamar('latido', { sesion: p.sesion, tiempo: 5000, eventos: [e('salvaje', bicho)] }); await guardar(p);
+    await llamar('cerrar', { sesion: p.sesion, tiempo: 5430, eventos: [] });
+    p = await entrar(); await apuntar();                                   // guardó y salió: no avisa
+    await llamar('latido', { sesion: p.sesion, tiempo: 9000, eventos: [e('captura', bicho), e('reinicio', { tiempo_antes: 9000, tiempo_ahora: 5400 })] });
+    await llamar('cerrar', { sesion: p.sesion, tiempo: null, eventos: [] });
+    p = await entrar(); await apuntar();                                   // lo perdido fue un reinicio, que ya tiene su línea
+    await llamar('latido', { sesion: p.sesion, tiempo: 6120, eventos: [e('salvaje', bicho), e('captura', bicho), e('combate', { rivales: [{ especie: 19, nivel: 4 }], lugar: 126, gen: 4 })] });
+    await llamar('cerrar', { sesion: p.sesion, tiempo: 6180, eventos: [] });
+    p = await entrar(); await apuntar();
+    p = await entrar(); await apuntar();                                   // no se repite
+  }, SAVE.toString('base64'));
+  expect(await page.evaluate(() => pasos)).toEqual([0, 0, 0, 1, 1]);
+  await page.goto('/admin.html');
+  const fila = page.getByRole('row', { name: /Salió sin guardar/ });
+  await expect(fila).toContainText('Perdió 13 min de juego: 1 captura, 1 encuentro salvaje, 1 combate con entrenador. Esa vez, lo cerró el jugador');
+  if (process.env.CAPTURAS) for (const [w, a, n] of [[1280, 800, 'esc'], [390, 844, 'mov']]) { await page.setViewportSize({ width: w, height: a }); await fila.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.CAPTURAS}/s-${n}.png` }); }
+  await page.getByLabel('Mostrar').selectOption('sesiones');
+  await expect(fila).toBeVisible();
+});
+
+test('la página envía el tiempo de juego que ve en la consola', async ({ page }) => {
+  await falso(page);
+  await abrir(page);
+  await espiarRed(page);
+  await elegirRom(page);
+  await esperarJuego(page);
+  const ram = new Uint8Array(0x60000); general(ram, 0x10000, 'hgss', { equipo: [pokemon({ pid: 0x1234ABCD, especie: 155, lugar: 7 })], mapa: R29, tiempo: 777 });
+  await page.evaluate(b => { falso.ram = Uint8Array.from(atob(b), c => c.charCodeAt(0)); }, Buffer.from(ram).toString('base64'));
+  await expect.poll(() => page.evaluate(() => red.find(x => x.accion === 'latido')?.tiempo), { timeout: 20_000 }).toBe(777);
+});

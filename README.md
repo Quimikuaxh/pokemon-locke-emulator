@@ -57,6 +57,7 @@ Entra en `admin.html`:
 - **Muertes**: se cuentan en directo cuando un miembro del equipo llega a 0 PS, aunque después no se guarde. Cada Pokémon quita como mucho una vida. En la ficha del jugador se puede anular una muerte.
 - **Salvajes**: se apuntan al empezar el combate y, al acabar, si se capturó, se debilitó o se escapó.
 - **Cierres**: si el jugador cierra la pestaña se apunta al momento. Si se va la luz, a los 3 minutos sin señal.
+- **Salir sin guardar**: si el jugador avanzó en el juego y se fue sin guardar, cuando vuelve a entrar sale «Salió sin guardar» en el registro, con el tiempo perdido y lo que había pasado. Es un aviso, no una sanción: también salta con un corte de luz. Con menos de 2 minutos sin guardar y sin nada registrado, no avisa.
 
 ## Juegos compatibles
 Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco 2, y los hacks que mantengan el formato original de partida. En 5.ª generación el registro no muestra la ruta de los salvajes que no se capturan. Los hacks que añadan especies nuevas no son compatibles.

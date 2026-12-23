@@ -38,7 +38,6 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
   - el parche se aplica en memoria en cada arranque y la ROM resultante no se guarda nunca en el navegador. En el navegador quedan solo la ROM base y un parche: el nuevo sustituye al anterior, para que no se acumulen. Para no descargarlo cada vez, se guarda cifrado en el navegador y el servidor da la clave al iniciar sesión de juego
 
   Por comprobar antes de programarlo: que Sacred Gold randomizado se lea bien, y cuánto pesa cada parche. Con 30 jugadores tienen que caber junto a los saves en 1 GB (unos 17 MB por parche como mucho). Medir también el tiempo de arranque y la memoria, sobre todo en móvil.
-- **Aviso al volver tras cerrar sin guardar.** Si lo último que registró el servidor es posterior a la última partida guardada, avisar a los administradores cuando el jugador vuelve a entrar y dejarlo en el registro. Es un aviso, no una sanción: también salta con un corte de luz o un cierre del navegador. Lo ven solo los administradores, en principio (Jose, 23/12/2026).
 
 - **Ruleta de premios y wondertrade** (Jose, 23/12/2026; más adelante, detalle por definir). Se podrán usar tras ciertos puntos de la partida, se verán en la web, y la propia web meterá el premio o el Pokémon en el save, como con PKHeX. A tener en cuenta:
   - lo hace el servidor sobre la última partida guardada, nunca el navegador, y queda en el registro

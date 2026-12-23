@@ -108,6 +108,7 @@ async function jugar(rom, p, llave) {
     if (tipo === 'muerte') vidas.textContent = Math.max(0, +vidas.textContent - 1);
   } });
 
+  const jugado = () => rastro.ultimo?.tiempo ?? null;   // para saber en el servidor si se cierra sin guardar
   function rutaNueva(ruta) {
     avisar({ titulo: `${ruta}: puedes capturar`, texto: 'Solo cuenta el primer salvaje.', ball: true, dura: 12000 });
   }
@@ -120,7 +121,7 @@ async function jugar(rom, p, llave) {
     if (enviando || subiendo || fin) return;
     if (!cola.length && Date.now() - ultimoEnvio < 60000) return;
     enviando = true; const lote = cola.slice(0, 100);
-    try { const r = await llamar('latido', { sesion: p.sesion, eventos: lote }); cola.splice(0, lote.length); ultimoEnvio = Date.now(); red.hidden = true; if (!cola.length) ponerVidas(r); }
+    try { const r = await llamar('latido', { sesion: p.sesion, tiempo: jugado(), eventos: lote }); cola.splice(0, lote.length); ultimoEnvio = Date.now(); red.hidden = true; if (!cola.length) ponerVidas(r); }
     catch (e) { ultimoEnvio = Date.now(); fallo(e); } finally { enviando = false; }
   }
 
@@ -145,14 +146,14 @@ async function jugar(rom, p, llave) {
     while (enviando) await new Promise(x => setTimeout(x, 100));
     const lote = cola.slice(0, 100);
     try {
-      const v = await llamar('guardar', { sesion: p.sesion, eventos: lote, datos: await cifrar(llave, await flujo(datos, new CompressionStream('gzip')), p.sesion, 'subir') });
+      const v = await llamar('guardar', { sesion: p.sesion, tiempo: jugado(), eventos: lote, datos: await cifrar(llave, await flujo(datos, new CompressionStream('gzip')), p.sesion, 'subir') });
       cola.splice(0, lote.length); enServidor = r; pendiente = false; guardado = Date.now(); ultimoEnvio = Date.now(); red.hidden = true; ponerVidas(v);
     } catch (e) { fallo(e); } finally { subiendo = false; pintarEstado(); }
   }
 
   const relojes = [setInterval(mirar, 1000), setInterval(revisar, 2500), setInterval(latir, 2000), setInterval(pintarEstado, 30000)];
   const antes = e => { if (pendiente || subiendo) { e.preventDefault(); e.returnValue = ''; } };
-  const adios = () => { if (fin) return; rastro.terminar(); despedir('cerrar', { sesion: p.sesion, eventos: cola.slice(0, 60), sin_guardar: pendiente }); };
+  const adios = () => { if (fin) return; rastro.terminar(); despedir('cerrar', { sesion: p.sesion, tiempo: jugado(), eventos: cola.slice(0, 60), sin_guardar: pendiente }); };
   const vuelve = e => { if (e.persisted) location.reload(); };
   // Las teclas del juego no mueven la página; si el foco se ha quedado fuera, vuelve al juego
   const teclas = e => {
@@ -174,7 +175,7 @@ async function jugar(rom, p, llave) {
     await revisar(); await revisar();
     if (!confirm(pendiente ? 'La última partida todavía no ha llegado al servidor. Si cierras ahora, la perderás. ¿Cerrar?' : '¿Cerrar el juego? Lo que no hayas guardado dentro del juego se perderá.')) return;
     rastro.terminar();
-    try { await llamar('cerrar', { sesion: p.sesion, eventos: cola.slice(0, 100), sin_guardar: pendiente }); } catch (e) { console.error(e); }
+    try { await llamar('cerrar', { sesion: p.sesion, tiempo: jugado(), eventos: cola.slice(0, 100), sin_guardar: pendiente }); } catch (e) { console.error(e); }
     parar(); cartel('Juego cerrado', guardado ? `Tu última partida está en el servidor.` : 'No has guardado durante esta sesión.', 'Volver a jugar');
   }
   window.__xd = { avisar, estado: () => ({ cola: cola.length, pendiente, subiendo, enServidor }) };

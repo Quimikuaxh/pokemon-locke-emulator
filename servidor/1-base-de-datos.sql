@@ -37,7 +37,8 @@ create table if not exists public.sesiones (
   inicio timestamptz not null default now(),
   latido timestamptz not null default now(),
   fin timestamptz,
-  motivo text
+  motivo text,
+  tiempo int                       -- segundos de juego vistos en la consola en la última señal
 );
 create index if not exists sesiones_jugador on public.sesiones (jugador, inicio desc);
 
