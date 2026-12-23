@@ -21,7 +21,7 @@ main{width:100%;max-width:1120px;margin:0 auto;padding:1.5rem 1.25rem 3rem;flex:
 .suave{color:var(--suave)}.num{font-variant-numeric:tabular-nums}
 .pie{border-top:1px solid var(--borde);background:var(--panel);padding:1.1rem 1.25rem;text-align:center;font-size:.85rem;color:var(--suave)}
 .pie p{max-width:70ch;margin:.25rem auto 0}.pie strong{color:var(--tinta)}
-button,.boton{font:500 1rem Barlow,sans-serif;border:1px solid var(--borde);background:#fff;color:var(--tinta);border-radius:6px;padding:.5rem .9rem;cursor:pointer;min-height:40px}
+button,.boton{font:500 1rem Barlow,sans-serif;border:1px solid var(--borde);background:#fff;color:var(--tinta);border-radius:6px;padding:.5rem .9rem;cursor:pointer;min-height:40px;touch-action:manipulation}
 button:hover:not(:disabled){border-color:var(--tinta)}button:disabled{opacity:.55;cursor:default}
 button.principal{background:var(--tinta);border-color:var(--tinta);color:#fff}button.principal:hover:not(:disabled){background:#33434f}
 button.peligro{color:var(--vida)}
@@ -55,15 +55,57 @@ td{padding:.5rem .7rem;border-bottom:1px solid #dde3e8;vertical-align:top}tr:las
 .eti{display:inline-block;font-size:.8rem;font-weight:500;border-radius:4px;padding:0 .4rem;background:#e4e9ed;color:var(--suave);margin-left:.4rem;white-space:nowrap}.eti.rojo{background:var(--vida-f);color:var(--vida)}.eti.verde{background:var(--vivo-f);color:var(--vivo)}.eti.oro{background:#f8ebcf;color:#7d5204}
 @media(max-width:800px){.jug>button{grid-template-columns:1.6rem 1fr auto;gap:.5rem .8rem}.jug .vidas{grid-column:2/4}.jug .medallas{grid-column:2/4}.jug .dato{grid-column:2;grid-row:4}.jug .dato+.dato{grid-column:3}}
 /* Jugar */
-body.jugando{background:#161d22;color:#e8edf1}body.jugando .pie{background:#1b2730;color:#9fb0bc;border-color:#33434f}body.jugando .pie strong{color:#e8edf1}
-.mesa{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:1.25rem;align-items:start}
-.consola{position:relative;height:min(calc(100vh - 150px),900px);min-height:420px;background:#000;border-radius:8px;overflow:hidden}
+body.jugando{background:#161d22;color:#e8edf1}/* Durante el juego todo cabe en la ventana: sin scroll y sin pie (el aviso legal está en las demás pantallas) */
+body.jugando{color-scheme:dark;height:100vh;height:100dvh;min-height:0;overflow:hidden}body.jugando .pie{display:none}
+body.jugando .cab{border-bottom-width:4px}body.jugando .cab>div{padding:.4rem 1.25rem;flex-wrap:nowrap}body.jugando .cab h1{font-size:1.6rem}
+body.jugando .franja{padding:.25rem 1.25rem;font-size:.85rem}
+body.jugando main{min-height:0;padding:1rem 1.25rem}
+.mesa{display:grid;grid-template-columns:minmax(0,1fr) 260px;grid-template-rows:minmax(0,1fr);gap:1.25rem;align-items:start;height:100%}
+.consola{position:relative;height:100%;background:#000;border-radius:8px;overflow:hidden}
 .consola>div:first-child{width:100%;height:100%}
-.mando{background:#1b2730;border:1px solid #33434f;border-radius:8px;padding:1rem}.mando .suave{color:#a9b8c3}.mando .vidas b{color:#ff8a96;font-size:2.6rem}
+.consola .ejs_menu_bar,.consola .ejs_virtualGamepad_open{display:none!important}
+.consola:fullscreen{border-radius:0}
+.mando{background:#1b2730;border:1px solid #33434f;border-radius:8px;padding:1rem;max-height:100%;overflow-y:auto;overscroll-behavior:contain}.mando .suave{color:#a9b8c3}.mando .vidas b{color:#ff8a96;font-size:2.6rem;min-width:0;text-align:left}
 .mando hr{border:0;border-top:1px solid #33434f;margin:1rem 0}.mando button{width:100%;margin-top:.5rem;background:#26343f;color:#fff;border-color:#4a5c69}
 .estado{border-radius:6px;padding:.6rem .75rem;background:#26343f}.estado.bien{background:#0f4a47}.estado.mal{background:#6d1c28}.estado.subir{background:#5b4309}
 .telon{position:absolute;inset:0;background:#161d22ee;display:grid;place-content:center;text-align:center;padding:2rem;gap:1rem;z-index:99999}
-@media(max-width:800px){.mesa{grid-template-columns:1fr}.consola{height:calc(100vh - 120px)}}
+.ajustes{border:0;margin:1rem 0 0;padding:0;min-width:0}
+.volumen{display:grid;grid-template-columns:1fr auto;column-gap:.5rem}.volumen output{color:#a9b8c3;font-weight:400}
+.volumen input[type=range]{grid-column:1/-1;width:100%;min-height:32px;margin:0;padding:0;border:0;background:none;accent-color:#ff8a96}
+body.jugando :focus-visible{outline-color:#7db8f2}
+/* Ventanitas */
+.avisos{position:absolute;top:.75rem;right:.75rem;width:min(300px,calc(100% - 1.5rem));display:grid;gap:.5rem;z-index:99998;pointer-events:none}
+.ventanita{pointer-events:auto;display:flex;gap:.5rem;align-items:flex-start;justify-content:space-between;background:#fafbfc;color:var(--tinta);border-left:5px solid var(--foco);border-radius:6px;padding:.35rem .4rem .35rem .8rem;box-shadow:0 4px 16px #0008;animation:entra .2s ease-out}
+.ventanita.bien{border-color:var(--vivo)}.ventanita.mal{border-color:var(--vida)}
+.ventanita>div{min-width:0;overflow-wrap:anywhere;padding:.35rem 0}.ventanita strong{display:block;font-weight:600;line-height:1.3}.ventanita p{margin:.15rem 0 0;font-size:.95rem;line-height:1.4}
+.ventanita button{flex:none;width:32px;min-height:32px;padding:0;border:0;background:none;font-size:1.4rem;line-height:1}
+.ventanita button:hover{background:#e4e9ed}.ventanita :focus-visible{outline-color:var(--foco)}
+@keyframes entra{from{opacity:0;transform:translateX(12px)}}
+@media(prefers-reduced-motion:reduce){.ventanita{animation:none}}
+/* Móvil en vertical: el panel va debajo, compacto */
+@media(max-width:800px) and (orientation:portrait){
+  body.jugando main{padding:.5rem}body.jugando .cab>div{padding:.3rem .75rem}
+  .mesa{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:.5rem}
+  .mando{padding:.6rem .75rem;display:grid;grid-template-columns:1fr auto;gap:.5rem;align-items:center;max-height:45dvh}
+  .mando h2{font-size:1.2rem}.mando .vidas{margin:0!important}.mando .vidas b{font-size:1.6rem}
+  .mando hr,.mando .consejo{display:none}.mando .estado{grid-column:1/-1;padding:.35rem .6rem;font-size:.9rem}
+  .mando button{margin:0;padding:.4rem .5rem;font-size:.95rem}.mando .cerrar{grid-column:1/-1}
+  .ajustes{grid-column:1/-1;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:.5rem}
+  .volumen{grid-column:1/-1;grid-template-columns:auto minmax(0,1fr) 5.2rem;align-items:center}.volumen output{order:1;text-align:right}.volumen input[type=range]{grid-column:auto}
+}
+/* Ventanas bajas: panel más apretado, con los botones en dos columnas */
+@media(max-height:680px) and (orientation:landscape){
+  .mando{padding:.6rem .75rem}.mando hr,.mando .consejo{display:none}.mando .vidas{margin:.1rem 0 .4rem!important}.mando .vidas b{font-size:1.8rem}
+  .mando .estado{padding:.35rem .6rem;font-size:.9rem}.mando button{margin:0;padding:.3rem .4rem;font-size:.95rem;line-height:1.2}
+  .ajustes{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin:.5rem 0 .4rem}.volumen{grid-column:1/-1}.volumen input[type=range]{min-height:24px}
+  .ajustes>button:last-child:nth-child(even){grid-column:1/-1}
+}
+/* Móvil en horizontal */
+@media(max-height:450px) and (orientation:landscape){
+  body.jugando main{padding:.5rem}body.jugando .cab{border-bottom-width:2px}body.jugando .cab>div{padding:.1rem .75rem}body.jugando .cab h1{font-size:1.2rem}
+  .mando{display:grid;grid-template-columns:1fr auto;gap:.3rem .5rem;align-items:center;padding:.4rem .6rem}.mando h2{font-size:1.1rem}.mando .vidas{margin:0!important}.mando .vidas b{font-size:1.4rem}
+  .mando .estado,.ajustes,.mando .cerrar{grid-column:1/-1}.ajustes{margin:0}.mando button{min-height:34px}
+}
 /* Registro */
 .reg td{padding:.35rem .7rem}.reg .t{white-space:nowrap;color:var(--suave);font-size:.9rem}.reg .muerte,.reg .aviso-f{background:var(--vida-f)}.reg .captura{background:var(--vivo-f)}.reg .sesion{background:#eef1f4}
 .codigo{font:600 1.4rem ui-monospace,monospace;letter-spacing:.06em;user-select:all}

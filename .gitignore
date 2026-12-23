@@ -5,3 +5,5 @@ node_modules/
 *.sav.gz
 .env*
 /privado/
+/test-results/
+/playwright-report/

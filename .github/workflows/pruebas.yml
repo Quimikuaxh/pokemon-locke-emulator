@@ -1,0 +1,24 @@
+# En cada push y cada PR: tests unitarios y un humo e2e en Chromium. Los e2e completos se lanzan en local.
+name: Pruebas
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:humo

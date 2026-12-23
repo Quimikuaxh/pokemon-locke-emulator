@@ -39,6 +39,7 @@ Web para jugar un locke comunitario de Pokémon (Nintendo DS) desde el navegador
 ## Comandos
 
 - `npm test`: lector de partidas y rastreador.
+- `npm run test:e2e`: e2e con Playwright (chromium, webkit y móvil), en modo prueba y con un juego propio. No editar `docs/` mientras corren: se sirve en directo. La versión de Playwright va fijada a la de `daily-pwt` para compartir los navegadores descargados.
 - `npm install && npm run construir`: regenera los ficheros generados.
 - La web necesita un servidor HTTP (`python3 -m http.server -d docs`); con `docs/js/config.js` vacío arranca en modo prueba, sin Supabase.
 
@@ -51,4 +52,4 @@ Web para jugar un locke comunitario de Pokémon (Nintendo DS) desde el navegador
 
 ## Cierre de cualquier cambio
 
-`npm test` en verde, ficheros generados al día y capturas si hay efecto visual. Después, informe breve a Jose y propuesta de mensaje de commit (sin mención a Claude), y esperar su confirmación.
+`npm test` y `npm run test:e2e` completo en verde, ficheros generados al día y capturas si hay efecto visual. Después, informe breve a Jose y propuesta de mensaje de commit (sin mención a Claude), y esperar su confirmación.

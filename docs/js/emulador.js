@@ -14,6 +14,8 @@ export async function arrancar({ contenedor, rom, partida, nucleo = 'melonds', t
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = RUTA + 'emulator.css'; l.dataset.emu = '1'; document.head.append(l);
   }
   for (const s of SCRIPTS) await cargar(RUTA + 'src/' + s);
+  // EmulatorJS lo consulta al arrancar para grabar vídeo (aquí desactivado) y sin él no arranca
+  window.MediaRecorder ||= class { static isTypeSupported() { return false; } };
   const idioma = await (await fetch(RUTA + 'localization/es-ES.json')).json();
 
   const G = window.EJS_GameManager.prototype;
@@ -47,6 +49,11 @@ export async function arrancar({ contenedor, rom, partida, nucleo = 'melonds', t
     emu.on('start', ok);
   });
   const gm = emu.gameManager;
+  // Escape cierra los controles, salvo mientras se elige una tecla
+  emu.elements.parent.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || emu.controlMenu.style.display === 'none' || !emu.controlPopup.parentElement.parentElement.hidden) return;
+    e.preventDefault(); e.stopImmediatePropagation(); emu.controlMenu.style.display = 'none';
+  }, true);
 
   const ruta = gm.getSaveFilePath();
   if (partida) {
@@ -74,6 +81,13 @@ export async function arrancar({ contenedor, rom, partida, nucleo = 'melonds', t
       gm.functions.saveSaveFiles();
       return gm.FS.analyzePath(ruta).exists ? new Uint8Array(gm.FS.readFile(ruta)) : null;
     },
-    pausar(si) { si ? emu.pause() : emu.play(); }
+    pausar(si) { si ? emu.pause() : emu.play(); },
+    /** Volumen de 0 a 1. Sin argumento, devuelve el actual. */
+    volumen(v) {
+      if (v === undefined) return emu.muted ? 0 : emu.volume;
+      emu.volume = v; emu.muted = v === 0; emu.setVolume(v);
+    },
+    abrirControles() { emu.controlMenu.style.display = ''; emu.elements.parent.focus(); },
+    enfocar() { emu.elements.parent.focus({ preventScroll: true }); }
   };
 }

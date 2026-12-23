@@ -1,0 +1,37 @@
+import { test as base, expect } from '@playwright/test';
+import { juegoDePrueba } from '../pruebas/juego-de-prueba.js';
+
+export { expect };
+export const test = base.extend({
+  page: async ({ page }, usar) => {
+    // Aunque config.js tenga los datos reales, las pruebas nunca hablan con el servidor de verdad
+    await page.route('**/js/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "export const SUPABASE_URL = '', CLAVE_PUBLICA = '';" }));
+    await page.route(/supabase\.co/, r => r.abort());
+    await usar(page);
+  }
+});
+
+const juego = Buffer.from(juegoDePrueba());
+export const elegirRom = (page, contenido = juego) => page.locator('input[type=file]').setInputFiles({ name: 'prueba.nds', mimeType: 'application/octet-stream', buffer: contenido });
+
+export async function esperarJuego(page) {
+  await expect(page.getByRole('button', { name: 'Controles' })).toBeEnabled({ timeout: 60_000 });
+  await expect(page.locator('.telon')).toHaveCount(0);
+}
+export async function jugar(page) {
+  await page.goto('/jugar.html');
+  await elegirRom(page);
+  await esperarJuego(page);
+}
+
+/** Un punto de la pantalla de arriba: el juego de prueba la cambia de color con los botones. */
+export async function colorDeArriba(page) {
+  const c = await page.locator('.consola').boundingBox();
+  return (await page.screenshot({ clip: { x: Math.round(c.x + c.width / 2), y: Math.round(c.y + c.height * 0.4), width: 2, height: 2 } })).toString('base64');
+}
+export const enElJuego = page => page.evaluate(() => document.activeElement.classList.contains('ejs_parent'));
+/** Lo que sobresale la página de la ventana, y el panel de su caja. */
+export const sobra = page => page.evaluate(() => {
+  const d = document.documentElement, m = document.querySelector('.mando');
+  return { alto: d.scrollHeight - innerHeight, ancho: d.scrollWidth - innerWidth, panel: m.scrollHeight - m.clientHeight };
+});

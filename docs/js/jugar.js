@@ -5,6 +5,7 @@ import { leerRom, recordarRom, olvidarRom, huella } from './almacen.js';
 import { arrancar } from './emulador.js';
 import { Rastreador } from './nucleo/rastreador.js';
 import { analizarPartida } from './nucleo/partida.js';
+import { crearAvisos } from './avisos.js';
 
 pie();
 const app = $('#app');
@@ -60,13 +61,21 @@ async function jugar(rom, p) {
   const caja = h('div', { id: 'juego' }), telon = h('div', { class: 'telon' }, 'Arrancando el juego…');
   const vidas = h('b', { class: 'num' }), vidasTxt = h('span', { class: 'suave' }), estado = h('div', { class: 'estado', role: 'status' }), red = h('div', { class: 'estado mal', hidden: true, role: 'status' });
   const turbo = p.turbo && h('button', { 'aria-pressed': 'false', onclick: () => {
-    const si = turbo.getAttribute('aria-pressed') !== 'true'; turbo.setAttribute('aria-pressed', String(si)); turbo.textContent = si ? 'Quitar turbo' : 'Turbo ×3'; juego.emu.gameManager.functions.toggleFastForward(si ? 1 : 0); caja.querySelector('.ejs_parent, canvas')?.focus?.();
+    const si = turbo.getAttribute('aria-pressed') !== 'true'; turbo.setAttribute('aria-pressed', String(si)); turbo.textContent = si ? 'Quitar turbo' : 'Turbo ×3'; juego.emu.gameManager.functions.toggleFastForward(si ? 1 : 0); juego.enfocar();
   } }, 'Turbo ×3');
   const consola = h('div', { class: 'consola' }, caja, telon);
+  const avisar = crearAvisos(consola, () => juego?.enfocar());
+  const nivel = h('output', { class: 'num', 'aria-hidden': 'true' });
+  const volumen = h('input', { id: 'volumen', type: 'range', min: 0, max: 100, step: 5, oninput: () => { juego.volumen(volumen.value / 100); pintarVolumen(); }, onpointerup: () => juego.enfocar() });
+  const pintarVolumen = () => { nivel.textContent = volumen.value === '0' ? 'Sin sonido' : volumen.value + '\u00a0%'; };
+  const completa = consola.requestFullscreen && h('button', { onclick: () => consola.requestFullscreen().then(() => juego.enfocar(), () => avisar({ titulo: 'No se ha podido poner la pantalla completa', texto: 'Prueba con la del navegador (F11).', tipo: 'mal' })) }, 'Pantalla completa');
+  const ajustes = h('fieldset', { class: 'ajustes', disabled: true },
+    h('div', { class: 'volumen' }, h('label', { for: 'volumen' }, 'Volumen'), nivel, volumen),
+    h('button', { onclick: () => juego.abrirControles() }, 'Controles'), completa, turbo);
   app.replaceChildren(h('div', { class: 'mesa' }, consola, h('aside', { class: 'mando' },
     h('h2', {}, p.nick), h('div', { class: 'vidas', style: 'margin:.5rem 0' }, vidas, vidasTxt), h('hr'), estado, red,
-    h('p', { class: 'suave' }, 'Guarda siempre desde el menú del propio juego. Los controles se cambian con el icono del mando, abajo en la pantalla.'),
-    turbo, h('button', { onclick: () => terminar() }, 'Cerrar el juego'))));
+    h('p', { class: 'suave consejo' }, 'Guarda siempre desde el menú del propio juego.'),
+    ajustes, h('button', { class: 'cerrar', onclick: () => terminar() }, 'Cerrar el juego'))));
 
   const ponerVidas = r => { if (r.vidas === undefined) return; vidas.textContent = r.vidas; vidasTxt.textContent = (r.vidas === 1 ? 'vida' : 'vidas') + ' de ' + r.vidas_max; };
   ponerVidas(p);
@@ -82,6 +91,7 @@ async function jugar(rom, p) {
   try { juego = await arrancar({ contenedor: caja, rom, partida: inicial, turbo: p.turbo }); }
   catch (e) { telon.replaceChildren(h('div', {}, 'No se ha podido arrancar el juego: ' + e.message)); despedir('cerrar', { sesion: p.sesion }); throw e; }
   rom = null; telon.remove();
+  volumen.value = Math.round(juego.volumen() * 20) * 5; pintarVolumen(); ajustes.disabled = false;
 
   /* ── Sucesos ── */
   let cola = [], enviando = false, ultimoEnvio = Date.now();
@@ -133,9 +143,15 @@ async function jugar(rom, p) {
   const antes = e => { if (pendiente || subiendo) { e.preventDefault(); e.returnValue = ''; } };
   const adios = () => { if (fin) return; rastro.terminar(); despedir('cerrar', { sesion: p.sesion, eventos: cola.slice(0, 60), sin_guardar: pendiente }); };
   const vuelve = e => { if (e.persisted) location.reload(); };
+  // Las teclas del juego no mueven la página; si el foco se ha quedado fuera, vuelve al juego
+  const teclas = e => {
+    if (!/^(Arrow|Page|Home$|End$| $)/.test(e.key) || e.target.closest?.('input, select, textarea, button, a')) return;
+    e.preventDefault(); if (e.target === document.body) juego.enfocar();
+  };
+  addEventListener('keydown', teclas);
   addEventListener('beforeunload', antes); addEventListener('pagehide', adios); addEventListener('pageshow', vuelve);
 
-  function parar() { fin = true; relojes.forEach(clearInterval); hilo.terminate(); try { juego.pausar(true); } catch {} removeEventListener('beforeunload', antes); removeEventListener('pagehide', adios); }
+  function parar() { fin = true; ajustes.disabled = true; if (document.fullscreenElement) document.exitFullscreen(); removeEventListener('keydown', teclas); relojes.forEach(clearInterval); hilo.terminate(); try { juego.pausar(true); } catch {} removeEventListener('beforeunload', antes); removeEventListener('pagehide', adios); }
   function cartel(titulo, texto, boton) { consola.append(h('div', { class: 'telon' }, h('h2', {}, titulo), h('p', {}, texto), h('button', { onclick: () => location.reload() }, boton))); }
   function expulsado(m) { parar(); cartel('Partida detenida', m, 'Volver a entrar'); }
   async function terminar() {
@@ -146,5 +162,5 @@ async function jugar(rom, p) {
     try { await llamar('cerrar', { sesion: p.sesion, eventos: cola.slice(0, 100), sin_guardar: pendiente }); } catch (e) { console.error(e); }
     parar(); cartel('Juego cerrado', guardado ? `Tu última partida está en el servidor.` : 'No has guardado durante esta sesión.', 'Volver a jugar');
   }
-  window.__xd = { estado: () => ({ cola: cola.length, pendiente, subiendo, enServidor }) };
+  window.__xd = { avisar, estado: () => ({ cola: cola.length, pendiente, subiendo, enServidor }) };
 }
