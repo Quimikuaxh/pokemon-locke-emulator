@@ -2,9 +2,9 @@
 import { PERFILES, crc16, tamEquipo } from '../docs/js/nucleo/partida.js';
 const ORDEN = ['ABCD','ABDC','ACBD','ACDB','ADBC','ADCB','BACD','BADC','BCAD','BCDA','BDAC','BDCA','CABD','CADB','CBAD','CBDA','CDAB','CDBA','DABC','DACB','DBAC','DBCA','DCAB','DCBA'];
 const sig = s => (Math.imul(s, 0x41C64E6D) + 0x6073) >>> 0;
-export function pokemon({ pid, tid = 12345, sid = 54321, especie, lugar = 0, habilidad = 1, nivel = 5, ps = 20, psMax = 20, gen = 4, naturaleza = 0, huevo = false }) {
+export function pokemon({ pid, tid = 12345, sid = 54321, especie, lugar = 0, habilidad = 1, nivel = 5, objeto = 0, ps = 20, psMax = 20, gen = 4, naturaleza = 0, huevo = false }) {
   const c = new Uint8Array(gen === 5 ? 220 : 236), v = new DataView(c.buffer);
-  v.setUint32(0, pid, true); v.setUint16(8, especie, true); v.setUint16(12, tid, true); v.setUint16(14, sid, true);
+  v.setUint32(0, pid, true); v.setUint16(8, especie, true); v.setUint16(0x0A, objeto, true); v.setUint16(12, tid, true); v.setUint16(14, sid, true);
   v.setUint32(0x10, nivel ** 3, true); c[0x15] = habilidad; c[0x17] = 7; v.setUint16(0x28, 33, true);
   v.setUint32(0x38, 0x12345678 & 0x3FFFFFFF | (huevo ? 1 << 30 : 0), true);
   if (gen === 5) c[0x41] = naturaleza; else v.setUint16(0x46, lugar, true);
@@ -18,10 +18,13 @@ export function pokemon({ pid, tid = 12345, sid = 54321, especie, lugar = 0, hab
   s = pid; for (let i = 0x88; i < c.length; i += 2) { s = sig(s); w.setUint16(i, v.getUint16(i, true) ^ (s >>> 16), true); }
   return e;
 }
-export function general(b, base, id, { equipo = [], medallas = 0, kanto = 0, tid = 12345, sid = 54321, tiempo = 3600, mapa = 0, x = 1, y = 1 }) {
+export function general(b, base, id, { equipo = [], medallas = 0, kanto = 0, tid = 12345, sid = 54321, tiempo = 3600, mapa = 0, x = 1, y = 1, dinero = 3000, mochila = {}, vencidos = [] }) {
   const P = PERFILES[id], v = new DataView(b.buffer, b.byteOffset), t = base + P.ent, g5 = P.gen === 5;
   v.setUint16(t + (g5 ? 0x14 : 0x10), tid, true); v.setUint16(t + (g5 ? 0x16 : 0x12), sid, true);
   if (g5) { b[base + P.medallas] = medallas; v.setUint32(base + 0x19584, x, true); } else { b[t + 0x1A] = medallas; if (id === 'hgss') b[t + 0x1F] = kanto; v.setUint16(base + P.mapa, mapa, true); v.setUint16(base + P.x, x, true); v.setUint16(base + P.y, y, true); }
+  if (!g5) v.setUint32(t + 0x14, dinero, true);
+  if (P.mochila) Object.entries(mochila).forEach(([o, n], i) => { v.setUint16(base + P.mochila[0] + i * 4, +o, true); v.setUint16(base + P.mochila[0] + i * 4 + 2, n, true); });
+  if (P.vencidos) for (const n of vencidos) b[base + P.vencidos[0] + (n >> 3)] |= 1 << (n & 7);
   const h = t + (g5 ? 0x24 : 0x22);
   v.setUint16(h, tiempo / 3600 | 0, true); b[h + 2] = (tiempo / 60 | 0) % 60; b[h + 3] = tiempo % 60;
   const e = base + P.equipo; b[e - 4] = equipo.length;

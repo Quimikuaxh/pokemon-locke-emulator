@@ -29,15 +29,15 @@ function ruido() { const r = new Uint32Array(TAM_RAM / 4); let s = 7; for (let i
 
 for (const id of ['pt', 'hgss', 'b2w2']) test('rastreador ' + id, () => {
   const gen = PERFILES[id].gen, B = 0x120000, W = 0x260000;
-  const suc = []; const r = new Rastreador({ emitir: (t, d) => suc.push([t, d]) });
+  const suc = []; const r = new Rastreador({ propios: ['otro'], emitir: (t, d) => suc.push([t, d]) });
   const base = ruido(); let est = { tiempo: 100, mapa: 5, x: 3, y: 3 };
   const mio = ps => pokemon({ pid: 0xAABBCCDD, especie: 1, lugar: 5, ps, gen });
   const paso = (otros, eq = [mio(20)], n = 1) => { for (let i = 0; i < n; i++) { est.tiempo++; const ram = base.slice(); ram.fill(0, B, B + 0x24000); general(ram, B, id, { equipo: eq, ...est });
     otros.forEach((m, k) => ram.set(m, W + k * 0x400)); r.leer(escanear(ram, id)); } };
   const wild = (o = {}) => pokemon({ pid: 0x11223344, especie: 396, nivel: 4, gen, ...o });
   paso([], undefined, 2); assert.equal(suc.length, 0);
-  // entrenador rival: no debe contar
-  paso([pokemon({ pid: 0x999, tid: 777, especie: 25, gen })], undefined, 3); assert.equal(suc.length, 0);
+  // entrenador rival: es un combate, no un salvaje
+  paso([pokemon({ pid: 0x999, tid: 777, especie: 25, gen })], undefined, 9); est.x++; paso([]); assert.deepEqual(suc.map(x => x[0]), ['combate', 'combate_fin']); suc.length = 0;
   paso([wild()], undefined, 3); assert.deepEqual(suc.map(x => x[0]), ['salvaje']); assert.equal(suc[0][1].especie, 396);
   paso([wild({ lugar: 16 })], undefined, 2); assert.deepEqual(suc.map(x => x[0]), ['salvaje', 'captura']);
   suc.length = 0; const w2 = o => wild({ pid: 0x777123, especie: 399, ...o });

@@ -6,6 +6,7 @@ def lin(p): return (T/p).read_text('utf-8-sig').replace('\r','').split('\n')
 esp=lin('other/es/text_Species_es.txt')[:650]; esp[0]=''
 hab=lin('other/es/text_Abilities_es.txt')[:165]
 nat=lin('other/es/text_Natures_es.txt')[:25]
+obj=lin('items/text_Items_es.txt')[:537]; obj[0]=''
 def l4():
     d={}
     for b in (0,2000,3000):
@@ -43,6 +44,7 @@ out.write_text(f"""// Archivo generado por herramientas/generar-datos.py. No edi
 export const ESPECIES={j(esp)};
 export const HABILIDADES={j(hab)};
 export const NATURALEZAS={j(nat)};
+export const OBJETOS={j(obj)};
 export const LUGARES4={j(loc4)};
 export const LUGARES5={j(loc5)};
 export const MAPAS_PT={j(arr(pt))};

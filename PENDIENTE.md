@@ -16,16 +16,15 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 
 **Nivel de protección del save y la ROM** (Jose, 23/12/2026): basta con que no estén al alcance de cualquiera que busque un poco. No se persigue impedírselo a quien sepa programar: se descartan ejecutar el juego en un servidor (coste y retardo), modificar el emulador para descifrar por trozos y ofuscar el código.
 
-- **Registrar más eventos.** Va antes que los avisos al jugador y que el aviso de cierre sin guardar, porque los dos se apoyan en estos eventos. Lista abierta:
-  - combates contra entrenadores: inicio y resultado
-  - combates contra líderes de gimnasio, distinguidos del resto
-  - elección del inicial
-  - objetos recogidos
-  - primera vez que se tienen Poké Balls (desde ahí se puede capturar y cuentan las rutas)
+- **Comprobar con la ROM los eventos nuevos.** Ya se registran (`docs/js/nucleo/rastreador.js`): inicial, primeras Poké Balls, objetos (encontrados o comprados) y combates contra entrenadores, con su equipo y su resultado. Solo están probados con memoria fabricada. Mirar en Sacred Gold:
+  - que la mochila y la lista de entrenadores vencidos están donde en HeartGold; si la mochila no cuadra, no se registra ningún objeto
+  - que el hack conserva los números de los entrenadores, porque de ahí salen los nombres de líderes, Alto Mando y rival (`docs/js/nucleo/entrenadores.js`). Al resto se le nombra por su número
+  - que un combate perdido, uno doble y una revancha por teléfono salen bien
+  - si hay demasiados sucesos de objetos en el registro
 
-  Vía prevista: leerlos de la memoria del juego, como ahora los salvajes; el inicial, del equipo, y las Poké Balls, de la mochila. Por comprobar con la ROM real: que se pueda saber qué entrenador es, y no solo que hay un combate.
-- **Avisos al jugador en una esquina.** La ventanita ya está hecha (`docs/js/avisos.js`); falta decidir y lanzar los avisos. Una ventanita cuando pueda o tenga que hacer algo concreto; por ejemplo, al entrar por primera vez en una ruta donde aún no ha atrapado ningún Pokémon, avisar de que puede atrapar uno. No debe salir antes de tener Poké Balls. Regla (Jose, 23/12/2026): con Poké Balls, si falla el primer encuentro de la ruta, se pierde su captura; los encuentros anteriores a tenerlas no gastan la ruta. Por decidir: qué otros avisos hay. En 4.ª generación (Sacred Gold incluido) la web ya sabe en qué ruta está el jugador; en 5.ª, no.
-- **Más iconos en el registro de administración.** Los de Pokémon ya están (`docs/js/iconos.js`, también en el equipo de cada guardado). Faltan objetos recogidos, entrenadores y medallas: los dos primeros necesitan antes registrar esos eventos (ver «Registrar más eventos»). En `daily-pwt` hay ya objetos (`public/sprites/items`) y entrenadores de 5.ª generación; los de HeartGold/SoulSilver hay que buscarlos. Las imágenes se guardan en este repositorio, sin depender de otra web al usarlo.
+  En Platino y Diamante/Perla no se sabe a qué entrenador se ha ganado, y en 5.ª generación tampoco se registran objetos ni Poké Balls: falta buscar dónde los guarda cada juego. No hacen falta para el primer torneo.
+- **Avisos al jugador en una esquina.** La ventanita ya está hecha (`docs/js/avisos.js`); falta decidir y lanzar los avisos. Una ventanita cuando pueda o tenga que hacer algo concreto; por ejemplo, al entrar por primera vez en una ruta donde aún no ha atrapado ningún Pokémon, avisar de que puede atrapar uno. No debe salir antes de tener Poké Balls (evento `poke_balls`, y `balls` al iniciar sesión). Regla (Jose, 23/12/2026): con Poké Balls, si falla el primer encuentro de la ruta, se pierde su captura; los encuentros anteriores a tenerlas no gastan la ruta. Por decidir: qué otros avisos hay. En 4.ª generación (Sacred Gold incluido) la web ya sabe en qué ruta está el jugador; en 5.ª, no.
+- **Más iconos en el registro de administración.** Los de Pokémon ya están (`docs/js/iconos.js`, también en el equipo de cada guardado). Faltan objetos, entrenadores y medallas; los eventos de los dos primeros ya se registran. En `daily-pwt` hay ya objetos (`public/sprites/items`) y entrenadores de 5.ª generación; los de HeartGold/SoulSilver hay que buscarlos. Las imágenes se guardan en este repositorio, sin depender de otra web al usarlo.
 - **Que el jugador no pueda sacar su save.** El cifrado de la partida en los envíos, en los dos sentidos, ya está (`docs/js/nucleo/cifrado.js`). Falta reforzar en el servidor la detección de partidas manipuladas. El cifrado disuade, pero no lo impide del todo: el emulador corre en el navegador del jugador y necesita la partida descifrada (`README.md`, «Límites»). Detalle en `privado/save.md`, que no se sube.
 - **Que el jugador no tenga la ROM randomizada.** Cada uno carga su ROM base y la web le aplica en memoria el randomizado, guardado como parche en un almacén privado del servidor. Se descarta guardar la ROM entera: sería distribuir el juego, y pesa mucho más. Como con el save, dificulta sacarla, pero no lo impide del todo. Previsto (Jose, 23/12/2026, sin cerrar): un randomizado distinto por jugador. Eso implica:
   - el panel de administración asigna a cada jugador su parche, y la huella que se comprueba es la de la ROM base, común a todos
@@ -42,7 +41,7 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
   - solo con el juego cerrado: si está abierto, su siguiente guardado pisaría el premio. El jugador lo recibe al volver a entrar
   - falta escribir en el save (hoy solo se lee): Pokémon a una caja, objetos a la mochila, y recalcular las sumas de control. Se guarda copia antes, como en cualquier partida
   - el wondertrade cambia dos partidas a la vez: o se aplican las dos o ninguna
-  - los puntos de control salen de los eventos (ver «Registrar más eventos»), y la detección de partidas manipuladas tiene que reconocer estos cambios como propios
+  - los puntos de control salen de los eventos (ver «Comprobar con la ROM los eventos nuevos»), y la detección de partidas manipuladas tiene que reconocer estos cambios como propios
   - por definir: qué premios hay, qué puntos los dan, y cómo cuentan en vidas y capturas los Pokémon recibidos
 
 ## Otras plataformas (valorado el 23/12/2026, sin probar)

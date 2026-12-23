@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect } from './apoyo.js';
+import { test, expect, jugar } from './apoyo.js';
 
 const SUCESOS = [
   ['sesion_inicio', { partida: 'nueva' }],
@@ -40,4 +40,33 @@ test('los detalles del registro quedan en columna y sin problemas graves de acce
   expect(new Set(x).size).toBe(1);
   expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
   if (process.env.CAPTURAS) { await page.setViewportSize({ width: 1280, height: 640 }); await page.screenshot({ path: process.env.CAPTURAS + '/r-esc.png' }); await page.setViewportSize({ width: 390, height: 844 }); await page.screenshot({ path: process.env.CAPTURAS + '/r-mov.png' }); }
+});
+
+test('los sucesos del juego llegan al registro con los nombres que pone el servidor', async ({ page }) => {
+  await jugar(page);
+  const balls = await page.evaluate(async () => {
+    const { llamar, sb } = await import('/js/api.js'), { crearPar } = await import('/js/nucleo/cifrado.js');
+    const rom = (await sb.from('config').select('*').single()).data.rom_sha256, entrar = async () => llamar('iniciar', { rom, publica: (await crearPar()).publica });
+    const p = await entrar(), e = (tipo, datos) => ({ uid: crypto.randomUUID(), tipo, datos, momento: new Date().toISOString() });
+    await llamar('latido', { sesion: p.sesion, eventos: [
+      e('inicial', { clave: '00000001-00000002', especie: 155, nivel: 5, naturaleza: 3, habilidad: 66, lugar: 126, gen: 4 }),
+      e('poke_balls', { cantidad: 5, lugar: 126 }),
+      e('objeto', { objeto: 17, cantidad: 2, comprado: false, lugar: 126 }),
+      e('objeto', { objeto: 4, cantidad: 10, comprado: true, lugar: 126 }),
+      e('objeto', { objeto: '<b>x</b>', cantidad: 1 }),
+      e('combate', { rivales: [{ especie: 16, nivel: 9 }, { especie: 17, nivel: 13 }], lugar: 126, gen: 4 }),
+      e('combate_fin', { resultado: 'ganado', entrenadores: [20], lugar: 126 }),
+      e('combate', { rivales: [{ especie: 19, nivel: 4 }], lugar: 126, gen: 4 }),
+      e('combate_fin', { resultado: 'perdido', entrenadores: [], lugar: 126 })] });
+    return [p.balls, (await entrar()).balls];
+  });
+  expect(balls).toEqual([false, true]);
+  await page.goto('/admin.html');
+  for (const t of [/Elige su inicial.*Cyndaquil Nv\. 5/, /Primeras Poké Balls.*Tiene 5/, /Objeto nuevo.*Poción ×2/, /Compra.*Poké Ball ×10/, /Combate con entrenador.*Pidgey 9, Pidgeotto 13/, /Combate con líder.*Lo gana.*Líder Pegaso/, /Fin del combate.*Lo pierde/])
+    await expect(page.getByRole('row', { name: t })).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('<b>');
+  if (process.env.CAPTURAS) { await page.setViewportSize({ width: 1280, height: 900 }); await page.locator('table').scrollIntoViewIfNeeded(); await page.screenshot({ path: process.env.CAPTURAS + '/r-esc.png', fullPage: true }); }
+  await page.getByLabel('Mostrar').selectOption('objetos');
+  await expect(page.getByRole('row', { name: /Combate/ })).toHaveCount(0);
+  await expect(page.getByRole('row', { name: /Poción/ })).toBeVisible();
 });

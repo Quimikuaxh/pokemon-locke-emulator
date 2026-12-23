@@ -1,0 +1,79 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { pokemon, general, partida } from './fabrica.js';
+import { analizarPartida } from '../docs/js/nucleo/partida.js';
+import { escanear } from '../docs/js/nucleo/escaner.js';
+import { Rastreador } from '../docs/js/nucleo/rastreador.js';
+import { nombreObjeto, esBall } from '../docs/js/nucleo/pk.js';
+import { nombreEntrenador, cargoEntrenador } from '../docs/js/nucleo/entrenadores.js';
+
+const mio = (o = {}) => pokemon({ pid: 0xAABBCCDD, especie: 155, lugar: 5, ...o });
+const rival = (pid, o = {}) => pokemon({ pid, tid: 777, especie: 16, nivel: 9, ...o });
+/** Una partida de HeartGold que avanza lectura a lectura. */
+function juego(opciones = {}) {
+  const suc = [], r = new Rastreador({ propios: ['otro'], emitir: (t, d) => suc.push([t, d]), ...opciones }), est = { tiempo: 100, mapa: 5, x: 3, y: 3 };
+  const paso = (n = 1, otros = [], equipo = [mio()]) => { for (let i = 0; i < n; i++) { est.tiempo++; const ram = new Uint8Array(0x60000); general(ram, 0x10000, 'hgss', { equipo, ...est }); otros.forEach((m, k) => ram.set(m, 0x40000 + k * 0x400)); r.leer(escanear(ram, 'hgss')); } };
+  return { suc, r, est, paso, tipos: () => suc.splice(0).map(([t, d]) => (d.resultado ? t + ':' + d.resultado : t)) };
+}
+
+test('inicial: el primer Pokémon, una vez, y otra vez si se reinicia antes de guardar', () => {
+  const j = juego({ propios: [] });
+  j.paso(3); assert.equal(j.suc[0][1].especie, 155); assert.deepEqual(j.tipos(), ['inicial']);
+  j.est.tiempo = 10; j.paso(3, [], [mio({ pid: 0x5555, especie: 158 })]);
+  assert.equal(j.suc.at(-1)[1].especie, 158); assert.deepEqual(j.tipos(), ['reinicio', 'inicial']);
+  const k = juego(); k.paso(3); assert.deepEqual(k.tipos(), []);
+});
+
+test('combate: se sabe a quién se ha ganado', () => {
+  const j = juego({ balls: true }); j.est.vencidos = [5]; j.paso(2);
+  j.paso(8, [rival(1), rival(2, { especie: 17, nivel: 13, tid: 888 })]);
+  assert.deepEqual(j.suc[0][1].rivales, [{ especie: 16, nivel: 9 }, { especie: 17, nivel: 13 }]); assert.deepEqual(j.tipos(), ['combate']);
+  j.paso(3, [rival(1, { ps: 0 }), rival(2, { ps: 0, tid: 888 })]); assert.deepEqual(j.tipos(), []);
+  j.est.vencidos = [5, 20]; j.paso(1);
+  assert.deepEqual(j.suc[0][1].entrenadores, [20]); assert.deepEqual(j.tipos(), ['combate_fin:ganado']);
+  // Los restos en la memoria no son otro combate
+  j.est.x++; j.paso(5, [rival(1), rival(2, { tid: 888 })]); assert.deepEqual(j.tipos(), []);
+});
+
+test('combate: perdido, sin saberse, reiniciado y cerrado', () => {
+  const j = juego({ balls: true }); j.paso(2);
+  j.paso(8, [rival(1)]); j.paso(3, [rival(1)], [mio({ ps: 0 })]); j.est.x++; j.paso(1);
+  assert.deepEqual(j.tipos().filter(t => t !== 'muerte'), ['combate', 'combate_fin:perdido']);
+  j.paso(8, [rival(3)]); j.est.x++; j.paso(1); assert.deepEqual(j.tipos(), ['combate', 'combate_fin:terminado']);
+  j.paso(8, [rival(4)]); j.est.tiempo = 5; j.paso(1); assert.deepEqual(j.tipos(), ['combate', 'reinicio', 'combate_fin:reinicio']);
+  j.paso(8, [rival(6)]); j.r.terminar(); assert.deepEqual(j.tipos(), ['combate', 'combate_fin:cierre']);
+});
+
+test('vencidos sin combate a la vista: solo los importantes', () => {
+  const j = juego({ balls: true }); j.paso(2); j.est.vencidos = [100, 101, 102]; j.paso(2); assert.deepEqual(j.tipos(), []);
+  j.est.vencidos = [100, 101, 102, 21]; j.paso(2); assert.deepEqual(j.suc[0][1].entrenadores, [21]);
+});
+
+test('objetos: encontrados, comprados, y nada al gastarlos o quitárselos a un Pokémon', () => {
+  const j = juego(); j.est.mochila = { 17: 2 }; j.paso(3); assert.deepEqual(j.tipos(), []);
+  j.est.mochila = { 17: 3 }; j.paso(3); assert.deepEqual(j.suc.splice(0), [['objeto', { objeto: 17, cantidad: 1, comprado: false, lugar: j.r.ultimo.lugar }]]);
+  j.est.mochila = { 17: 1 }; j.paso(3); assert.deepEqual(j.tipos(), []);
+  j.est.mochila = { 17: 6 }; j.est.dinero = 1500; j.paso(3); assert.equal(j.suc[0][1].comprado, true); assert.equal(j.suc[0][1].cantidad, 5); j.tipos();
+  // Lo lleva puesto y se le quita: no es nuevo
+  j.est.mochila = { 17: 5 }; j.paso(3, [], [mio({ objeto: 17 })]); j.est.mochila = { 17: 6 }; j.paso(3); assert.deepEqual(j.tipos(), []);
+  // Una lectura suelta, o una mochila sin sentido, no cuentan
+  j.est.mochila = { 17: 9 }; j.paso(1); j.est.mochila = { 17: 6 }; j.paso(3); assert.deepEqual(j.tipos(), []);
+  j.est.mochila = { 17: 6, 9999: 1 }; j.paso(3); j.est.mochila = { 17: 6 }; j.paso(3); assert.deepEqual(j.tipos(), []);
+  // Al reiniciar se vuelve a la mochila de antes, y eso no es encontrar nada
+  j.est.mochila = { 17: 9 }; j.est.tiempo = 5; j.paso(3); assert.deepEqual(j.tipos(), ['reinicio']);
+});
+
+test('primeras Poké Balls: solo una vez', () => {
+  const j = juego(); j.paso(3); j.est.mochila = { 4: 5 }; j.paso(3); j.est.mochila = { 4: 6 }; j.paso(3);
+  assert.deepEqual(j.tipos(), ['poke_balls', 'objeto', 'objeto']);
+  const k = juego({ balls: true }); k.est.mochila = { 4: 5 }; k.paso(3); assert.deepEqual(k.tipos(), []);
+});
+
+test('mochila y vencidos se leen igual del .sav', () => {
+  const a = analizarPartida(partida('hgss', { equipo: [mio()], mochila: { 4: 5, 328: 1 }, vencidos: [20, 737], dinero: 777 }));
+  assert.deepEqual(a.mochila, { 4: 5, 328: 1 }); assert.equal(a.dinero, 777);
+  assert.deepEqual([20, 21, 737].map(n => a.vencidos[n >> 3] >> (n & 7) & 1), [1, 0, 1]);
+});
+test('nombres de objetos y entrenadores', () => {
+  assert.equal(nombreObjeto(4), 'Poké Ball'); assert.ok(esBall(492) && !esBall(17));
+  assert.equal(nombreEntrenador(20), 'Líder Pegaso'); assert.equal(cargoEntrenador(713), 'Líder'); assert.equal(nombreEntrenador(100), 'Entrenador n.º 100');
+});

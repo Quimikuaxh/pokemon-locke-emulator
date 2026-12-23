@@ -4,7 +4,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { analizarPartida, PERFILES } from '../../docs/js/nucleo/partida.js';
 import { aB64, cifrar, descifrar, entregarLlave, llaveDeSesion } from '../../docs/js/nucleo/cifrado.js';
-import { nombreEspecie, nombreHabilidad, nombreNaturaleza, nombreLugar } from '../../docs/js/nucleo/pk.js';
+import { nombreEntrenador, cargoEntrenador } from '../../docs/js/nucleo/entrenadores.js';
+import { nombreEspecie, nombreHabilidad, nombreNaturaleza, nombreLugar, nombreObjeto } from '../../docs/js/nucleo/pk.js';
 
 declare const Deno: any;
 const secretas = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}');
@@ -95,17 +96,20 @@ async function iniciar(jug: any, c: any) {
   const ses = await q(db.from('sesiones').insert({ jugador: jug.id }).select().single());
   await suceso(jug.id, ses.id, 'sesion_inicio', { navegador: String(c.navegador || '').slice(0, 200), partida: previa ? 'continua' : 'nueva', tiempo: previa?.tiempo ?? 0 });
 
-  const [caps, mue] = await Promise.all([
+  const [caps, mue, balls] = await Promise.all([
     q(db.from('capturas').select('clave').eq('jugador', jug.id)),
-    q(db.from('muertes').select('clave').eq('jugador', jug.id))
+    q(db.from('muertes').select('clave').eq('jugador', jug.id)),
+    // Si se reinició al jugador después, vuelve a empezar sin Poké Balls
+    q(db.from('eventos').select('tipo').eq('jugador', jug.id).in('tipo', ['poke_balls', 'jugador_reiniciado']).order('id', { ascending: false }).limit(1))
   ]);
   // La partida solo sale cifrada, con una llave que cambia en cada sesión
   const llave = await llaveDeSesion(SECRETA, ses.id);
-  return { sesion: ses.id, entrega: await entregarLlave(llave, c.publica, ses.id), partida: gz && await cifrar(llave, gz, ses.id, 'bajar'), perfil: cfg.perfil, turbo: cfg.turbo, medallas: previa ? jug.medallas : null,
+  return { sesion: ses.id, entrega: await entregarLlave(llave, c.publica, ses.id), partida: gz && await cifrar(llave, gz, ses.id, 'bajar'), perfil: cfg.perfil, turbo: cfg.turbo, medallas: previa ? jug.medallas : null, balls: balls[0]?.tipo === 'poke_balls',
     propios: caps.map((x: any) => x.clave), muertos: mue.map((x: any) => x.clave), nick: jug.nick, ...v };
 }
 
-const TIPOS = new Set(['salvaje', 'captura', 'no_capturado', 'muerte', 'medalla', 'reinicio']);
+const TIPOS = new Set(['salvaje', 'captura', 'no_capturado', 'muerte', 'medalla', 'reinicio', 'inicial', 'combate', 'combate_fin', 'objeto', 'poke_balls']);
+const FINALES = ['ganado', 'perdido', 'terminado', 'reinicio', 'cierre'];
 const num = (v: any, max = 1e6) => (Number.isInteger(v) && v >= 0 && v <= max ? v : null);
 
 async function registrar(jug: any, ses: any, lista: any) {
@@ -124,6 +128,17 @@ async function registrar(jug: any, ses: any, lista: any) {
         ...(d.variocolor === true && { variocolor: true }) };
       if (e.tipo === 'no_capturado') datos.resultado = ['debilitado', 'escapado', 'reinicio', 'cierre'].includes(d.resultado) ? d.resultado : 'escapado';
     } else if (e.tipo === 'medalla') datos = { total: num(d.total, 16), ruta };
+    else if (e.tipo === 'combate') {
+      if (!Array.isArray(d.rivales) || !d.rivales.length) continue;
+      datos = { equipo: d.rivales.slice(0, 12).map((m: any) => `${nombreEspecie(num(m?.especie, 2000) ?? 0)} ${num(m?.nivel, 100) ?? '?'}`), ruta };
+    } else if (e.tipo === 'combate_fin') {
+      const ids = (Array.isArray(d.entrenadores) ? d.entrenadores : []).map((n: any) => num(n, 2000)).filter((n: any) => n).slice(0, 2);
+      datos = { resultado: FINALES.includes(d.resultado) ? d.resultado : 'terminado', ruta,
+        ...(ids.length && { entrenadores: ids.map(nombreEntrenador), lider: ids.some((n: number) => cargoEntrenador(n) === 'Líder') }) };
+    } else if (e.tipo === 'objeto') {
+      if (!num(d.objeto, 2000) || !num(d.cantidad, 999)) continue;
+      datos = { objeto: d.objeto, nombre: nombreObjeto(d.objeto), cantidad: d.cantidad, comprado: d.comprado === true, ruta };
+    } else if (e.tipo === 'poke_balls') datos = { cantidad: num(d.cantidad, 9999), ruta };
     else if (e.tipo === 'reinicio') datos = { tiempo_antes: num(d.tiempo_antes, 4e6), tiempo_ahora: num(d.tiempo_ahora, 4e6) };
     else continue;
     const t = Date.parse(e.momento), momento = new Date(t > Date.now() - 864e5 && t <= Date.now() ? t : Date.now()).toISOString();
@@ -162,7 +177,7 @@ async function sincronizar(jug: any, sesion: string | null, a: any, { restaurar 
   if (nuevas.length) {
     const ev: any[] = [];
     for (const t of trozos(nuevas.map(m => m.clave))) ev.push(...await q(db.from('eventos').select('tipo, clave:datos->>clave').eq('jugador', jug.id)
-      .in('tipo', ['salvaje', 'captura']).in('datos->>clave', t)));
+      .in('tipo', ['salvaje', 'captura', 'inicial']).in('datos->>clave', t)));
     for (const e of ev) (e.tipo === 'salvaje' ? vistos : avisados).add(e.clave);
     const filas = nuevas.map(m => ({
       jugador: jug.id, clave: m.clave, especie: m.especie, especie_nombre: nombreEspecie(m.especie), especie_actual: nombreEspecie(m.especie),

@@ -1,13 +1,17 @@
-// Convierte lecturas sucesivas de memoria en sucesos: salvajes, capturas, muertes, medallas, reinicios.
+// Convierte lecturas sucesivas de memoria en sucesos: inicial, salvajes, capturas, muertes, combates, objetos, medallas, reinicios.
+import { esBall } from './pk.js';
+import { importante } from './entrenadores.js';
 const CONFIRMAR = 2;     // lecturas seguidas para dar algo por cierto
 const PERDER = 4;        // lecturas sin verlo para dar el combate por terminado
 const ASENTAR = 6;       // lecturas de margen: el juego puede guardar la posición al entrar en combate
+
+const ESPERA = 20;       // combate de entrenador que ya no está en memoria: margen para que el juego apunte la victoria
 
 const ficha = m => ({ clave: m.clave, especie: m.especie, nivel: m.nivel ?? m.nivelCaptura, naturaleza: m.naturaleza,
   habilidad: m.habilidad, gen: m.gen, variocolor: m.variocolor });
 
 export class Rastreador {
-  constructor({ propios = [], muertos = [], medallas = null, emitir }) {
+  constructor({ propios = [], muertos = [], medallas = null, balls = false, emitir }) {
     this.propios = new Set(propios);
     this.muertos = new Set(muertos);
     this.medallas = medallas;
@@ -16,6 +20,14 @@ export class Rastreador {
     this.resueltos = new Map();
     this.posibles = new Map();
     this.caidos = new Map();
+    this.balls = balls;              // ya ha tenido Poké Balls alguna vez
+    this.empezando = !propios.length; // todavía no hay ningún Pokémon en el servidor: falta por elegir el inicial
+    this.combate = null;
+    this.rivales = new Map();        // Pokémon de entrenadores ya vistos: pueden quedarse un rato en la memoria
+    this.dudosos = new Map();
+    this.bolsa = null;
+    this.porVer = null;
+    this.vencidos = null;
     this.ultimo = null;
     this.sinPartida = 0;
   }
@@ -34,10 +46,89 @@ export class Rastreador {
     this.medallas = general.medallas;
 
     const equipo = new Map(general.equipo.map(m => [m.clave, m]));
+    this.#inicial(general);
     this.#muertes(equipo, mons, general);
+    this.#combates(equipo, mons, general);
+    this.#objetos(general);
     this.#salvajes(equipo, mons, general);
     for (const m of general.equipo) if (!m.esHuevo && m.lugar) this.propios.add(m.clave);
     this.ultimo = general;
+  }
+
+  #inicial(g) {
+    const [m] = g.equipo;
+    if (!this.empezando || this.propios.size || g.equipo.length !== 1 || m.esHuevo) return;
+    this.propios.add(m.clave);
+    this.emitir('inicial', { ...ficha(m), lugar: g.lugar });
+  }
+
+  /** Combates contra entrenadores: sus Pokémon llevan datos de combate y un n.º de entrenador que no es el del jugador. */
+  #combates(equipo, mons, g) {
+    const enfrente = new Map();
+    for (const m of mons) {
+      if (m.ps === null || m.lugar || m.esHuevo || m.tid === g.tid || equipo.has(m.clave) || this.propios.has(m.clave)) continue;
+      const a = enfrente.get(m.clave); if (!a || m.ps < a.ps) enfrente.set(m.clave, m);
+    }
+    const nuevos = [];
+    for (const [k, m] of enfrente) {
+      if (this.rivales.has(k)) continue;
+      const n = (this.dudosos.get(k) || 0) + 1; this.dudosos.set(k, n);
+      if (n >= CONFIRMAR && m.ps > 0) nuevos.push(m);
+    }
+    for (const k of this.dudosos.keys()) if (!enfrente.has(k)) this.dudosos.delete(k);
+
+    // Un entrenador recién vencido queda apuntado en la partida: así se sabe quién era
+    const ganados = this.#recienVencidos(g);
+    let c = this.combate;
+    if (c) {
+      const cero = k => enfrente.get(k)?.ps === 0;
+      for (const k of c.vivos) if (cero(k)) c.vivos.delete(k);
+      const caidos = new Set(mons.filter(m => m.ps === 0).map(m => m.clave));
+      if (g.equipo.every(m => m.esHuevo || caidos.has(m.clave))) c.perdido = true;
+      if (++c.edad <= ASENTAR) c.pos = g.pos;
+      c.ausente = [...c.claves].some(k => enfrente.has(k)) ? 0 : c.ausente + 1;
+      if (ganados.length) this.#acabar('ganado', ganados);
+      else if (g.pos !== c.pos || nuevos.length || c.ausente >= ESPERA) this.#acabar(c.perdido ? 'perdido' : c.vivos.size ? 'terminado' : 'ganado');
+    } else {
+      // Sin combate a la vista solo se cuentan los importantes: el juego también da por vencidos a grupos enteros por la historia
+      for (const n of ganados.filter(importante)) this.emitir('combate_fin', { resultado: 'ganado', entrenadores: [n], lugar: g.lugar });
+    }
+    if (!nuevos.length) return;
+    for (const m of nuevos) { this.rivales.set(m.clave, true); this.dudosos.delete(m.clave); }
+    while (this.rivales.size > 200) this.rivales.delete(this.rivales.keys().next().value);
+    const claves = new Set(nuevos.map(m => m.clave));
+    this.combate = { claves, vivos: new Set(claves), lugar: g.lugar, pos: g.pos, edad: 0, ausente: 0, perdido: false };
+    this.emitir('combate', { rivales: nuevos.slice(0, 12).map(m => ({ especie: m.especie, nivel: m.nivel })), lugar: g.lugar, gen: g.gen });
+  }
+  #acabar(resultado, entrenadores = []) {
+    const c = this.combate; if (!c) return;
+    this.combate = null;
+    this.emitir('combate_fin', { resultado, entrenadores: entrenadores.slice(0, 2), lugar: c.lugar });
+  }
+  #recienVencidos(g) {
+    const antes = this.vencidos, ahora = g.vencidos; this.vencidos = ahora || null;
+    const r = [];
+    if (antes && ahora) for (let i = 0; i < ahora.length; i++) for (let n = ahora[i] & ~antes[i], b = 0; n; n >>= 1, b++) if (n & 1) r.push(i * 8 + b);
+    return r.sort((a, b) => importante(b) - importante(a));
+  }
+
+  /** Objetos que entran en la mochila. Cuenta también lo que llevan los del equipo, para no confundir quitarles un objeto con encontrarlo. */
+  #objetos(g) {
+    if (!g.mochila) { this.bolsa = null; return; }
+    const foto = { mochila: g.mochila, dinero: g.dinero, llevan: new Map(g.equipo.map(m => [m.clave, m.objeto])) };
+    foto.texto = JSON.stringify([foto.mochila, [...foto.llevan]]);
+    // Tiene que repetirse en dos lecturas: así no se pilla la mochila a medio cambiar
+    const espera = this.porVer; this.porVer = foto;
+    if (espera?.texto !== foto.texto) return;
+    const n = Object.keys(foto.mochila).reduce((t, o) => t + (esBall(+o) ? foto.mochila[o] : 0), 0);
+    if (n && !this.balls) { this.balls = true; this.emitir('poke_balls', { cantidad: n, lugar: g.lugar }); }
+    const antes = this.bolsa; this.bolsa = foto;
+    if (!antes || antes.texto === foto.texto) return;
+    const mas = new Map(), sumar = (o, k) => { if (o) mas.set(+o, (mas.get(+o) || 0) + k); };
+    for (const o in foto.mochila) sumar(o, foto.mochila[o]);
+    for (const o in antes.mochila) sumar(o, -antes.mochila[o]);
+    for (const [k, o] of foto.llevan) if (antes.llevan.has(k)) { sumar(o, 1); sumar(antes.llevan.get(k), -1); }
+    for (const [objeto, cantidad] of mas) if (cantidad > 0) this.emitir('objeto', { objeto, cantidad, comprado: foto.dinero < antes.dinero, lugar: g.lugar });
   }
 
   #muertes(equipo, mons, g) {
@@ -111,11 +202,14 @@ export class Rastreador {
   #reinicio(g) {
     this.emitir('reinicio', { tiempo_antes: this.ultimo.tiempo, tiempo_ahora: g ? g.tiempo : null });
     for (const [k, s] of this.salvajes) this.#cerrar(k, s, 'reinicio');
-    this.posibles.clear(); this.caidos.clear();
+    this.#acabar('reinicio');
+    this.posibles.clear(); this.caidos.clear(); this.dudosos.clear();
+    this.bolsa = this.porVer = this.vencidos = null;
+    if (this.empezando && this.propios.size <= 1) this.propios.clear();   // puede elegir otro inicial
     this.medallas = g ? g.medallas : null;
     this.ultimo = null;
   }
 
   /** Al cerrar el juego: lo que siga abierto queda sin capturar. */
-  terminar() { for (const [k, s] of this.salvajes) this.#cerrar(k, s, 'cierre'); }
+  terminar() { this.#acabar('cierre'); for (const [k, s] of this.salvajes) this.#cerrar(k, s, 'cierre'); }
 }

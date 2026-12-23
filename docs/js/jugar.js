@@ -103,7 +103,7 @@ async function jugar(rom, p, llave) {
 
   /* ── Sucesos ── */
   let cola = [], enviando = false, ultimoEnvio = Date.now();
-  const rastro = new Rastreador({ propios: p.propios, muertos: p.muertos, medallas: p.medallas, emitir: (tipo, datos) => {
+  const rastro = new Rastreador({ propios: p.propios, muertos: p.muertos, medallas: p.medallas, balls: p.balls, emitir: (tipo, datos) => {
     cola.push({ uid: uid(), tipo, datos, momento: new Date().toISOString() });
     if (tipo === 'muerte') vidas.textContent = Math.max(0, +vidas.textContent - 1);
   } });

@@ -2,13 +2,16 @@
 import { leerPokemon, TAM_CAJA, TAM_EQUIPO4, TAM_EQUIPO5 } from './pk.js';
 import { MAPAS_PT, MAPAS_HGSS } from './datos.js';
 
+// mochila: todos los bolsillos seguidos, en huecos de 4 bytes (objeto y cantidad): dónde empieza y cuántos hay.
+// vencidos: un bit por entrenador al que se ha ganado, por su número. Datos de PKHeX y pret.
 export const PERFILES = {
   dp:   { nombre: 'Diamante / Perla', gen: 4, general: 0xC100, pie: 0x14, alm: 0xC100, almTam: 0x121E0, cajas: 4, cajaTam: 0xFF0, nCajas: 18,
-          ent: 0x64, equipo: 0x98, mapa: 0x1238, x: 0x1240, y: 0x1244, medallasMax: 8, zonas: MAPAS_PT },
+          ent: 0x64, equipo: 0x98, mapa: 0x1238, x: 0x1240, y: 0x1244, medallasMax: 8, zonas: MAPAS_PT, mochila: [0x624, 476] },
   pt:   { nombre: 'Platino', gen: 4, general: 0xCF2C, pie: 0x14, alm: 0xCF2C, almTam: 0x121E4, cajas: 4, cajaTam: 0xFF0, nCajas: 18,
-          ent: 0x68, equipo: 0xA0, mapa: 0x1280, x: 0x1288, y: 0x128C, medallasMax: 8, zonas: MAPAS_PT },
+          ent: 0x68, equipo: 0xA0, mapa: 0x1280, x: 0x1288, y: 0x128C, medallasMax: 8, zonas: MAPAS_PT, mochila: [0x630, 476] },
   hgss: { nombre: 'HeartGold / SoulSilver', gen: 4, general: 0xF628, pie: 0x10, alm: 0xF700, almTam: 0x12310, cajas: 0, cajaTam: 0x1000, nCajas: 18,
-          ent: 0x64, equipo: 0x98, mapa: 0x1234, x: 0x123C, y: 0x1240, medallasMax: 16, zonas: MAPAS_HGSS },
+          ent: 0x64, equipo: 0x98, mapa: 0x1234, x: 0x123C, y: 0x1240, medallasMax: 16, zonas: MAPAS_HGSS,
+          mochila: [0x644, 486], vencidos: [0x10C4 + 0x550 / 8, 738] },
   bw:   { nombre: 'Negro / Blanco', gen: 5, ranura: 0x24000, sumas: 0x23F00, sumasTam: 0x8C, ent: 0x19400, equipo: 0x18E08,
           cajasDe: 0x400, medallas: 0x21204, medallasMax: 8 },
   b2w2: { nombre: 'Negro 2 / Blanco 2', gen: 5, ranura: 0x26000, sumas: 0x25F00, sumasTam: 0x94, ent: 0x19400, equipo: 0x18E08,
@@ -32,6 +35,18 @@ const bits = n => { let c = 0; for (; n; n &= n - 1) c++; return c; };
 
 export const tamEquipo = gen => (gen === 5 ? TAM_EQUIPO5 : TAM_EQUIPO4);
 
+/** { objeto: cantidad }, o null si no parece una mochila: mejor no decir nada que inventar objetos. */
+function leerMochila(b, base, P) {
+  const r = {};
+  for (let i = 0, o = base + P.mochila[0]; i < P.mochila[1]; i++, o += 4) {
+    const objeto = u16(b, o), n = u16(b, o + 2);
+    if (!objeto) continue;
+    if (objeto > 536 || n < 1 || n > 999) return null;
+    r[objeto] = (r[objeto] || 0) + n;
+  }
+  return r;
+}
+
 /** Lee entrenador, medallas, tiempo, posición y equipo a partir del inicio del bloque general. */
 export function leerGeneral(b, base, id) {
   const P = PERFILES[id];
@@ -43,6 +58,9 @@ export function leerGeneral(b, base, id) {
     g.horas = u16(b, t + 0x22); g.min = b[t + 0x24]; g.seg = b[t + 0x25];
     g.mapa = u16(b, base + P.mapa);
     g.lugar = P.zonas[g.mapa] || 0;
+    g.dinero = u32(b, t + 0x14);
+    g.mochila = leerMochila(b, base, P);
+    if (P.vencidos) g.vencidos = b.slice(base + P.vencidos[0], base + P.vencidos[0] + Math.ceil(P.vencidos[1] / 8));
     g.pos = `${g.mapa}:${u16(b, base + P.x)}:${u16(b, base + P.y)}`;
   } else {
     g.tid = u16(b, t + 0x14); g.sid = u16(b, t + 0x16);

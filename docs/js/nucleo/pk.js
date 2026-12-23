@@ -1,5 +1,5 @@
 // Lectura de la estructura Pokémon de los juegos de DS (4.ª y 5.ª generación).
-import { ESPECIES, HABILIDADES, NATURALEZAS, LUGARES4, LUGARES5 } from './datos.js';
+import { ESPECIES, HABILIDADES, NATURALEZAS, OBJETOS, LUGARES4, LUGARES5 } from './datos.js';
 
 // ORDEN[s] = qué bloque (A=0…D=3) hay en cada posición
 const ORDEN = ['ABCD','ABDC','ACBD','ACDB','ADBC','ADCB','BACD','BADC','BCAD','BCDA','BDAC','BDCA',
@@ -57,6 +57,7 @@ export function leerPokemon(b, o, gen, conEquipo) {
   const p = {
     clave: hex8(pid) + '-' + hex8(id),
     especie, pid, id, tid: id & 0xFFFF, sid: id >>> 16,
+    objeto: v.getUint16(0x0A, true),
     habilidad: c[0x15],
     naturaleza: gen === 5 ? Math.min(c[0x41], 24) : pid % 25,
     esHuevo: !!((iv >>> 30) & 1),
@@ -90,3 +91,5 @@ export const nombreEspecie = n => ESPECIES[n] || `Pokémon n.º ${n}`;
 export const nombreHabilidad = n => HABILIDADES[n] || `Habilidad n.º ${n}`;
 export const nombreNaturaleza = n => NATURALEZAS[n] || '—';
 export const nombreLugar = (n, gen) => (n ? (gen === 5 ? LUGARES5 : LUGARES4)[n] || `Lugar n.º ${n}` : null);
+export const nombreObjeto = n => OBJETOS[n] || `Objeto n.º ${n}`;
+export const esBall = n => (n >= 1 && n <= 16) || (n >= 492 && n <= 500);
