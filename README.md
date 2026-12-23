@@ -1,0 +1,77 @@
+# XDESEROS · Locke comunitario
+
+Web para jugar un locke de Pokémon (Nintendo DS) desde el navegador, con las partidas guardadas en el servidor, clasificación pública y registro privado para administradores.
+
+| Página | Para quién |
+|---|---|
+| `index.html` | Clasificación pública: vidas, medallas y capturas por ruta |
+| `jugar.html` | Jugadores, con su nombre y su código |
+| `admin.html` | Administradores: registro, jugadores, vidas, partidas y ajustes |
+
+## 1. Publicar la web en GitHub Pages
+1. Crea un repositorio **público** en https://github.com/new (GitHub Pages gratis lo necesita público).
+2. En el repositorio vacío, pulsa **uploading an existing file** y arrastra **el contenido** de esta carpeta (no la carpeta en sí). Pulsa **Commit changes**.
+3. Ve a **Settings > Pages**. En *Source* deja **Deploy from a branch**, elige la rama **main** y la carpeta **/docs**, y pulsa **Save**.
+4. En un par de minutos la web estará en `https://TU-USUARIO.github.io/NOMBRE-DEL-REPOSITORIO/`.
+
+En este punto ya funciona en **modo prueba**: cada visitante juega solo en su navegador, no hay contraseñas y nadie ve lo de los demás.
+
+> **No subas nunca la ROM ni partidas `.sav` al repositorio.** Cada jugador carga su propia ROM y la web comprueba que sea la correcta.
+
+## 2. Activar el locke real con Supabase
+### Base de datos
+1. Crea una cuenta y un proyecto gratis en https://supabase.com
+2. En **SQL Editor**, pega entero `servidor/1-base-de-datos.sql` y pulsa **Run**.
+
+### Función del servidor
+1. En **Edge Functions**, crea una función desde el editor.
+2. Llámala exactamente `locke`, borra el ejemplo, pega entero `servidor/2-funcion-locke.ts` y despliega. No hay que configurar claves.
+
+### Administradores
+1. En **Authentication > Users**, añade un usuario con tu correo y una contraseña, marcado como confirmado.
+2. En **SQL Editor** ejecuta, con tu correo:
+   ```sql
+   select public.hacer_admin('tu@correo.com');
+   ```
+3. Repite con cada administrador.
+4. Recomendable: en los ajustes de **Authentication**, desactiva el registro de usuarios nuevos. Las cuentas de los jugadores las crea el panel.
+
+### Conectar la web
+En GitHub, abre `docs/js/config.js`, pulsa el lápiz y rellena:
+- `SUPABASE_URL`: la dirección del proyecto (`https://….supabase.co`)
+- `CLAVE_PUBLICA`: la clave **publicable** (`sb_publishable_…`)
+
+Estos dos datos pueden estar en un repositorio público. La clave **secreta** (`sb_secret_…`) no debe estar en ningún archivo.
+
+Guarda con **Commit changes**. Cuando desaparezca la franja de «Modo prueba», la web ya usa el servidor.
+
+### Preparar el locke
+Entra en `admin.html`:
+1. **Ajustes del locke**: elige el archivo `.nds` y las vidas. El archivo no se sube; solo se guarda su huella.
+2. **Jugadores**: da de alta a cada uno y pásale su código.
+
+## Cómo funciona el seguimiento
+- **Medallas y capturas públicas** salen de la partida guardada dentro del juego. Si alguien captura y reinicia sin guardar, la captura queda en el registro de administradores, pero no en la clasificación.
+- **Muertes**: se cuentan en directo cuando un miembro del equipo llega a 0 PS, aunque después no se guarde. Cada Pokémon quita como mucho una vida. En la ficha del jugador se puede anular una muerte.
+- **Salvajes**: se apuntan al empezar el combate y, al acabar, si se capturó, se debilitó o se escapó.
+- **Cierres**: si el jugador cierra la pestaña se apunta al momento. Si se va la luz, a los 3 minutos sin señal.
+
+## Juegos compatibles
+Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco 2, y los hacks que mantengan el formato original de partida. En 5.ª generación el registro no muestra la ruta de los salvajes que no se capturan. Los hacks que añadan especies nuevas no son compatibles.
+
+## Límites
+- El emulador se ejecuta en el ordenador del jugador, así que la partida pasa por su navegador. La web no ofrece ninguna forma de descargarla ni de cargar otra, pero alguien con conocimientos de programación podría llegar a manipularla. El servidor avisa si el tiempo de juego no cuadra y marca los Pokémon sin encuentro registrado.
+- El plan gratuito de Supabase pausa los proyectos tras una semana sin uso. Se reactivan desde su panel.
+- De cada jugador se conservan las 30 últimas partidas.
+
+## Para programar
+- `npm test`: pruebas del lector de partidas y del rastreador.
+- `npm install && npm run construir`: regenera `servidor/2-funcion-locke.ts` y `docs/js/prueba/servidor.js` después de tocar `servidor/fuente` o `docs/js/nucleo`.
+
+## Licencia y créditos
+GPL-3.0. Emulación: EmulatorJS 4.2.3 y melonDS. Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Tipografía Barlow (OFL).
+
+---
+**Ignacio Pérez López**
+
+Es un proyecto de fans, no oficial y sin ánimo de lucro. Pokémon y sus nombres son marcas de Nintendo, Creatures Inc., GAME FREAK inc. y The Pokémon Company. Este sitio no está afiliado a ninguna de ellas.

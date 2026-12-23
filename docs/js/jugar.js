@@ -1,0 +1,150 @@
+import { sb, llamar, despedir, sesionActual, salir } from './api.js';
+import { $, h, pie, hace, plural } from './util.js';
+import { formulario } from './acceso.js';
+import { leerRom, recordarRom, olvidarRom, huella } from './almacen.js';
+import { arrancar } from './emulador.js';
+import { Rastreador } from './nucleo/rastreador.js';
+import { analizarPartida } from './nucleo/partida.js';
+
+pie();
+const app = $('#app');
+empezar();
+
+async function empezar(aviso) {
+  sb.from('publico_config').select('titulo').maybeSingle().then(({ data }) => { if (data) { $('#titulo').textContent = data.titulo; document.title = data.titulo + ' · Jugar'; } });
+  if (!await sesionActual()) return app.replaceChildren(formulario({ titulo: 'Entrar a jugar', texto: 'Usa el nombre y el código que te han dado los administradores.', usuario: 'Nombre de jugador', clave: 'Código', alEntrar: () => elegirRom(), aviso }));
+  elegirRom(aviso);
+}
+
+async function elegirRom(aviso) {
+  const guardada = await leerRom();
+  const err = h('div', { class: 'aviso mal', role: 'alert', hidden: !aviso }, aviso || '');
+  const progreso = h('p', { class: 'suave', role: 'status' });
+  const botones = [];
+  const usar = async (archivo, sha) => {
+    err.hidden = true; botones.forEach(b => b.disabled = true);
+    try {
+      progreso.textContent = 'Comprobando la ROM…';
+      const buf = await archivo.arrayBuffer();
+      sha ||= await huella(buf);
+      progreso.textContent = 'Conectando…';
+      const p = await llamar('iniciar', { rom: sha, navegador: navigator.userAgent });
+      if (!guardada || guardada.sha !== sha) await recordarRom({ archivo: new Blob([buf]), nombre: archivo.name || 'ROM', sha });
+      await jugar(new Uint8Array(buf), p);
+    } catch (e) {
+      console.error(e);
+      if (e.codigo === 'rom' && guardada) await olvidarRom();
+      if (e.codigo === 'entrar') { await salir(); return empezar(e.message); }
+      err.textContent = e.message; err.hidden = false; progreso.textContent = ''; botones.forEach(b => b.disabled = false);
+    }
+  };
+  const input = h('input', { type: 'file', accept: '.nds', hidden: true, onchange: () => input.files[0] && usar(input.files[0]) });
+  if (guardada) botones.push(h('button', { class: 'principal', onclick: () => usar(guardada.archivo, guardada.sha) }, 'Continuar con ' + guardada.nombre));
+  botones.push(h('button', { class: guardada ? '' : 'principal', onclick: () => input.click() }, guardada ? 'Elegir otro archivo' : 'Elegir archivo .nds'));
+  app.replaceChildren(h('section', { class: 'panel', style: 'max-width:620px;margin:2rem auto' },
+    h('h2', {}, 'Elige la ROM del locke'),
+    h('p', {}, 'Es el archivo .nds de tu copia del juego. Se queda en tu navegador: no se sube a ningún sitio. Tiene que ser exactamente la misma que han elegido los administradores.'),
+    err, h('div', { class: 'fila', style: 'margin-top:1rem' }, botones, input), progreso,
+    h('ul', { class: 'suave' }, h('li', {}, 'Tu partida se guarda en el servidor cuando guardas dentro del juego.'), h('li', {}, 'Se registran tus sesiones, encuentros, capturas y muertes para los administradores.')),
+    h('button', { class: 'chico', onclick: async () => { await salir(); empezar(); } }, 'Salir de la cuenta')));
+}
+
+const deB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function flujo(b, tipo) { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(tipo)).arrayBuffer()); }
+const aB64 = b => new Promise(ok => { const l = new FileReader(); l.onload = () => ok(l.result.split(',')[1]); l.readAsDataURL(new Blob([b])); });
+const resumen = b => { const u = new Uint32Array(b.buffer, b.byteOffset, b.byteLength >> 2); let a = 0x811C9DC5, c = 7; for (let i = 0; i < u.length; i++) { a = Math.imul(a ^ u[i], 0x01000193); c = (Math.imul(c, 31) + u[i]) | 0; } return a + ':' + c; };
+const uid = () => crypto.randomUUID();
+
+async function jugar(rom, p) {
+  document.body.classList.add('jugando');
+  const caja = h('div', { id: 'juego' }), telon = h('div', { class: 'telon' }, 'Arrancando el juego…');
+  const vidas = h('b', { class: 'num' }), vidasTxt = h('span', { class: 'suave' }), estado = h('div', { class: 'estado', role: 'status' }), red = h('div', { class: 'estado mal', hidden: true, role: 'status' });
+  const turbo = p.turbo && h('button', { 'aria-pressed': 'false', onclick: () => {
+    const si = turbo.getAttribute('aria-pressed') !== 'true'; turbo.setAttribute('aria-pressed', String(si)); turbo.textContent = si ? 'Quitar turbo' : 'Turbo ×3'; juego.emu.gameManager.functions.toggleFastForward(si ? 1 : 0); caja.querySelector('.ejs_parent, canvas')?.focus?.();
+  } }, 'Turbo ×3');
+  const consola = h('div', { class: 'consola' }, caja, telon);
+  app.replaceChildren(h('div', { class: 'mesa' }, consola, h('aside', { class: 'mando' },
+    h('h2', {}, p.nick), h('div', { class: 'vidas', style: 'margin:.5rem 0' }, vidas, vidasTxt), h('hr'), estado, red,
+    h('p', { class: 'suave' }, 'Guarda siempre desde el menú del propio juego. Los controles se cambian con el icono del mando, abajo en la pantalla.'),
+    turbo, h('button', { onclick: () => terminar() }, 'Cerrar el juego'))));
+
+  const ponerVidas = r => { if (r.vidas === undefined) return; vidas.textContent = r.vidas; vidasTxt.textContent = (r.vidas === 1 ? 'vida' : 'vidas') + ' de ' + r.vidas_max; };
+  ponerVidas(p);
+  let guardado = null, subiendo = false, pendiente = false, fin = false;
+  const pintarEstado = () => {
+    estado.className = 'estado ' + (subiendo || pendiente ? 'subir' : guardado ? 'bien' : '');
+    estado.textContent = subiendo || pendiente ? 'Enviando la partida al servidor. No cierres la página.' : guardado ? 'Partida guardada en el servidor ' + hace(guardado) + '.' : p.partida ? 'Partida cargada. Aún no has guardado en esta sesión.' : 'Partida nueva. Aún no has guardado.';
+  };
+  pintarEstado();
+
+  const inicial = p.partida ? await flujo(deB64(p.partida), new DecompressionStream('gzip')) : null;
+  let juego;
+  try { juego = await arrancar({ contenedor: caja, rom, partida: inicial, turbo: p.turbo }); }
+  catch (e) { telon.replaceChildren(h('div', {}, 'No se ha podido arrancar el juego: ' + e.message)); despedir('cerrar', { sesion: p.sesion }); throw e; }
+  rom = null; telon.remove();
+
+  /* ── Sucesos ── */
+  let cola = [], enviando = false, ultimoEnvio = Date.now();
+  const rastro = new Rastreador({ propios: p.propios, muertos: p.muertos, medallas: p.medallas, emitir: (tipo, datos) => {
+    cola.push({ uid: uid(), tipo, datos, momento: new Date().toISOString() });
+    if (tipo === 'muerte') vidas.textContent = Math.max(0, +vidas.textContent - 1);
+  } });
+
+  const fallo = e => {
+    if (fin) return;
+    if (e.codigo === 'sesion' || e.codigo === 'entrar') return expulsado(e.message);
+    red.hidden = false; red.textContent = e.codigo === 'red' ? 'Sin conexión. Se enviará todo cuando vuelva.' : e.message;
+  };
+  async function latir() {
+    if (enviando || subiendo || fin) return;
+    if (!cola.length && Date.now() - ultimoEnvio < 60000) return;
+    enviando = true; const lote = cola.slice(0, 100);
+    try { const r = await llamar('latido', { sesion: p.sesion, eventos: lote }); cola.splice(0, lote.length); ultimoEnvio = Date.now(); red.hidden = true; if (!cola.length) ponerVidas(r); }
+    catch (e) { ultimoEnvio = Date.now(); fallo(e); } finally { enviando = false; }
+  }
+
+  /* ── Memoria de la consola ── */
+  const hilo = new Worker(new URL('./nucleo/trabajador.js', import.meta.url), { type: 'module' });
+  let ocupado = false, bufer = null;
+  hilo.onmessage = ({ data }) => { ocupado = false; bufer = data.ram; if (data.error) console.error(data.error); else if (!fin) rastro.leer(data.r); };
+  hilo.onerror = e => { ocupado = false; console.error(e.message); };
+  const mirar = () => { if (ocupado || fin || juego.emu.paused) return; const r = juego.ram(bufer); if (!r) return; ocupado = true; bufer = null; hilo.postMessage({ ram: r.buffer, perfil: p.perfil }, [r.buffer]); };
+
+  /* ── Partida: se sube cuando cambia y lleva dos lecturas quieta ── */
+  let enServidor = inicial ? resumen(inicial) : null, anterior = null;
+  async function revisar() {
+    if (subiendo || fin) return;
+    const s = juego.partida(); if (!s || s.length < 0x80000) return;
+    const r = resumen(s);
+    if (r === enServidor) { pendiente = false; return pintarEstado(); }
+    if (r !== anterior) { anterior = r; return; }
+    const datos = s.slice(0, 0x80000), a = analizarPartida(datos, p.perfil);
+    if (!a.valida) return;
+    pendiente = true; subiendo = true; pintarEstado();
+    while (enviando) await new Promise(x => setTimeout(x, 100));
+    const lote = cola.slice(0, 100);
+    try {
+      const v = await llamar('guardar', { sesion: p.sesion, eventos: lote, datos: await aB64(await flujo(datos, new CompressionStream('gzip'))) });
+      cola.splice(0, lote.length); enServidor = r; pendiente = false; guardado = Date.now(); ultimoEnvio = Date.now(); red.hidden = true; ponerVidas(v);
+    } catch (e) { fallo(e); } finally { subiendo = false; pintarEstado(); }
+  }
+
+  const relojes = [setInterval(mirar, 1000), setInterval(revisar, 2500), setInterval(latir, 2000), setInterval(pintarEstado, 30000)];
+  const antes = e => { if (pendiente || subiendo) { e.preventDefault(); e.returnValue = ''; } };
+  const adios = () => { if (fin) return; rastro.terminar(); despedir('cerrar', { sesion: p.sesion, eventos: cola.slice(0, 60), sin_guardar: pendiente }); };
+  const vuelve = e => { if (e.persisted) location.reload(); };
+  addEventListener('beforeunload', antes); addEventListener('pagehide', adios); addEventListener('pageshow', vuelve);
+
+  function parar() { fin = true; relojes.forEach(clearInterval); hilo.terminate(); try { juego.pausar(true); } catch {} removeEventListener('beforeunload', antes); removeEventListener('pagehide', adios); }
+  function cartel(titulo, texto, boton) { consola.append(h('div', { class: 'telon' }, h('h2', {}, titulo), h('p', {}, texto), h('button', { onclick: () => location.reload() }, boton))); }
+  function expulsado(m) { parar(); cartel('Partida detenida', m, 'Volver a entrar'); }
+  async function terminar() {
+    if (fin) return;
+    await revisar(); await revisar();
+    if (!confirm(pendiente ? 'La última partida todavía no ha llegado al servidor. Si cierras ahora, la perderás. ¿Cerrar?' : '¿Cerrar el juego? Lo que no hayas guardado dentro del juego se perderá.')) return;
+    rastro.terminar();
+    try { await llamar('cerrar', { sesion: p.sesion, eventos: cola.slice(0, 100), sin_guardar: pendiente }); } catch (e) { console.error(e); }
+    parar(); cartel('Juego cerrado', guardado ? `Tu última partida está en el servidor.` : 'No has guardado durante esta sesión.', 'Volver a jugar');
+  }
+  window.__xd = { estado: () => ({ cola: cola.length, pendiente, subiendo, enServidor }) };
+}

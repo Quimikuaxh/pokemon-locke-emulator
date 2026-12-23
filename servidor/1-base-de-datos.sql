@@ -1,0 +1,176 @@
+-- XDESEROS · Locke comunitario — base de datos
+-- Pégalo entero en Supabase > SQL Editor y pulsa "Run". Se puede volver a ejecutar sin perder datos.
+
+create table if not exists public.config (
+  id int primary key default 1 check (id = 1),
+  titulo text not null default 'XDESEROS',
+  vidas_iniciales int not null default 10 check (vidas_iniciales between 0 and 999),
+  perfil text check (perfil in ('dp','pt','hgss','bw','b2w2')),
+  rom_nombre text,
+  rom_sha256 text check (rom_sha256 ~ '^[0-9a-f]{64}$'),
+  turbo boolean not null default false,
+  bloquear_sin_vidas boolean not null default false,
+  abierto boolean not null default true
+);
+insert into public.config (id) values (1) on conflict do nothing;
+
+create table if not exists public.admins (
+  user_id uuid primary key references auth.users on delete cascade
+);
+
+create table if not exists public.jugadores (
+  id uuid primary key references auth.users on delete cascade,
+  nick text not null,
+  activo boolean not null default true,
+  vidas int not null check (vidas between 0 and 999),
+  medallas int not null default 0,
+  medallas_max int not null default 8,
+  tiempo int not null default 0,
+  ultimo_guardado timestamptz,
+  creado timestamptz not null default now()
+);
+create unique index if not exists jugadores_nick on public.jugadores (lower(nick));
+
+create table if not exists public.sesiones (
+  id uuid primary key default gen_random_uuid(),
+  jugador uuid not null references public.jugadores on delete cascade,
+  inicio timestamptz not null default now(),
+  latido timestamptz not null default now(),
+  fin timestamptz,
+  motivo text
+);
+create index if not exists sesiones_jugador on public.sesiones (jugador, inicio desc);
+
+create table if not exists public.eventos (
+  id bigint generated always as identity primary key,
+  uid uuid not null unique default gen_random_uuid(),
+  jugador uuid not null references public.jugadores on delete cascade,
+  sesion uuid references public.sesiones on delete set null,
+  tipo text not null,
+  datos jsonb not null default '{}',
+  momento timestamptz not null default now()
+);
+create index if not exists eventos_jugador on public.eventos (jugador, id desc);
+create index if not exists eventos_tipo on public.eventos (jugador, tipo);
+
+create table if not exists public.partidas (
+  id uuid primary key default gen_random_uuid(),
+  orden bigint generated always as identity,
+  jugador uuid not null references public.jugadores on delete cascade,
+  sesion uuid references public.sesiones on delete set null,
+  archivo text not null,
+  sha256 text not null,
+  tiempo int not null,
+  medallas int not null,
+  avisos text[] not null default '{}',
+  momento timestamptz not null default now()
+);
+create index if not exists partidas_jugador on public.partidas (jugador, orden desc);
+
+create table if not exists public.capturas (
+  id bigint generated always as identity primary key,
+  jugador uuid not null references public.jugadores on delete cascade,
+  clave text not null,
+  especie int not null,
+  especie_nombre text not null,
+  especie_actual text not null,
+  nivel int,
+  nivel_actual int,
+  naturaleza text not null,
+  habilidad text not null,
+  lugar int,
+  ruta text not null,
+  origen text not null,
+  variocolor boolean not null default false,
+  momento timestamptz not null default now(),
+  unique (jugador, clave)
+);
+
+create table if not exists public.muertes (
+  id bigint generated always as identity primary key,
+  jugador uuid not null references public.jugadores on delete cascade,
+  clave text not null,
+  especie_nombre text not null,
+  nivel int,
+  ruta text,
+  anulada boolean not null default false,
+  momento timestamptz not null default now(),
+  unique (jugador, clave)
+);
+
+-- ───────────── Permisos: por defecto nadie ve nada ─────────────
+create or replace function public.es_admin() returns boolean
+language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from public.admins where user_id = auth.uid()) $$;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['config','admins','jugadores','sesiones','eventos','partidas','capturas','muertes'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
+    execute format('grant select on public.%I to authenticated', t);
+    execute format('grant all on public.%I to service_role', t);
+    execute format('drop policy if exists admins_leen on public.%I', t);
+    execute format('create policy admins_leen on public.%I for select to authenticated using (public.es_admin())', t);
+  end loop;
+end $$;
+grant usage on all sequences in schema public to service_role;
+-- Las escrituras solo las hace la función "locke" con la clave secreta del servidor.
+
+-- ───────────── Lo único público ─────────────
+create or replace view public.publico_config as
+  select titulo, vidas_iniciales, perfil, abierto from public.config;
+
+create or replace view public.publico_clasificacion as
+  select j.id, j.nick, j.vidas as vidas_max, d.n as muertes, greatest(j.vidas - d.n, 0) as vidas,
+         j.medallas, j.medallas_max, j.tiempo, j.ultimo_guardado,
+         (select count(*)::int from public.capturas c where c.jugador = j.id) as capturas,
+         exists (select 1 from public.sesiones s where s.jugador = j.id and s.fin is null
+                 and s.latido > now() - interval '3 minutes') as jugando
+  from public.jugadores j
+  cross join lateral (select count(*)::int as n from public.muertes m where m.jugador = j.id and not m.anulada) d
+  where j.activo;
+
+create or replace view public.publico_capturas as
+  select c.id, c.jugador, c.especie, c.especie_nombre, c.especie_actual, c.nivel, c.naturaleza, c.habilidad,
+         c.ruta, c.origen, c.variocolor, c.momento, (m.id is not null) as muerto
+  from public.capturas c
+  join public.jugadores j on j.id = c.jugador and j.activo
+  left join public.muertes m on m.jugador = c.jugador and m.clave = c.clave and not m.anulada;
+
+revoke all on public.publico_config, public.publico_clasificacion, public.publico_capturas from anon, authenticated;
+grant select on public.publico_config, public.publico_clasificacion, public.publico_capturas to anon, authenticated;
+
+-- ───────────── Utilidades del servidor ─────────────
+-- Cierra las sesiones que llevan más de 3 minutos sin dar señales (corte de luz, pestaña matada…)
+create or replace function public.cerrar_caducadas() returns void
+language sql security definer set search_path = '' as $$
+  with c as (
+    update public.sesiones set fin = latido, motivo = 'sin_senal'
+    where fin is null and latido < now() - interval '3 minutes'
+    returning id, jugador, latido, inicio
+  )
+  insert into public.eventos (jugador, sesion, tipo, datos, momento)
+  select jugador, id, 'sesion_cierre',
+         jsonb_build_object('motivo', 'sin_senal', 'duracion', extract(epoch from latido - inicio)::int), latido from c;
+$$;
+
+create or replace function public.hacer_admin(correo text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare u uuid;
+begin
+  select id into u from auth.users where lower(email) = lower(correo);
+  if u is null then return 'No existe ningún usuario con ese correo. Créalo antes en Authentication > Users.'; end if;
+  insert into public.admins values (u) on conflict do nothing;
+  return 'Hecho: ' || correo || ' ya es administrador.';
+end $$;
+
+revoke all on function public.cerrar_caducadas(), public.hacer_admin(text) from public, anon, authenticated;
+grant execute on function public.cerrar_caducadas() to service_role;
+revoke all on function public.es_admin() from public, anon;
+grant execute on function public.es_admin() to authenticated, service_role;
+
+-- Almacén PRIVADO de partidas (sin políticas = solo el servidor puede tocarlo)
+insert into storage.buckets (id, name, public) values ('partidas', 'partidas', false)
+on conflict (id) do update set public = false;

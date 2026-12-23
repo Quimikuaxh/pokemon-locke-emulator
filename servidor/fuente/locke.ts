@@ -1,0 +1,356 @@
+// XDESEROS · función de servidor. Única puerta a las partidas guardadas.
+// El archivo que se despliega es ../2-funcion-locke.ts (generado con `npm run construir`).
+// deno-lint-ignore-file
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { analizarPartida, PERFILES } from '../../docs/js/nucleo/partida.js';
+import { nombreEspecie, nombreHabilidad, nombreNaturaleza, nombreLugar } from '../../docs/js/nucleo/pk.js';
+
+declare const Deno: any;
+const secretas = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}');
+const db: any = createClient(Deno.env.get('SUPABASE_URL')!, secretas.default || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  { auth: { persistSession: false, autoRefreshToken: false } });
+
+const DOMINIO = 'jugadores.xdeseros.local';
+const MAX_PARTIDAS = 30;           // copias que se conservan por jugador
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS'
+};
+
+class Fallo extends Error { constructor(public estado: number, m: string, public codigo = '') { super(m); } }
+const responder = (d: unknown, estado = 200) => new Response(JSON.stringify(d), { status: estado, headers: { ...CORS, 'Content-Type': 'application/json' } });
+async function q(p: any) { const { data, error } = await p; if (error) throw new Error(error.message || String(error)); return data; }
+
+const aB64 = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
+const deB64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function descomprimir(gz: Uint8Array, max = 0x100000) {
+  const l = new Blob([gz as any]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+  const trozos: Uint8Array[] = []; let n = 0;
+  for (;;) {
+    const { done, value } = await l.read(); if (done) break;
+    n += value.length; if (n > max) { await l.cancel(); throw new Fallo(413, 'La partida es demasiado grande'); }
+    trozos.push(value);
+  }
+  const b = new Uint8Array(n); let o = 0; for (const t of trozos) { b.set(t, o); o += t.length; }
+  return b;
+}
+const trozos = <T,>(l: T[], n = 100) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n));
+const sha256 = async (b: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b as any))].map(x => x.toString(16).padStart(2, '0')).join('');
+
+const entero = (v: unknown, min: number, max: number) => {
+  const n = Number(v); if (v === '' || v === null || !Number.isInteger(n) || n < min || n > max) throw new Fallo(400, `El valor debe ser un número entre ${min} y ${max}`); return n;
+};
+const uuid = (v: unknown) => { if (typeof v !== 'string' || !/^[0-9a-f-]{36}$/i.test(v)) throw new Fallo(400, 'Identificador no válido'); return v; };
+
+const suceso = (jugador: string, sesion: string | null, tipo: string, datos: unknown = {}) =>
+  q(db.from('eventos').insert({ jugador, sesion, tipo, datos }));
+
+async function vidasDe(j: any) {
+  const m = await q(db.from('muertes').select('clave').eq('jugador', j.id).eq('anulada', false));
+  return { vidas_max: j.vidas, muertes: m.length, vidas: Math.max(j.vidas - m.length, 0) };
+}
+
+/* ─────────────── Jugador ─────────────── */
+
+async function sesionViva(jug: any, id: unknown) {
+  const s = await q(db.from('sesiones').select('*').eq('id', uuid(id)).eq('jugador', jug.id).maybeSingle());
+  if (!s) throw new Fallo(409, 'Esta sesión ya no existe', 'sesion');
+  if (s.fin) {
+    if (s.motivo !== 'sin_senal') throw new Fallo(409, 'El juego se ha abierto en otro sitio o la sesión se ha cerrado. Vuelve a entrar.', 'sesion');
+    const otra = await q(db.from('sesiones').select('id').eq('jugador', jug.id).gt('inicio', s.inicio).limit(1));
+    if (otra.length) throw new Fallo(409, 'El juego se ha abierto en otro sitio. Vuelve a entrar.', 'sesion');
+    await q(db.from('sesiones').update({ fin: null, motivo: null }).eq('id', s.id));
+    await suceso(jug.id, s.id, 'sesion_reanudada', { sin_senal_desde: s.latido });
+  }
+  await q(db.from('sesiones').update({ latido: new Date().toISOString() }).eq('id', s.id));
+  return s;
+}
+
+async function ultimaPartida(jugador: string) {
+  return (await q(db.from('partidas').select('*').eq('jugador', jugador).order('orden', { ascending: false }).limit(1)))[0] || null;
+}
+async function bajar(archivo: string) {
+  const { data, error } = await db.storage.from('partidas').download(archivo);
+  if (error || !data) throw new Error('No se ha podido leer la partida guardada: ' + (error?.message || ''));
+  return new Uint8Array(await data.arrayBuffer());
+}
+
+async function iniciar(jug: any, c: any) {
+  await q(db.rpc('cerrar_caducadas'));
+  const cfg = await q(db.from('config').select('*').single());
+  if (!cfg.abierto) throw new Fallo(403, 'El locke está cerrado por los administradores.');
+  if (!cfg.rom_sha256 || !cfg.perfil) throw new Fallo(403, 'Los administradores todavía no han elegido la ROM del locke.');
+  if (c.rom !== cfg.rom_sha256) throw new Fallo(403, `Esa ROM no es la del locke${cfg.rom_nombre ? ` (se juega con «${cfg.rom_nombre}»)` : ''}.`, 'rom');
+  const v = await vidasDe(jug);
+  if (cfg.bloquear_sin_vidas && v.vidas <= 0) throw new Fallo(403, 'Te has quedado sin vidas.');
+
+  const previa = await ultimaPartida(jug.id);
+  const gz = previa ? await bajar(previa.archivo) : null;   // si falla, NO se empieza una partida nueva
+
+  const ahora = new Date().toISOString();
+  const abiertas = await q(db.from('sesiones').update({ fin: ahora, motivo: 'reemplazada' }).eq('jugador', jug.id).is('fin', null).select('id, inicio'));
+  for (const s of abiertas) await suceso(jug.id, s.id, 'sesion_cierre', { motivo: 'reemplazada', duracion: Math.round((Date.now() - Date.parse(s.inicio)) / 1000) });
+  const ses = await q(db.from('sesiones').insert({ jugador: jug.id }).select().single());
+  await suceso(jug.id, ses.id, 'sesion_inicio', { navegador: String(c.navegador || '').slice(0, 200), partida: previa ? 'continua' : 'nueva', tiempo: previa?.tiempo ?? 0 });
+
+  const [caps, mue] = await Promise.all([
+    q(db.from('capturas').select('clave').eq('jugador', jug.id)),
+    q(db.from('muertes').select('clave').eq('jugador', jug.id))
+  ]);
+  return { sesion: ses.id, partida: gz && aB64(gz), perfil: cfg.perfil, turbo: cfg.turbo, medallas: previa ? jug.medallas : null,
+    propios: caps.map((x: any) => x.clave), muertos: mue.map((x: any) => x.clave), nick: jug.nick, ...v };
+}
+
+const TIPOS = new Set(['salvaje', 'captura', 'no_capturado', 'muerte', 'medalla', 'reinicio']);
+const num = (v: any, max = 1e6) => (Number.isInteger(v) && v >= 0 && v <= max ? v : null);
+
+async function registrar(jug: any, ses: any, lista: any) {
+  if (!Array.isArray(lista) || !lista.length) return;
+  const filas: any[] = [], muertes: any[] = [];
+  for (const e of lista.slice(0, 100)) {
+    if (!e || !TIPOS.has(e.tipo) || !/^[0-9a-f-]{36}$/i.test(e.uid || '')) continue;
+    const d = e.datos || {}, gen = d.gen === 5 ? 5 : 4;
+    const ruta = nombreLugar(num(d.lugar, 65535) || 0, gen);
+    let datos: any;
+    if (d.clave !== undefined) {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{8}$/.test(d.clave)) continue;
+      // Los nombres los pone el servidor a partir de los números, nunca el navegador
+      datos = { clave: d.clave, especie: num(d.especie, 2000), pokemon: nombreEspecie(num(d.especie, 2000) ?? 0), nivel: num(d.nivel, 100),
+        naturaleza: nombreNaturaleza(num(d.naturaleza, 24) ?? 99), habilidad: nombreHabilidad(num(d.habilidad, 400) ?? 0), ruta,
+        ...(d.variocolor === true && { variocolor: true }) };
+      if (e.tipo === 'no_capturado') datos.resultado = ['debilitado', 'escapado', 'reinicio', 'cierre'].includes(d.resultado) ? d.resultado : 'escapado';
+    } else if (e.tipo === 'medalla') datos = { total: num(d.total, 16), ruta };
+    else if (e.tipo === 'reinicio') datos = { tiempo_antes: num(d.tiempo_antes, 4e6), tiempo_ahora: num(d.tiempo_ahora, 4e6) };
+    else continue;
+    const t = Date.parse(e.momento), momento = new Date(t > Date.now() - 864e5 && t <= Date.now() ? t : Date.now()).toISOString();
+    filas.push({ uid: e.uid, jugador: jug.id, sesion: ses.id, tipo: e.tipo, datos, momento });
+    if (e.tipo === 'muerte') muertes.push({ jugador: jug.id, clave: datos.clave, especie_nombre: datos.pokemon, nivel: datos.nivel, ruta, momento });
+  }
+  if (muertes.length) await q(db.from('muertes').upsert(muertes, { onConflict: 'jugador,clave', ignoreDuplicates: true }));
+  if (filas.length) await q(db.from('eventos').upsert(filas, { onConflict: 'uid', ignoreDuplicates: true }));
+}
+
+async function latido(jug: any, c: any) {
+  const s = await sesionViva(jug, c.sesion);
+  await registrar(jug, s, c.eventos);
+  return vidasDe(jug);
+}
+
+async function cerrar(jug: any, c: any) {
+  const s = await sesionViva(jug, c.sesion);
+  await registrar(jug, s, c.eventos);
+  await q(db.from('sesiones').update({ fin: new Date().toISOString(), motivo: 'jugador' }).eq('id', s.id));
+  await suceso(jug.id, s.id, 'sesion_cierre', { motivo: 'jugador', duracion: Math.round((Date.now() - Date.parse(s.inicio)) / 1000), sin_guardar: c.sin_guardar === true });
+  return { ok: true };
+}
+
+/** Pone medallas, capturas y muertes públicas al día con lo que hay de verdad en la partida. */
+async function sincronizar(jug: any, sesion: string | null, a: any, { restaurar = false } = {}) {
+  const todos = new Map<string, any>();
+  for (const m of [...a.equipo, ...a.cajas]) if (!m.esHuevo && !todos.has(m.clave)) todos.set(m.clave, m);
+  const previas = new Map<string, any>((await q(db.from('capturas').select('*').eq('jugador', jug.id))).map((x: any) => [x.clave, x]));
+  if (restaurar) {
+    const sobran = [...previas.keys()].filter(k => !todos.has(k));
+    for (const t of trozos(sobran)) await q(db.from('capturas').delete().eq('jugador', jug.id).in('clave', t));
+  }
+  const nuevas = [...todos.values()].filter(m => !previas.has(m.clave));
+  const vistos = new Set<string>(), avisados = new Set<string>();
+  if (nuevas.length) {
+    const ev: any[] = [];
+    for (const t of trozos(nuevas.map(m => m.clave))) ev.push(...await q(db.from('eventos').select('tipo, clave:datos->>clave').eq('jugador', jug.id)
+      .in('tipo', ['salvaje', 'captura']).in('datos->>clave', t)));
+    for (const e of ev) (e.tipo === 'salvaje' ? vistos : avisados).add(e.clave);
+    const filas = nuevas.map(m => ({
+      jugador: jug.id, clave: m.clave, especie: m.especie, especie_nombre: nombreEspecie(m.especie), especie_actual: nombreEspecie(m.especie),
+      nivel: m.nivelCaptura || m.nivel, nivel_actual: m.nivel, naturaleza: nombreNaturaleza(m.naturaleza), habilidad: nombreHabilidad(m.habilidad),
+      lugar: m.lugar, ruta: nombreLugar(m.lugar, m.gen) || 'Lugar desconocido', variocolor: m.variocolor,
+      origen: m.tid !== a.tid || m.sid !== a.sid ? 'intercambio' : m.deHuevo ? 'huevo' : vistos.has(m.clave) ? 'salvaje' : 'otro'
+    }));
+    await q(db.from('capturas').upsert(filas, { onConflict: 'jugador,clave', ignoreDuplicates: true }));
+    if (!restaurar) for (const f of filas) if (!avisados.has(f.clave)) await suceso(jug.id, sesion, 'obtenido',
+      { clave: f.clave, especie: f.especie, pokemon: f.especie_nombre, nivel: f.nivel, naturaleza: f.naturaleza, habilidad: f.habilidad, ruta: f.ruta, origen: f.origen });
+  }
+  await Promise.all([...todos.values()].map(m => {
+    const p = previas.get(m.clave); if (!p) return null;
+    const x: any = {}, esp = nombreEspecie(m.especie), hab = nombreHabilidad(m.habilidad);
+    if (p.especie_actual !== esp) x.especie_actual = esp;
+    if (p.habilidad !== hab) x.habilidad = hab;
+    if (m.nivel && p.nivel_actual !== m.nivel) x.nivel_actual = m.nivel;
+    return Object.keys(x).length ? q(db.from('capturas').update(x).eq('id', p.id)) : null;
+  }));
+  // Por si alguna muerte se escapó en directo: un miembro del equipo guardado con 0 PS
+  if (!restaurar) for (const m of a.equipo) if (m.ps === 0 && !m.esHuevo) {
+    const ins = await q(db.from('muertes').upsert({ jugador: jug.id, clave: m.clave, especie_nombre: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen) },
+      { onConflict: 'jugador,clave', ignoreDuplicates: true }).select('id'));
+    if (ins.length) await suceso(jug.id, sesion, 'muerte', { clave: m.clave, especie: m.especie, pokemon: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen), fuente: 'partida' });
+  }
+  await q(db.from('jugadores').update({ medallas: a.medallas, medallas_max: a.medallasMax, tiempo: a.tiempo, ultimo_guardado: new Date().toISOString() }).eq('id', jug.id));
+}
+
+async function archivar(jug: any, sesion: string | null, gz: Uint8Array, sha: string, a: any, avisos: string[]) {
+  const id = crypto.randomUUID(), archivo = `${jug.id}/${id}.sav.gz`;
+  const { error } = await db.storage.from('partidas').upload(archivo, gz, { contentType: 'application/gzip' });
+  if (error) throw new Error('No se ha podido guardar: ' + error.message);
+  await q(db.from('partidas').insert({ id, jugador: jug.id, sesion, archivo, sha256: sha, tiempo: a.tiempo, medallas: a.medallas, avisos }));
+  const viejas = await q(db.from('partidas').select('id, archivo').eq('jugador', jug.id).order('orden', { ascending: false }).range(MAX_PARTIDAS, MAX_PARTIDAS + 50));
+  if (viejas.length) {
+    await db.storage.from('partidas').remove(viejas.map((v: any) => v.archivo));
+    await q(db.from('partidas').delete().in('id', viejas.map((v: any) => v.id)));
+  }
+}
+
+async function guardar(jug: any, c: any) {
+  const s = await sesionViva(jug, c.sesion);
+  await registrar(jug, s, c.eventos);
+  if (typeof c.datos !== 'string' || c.datos.length > 1.5e6) throw new Fallo(413, 'Partida no válida');
+  let gz: Uint8Array, sav: Uint8Array;
+  try { gz = deB64(c.datos); sav = await descomprimir(gz); }
+  catch (e) { if (e instanceof Fallo) throw e; throw new Fallo(422, 'La partida ha llegado dañada', 'invalida'); }
+  const cfg = await q(db.from('config').select('perfil').single());
+  const a: any = analizarPartida(sav, cfg.perfil);
+  if (!a.valida) throw new Fallo(422, 'La partida no es válida (' + a.motivo + ')', 'invalida');
+  const sha = await sha256(sav), previa = await ultimaPartida(jug.id);
+  if (previa?.sha256 === sha) return { ok: true, repetida: true, ...(await vidasDe(jug)) };
+  const avisos: string[] = [];
+  if (previa && a.tiempo < previa.tiempo) avisos.push('tiempo_retrocede');
+  // Dentro de una misma sesión, el juego no puede avanzar mucho más que el reloj real (salvo turbo ×3)
+  const real = (Date.now() - Date.parse(previa && previa.momento > s.inicio ? previa.momento : s.inicio)) / 1000;
+  if (previa && a.tiempo - previa.tiempo > real * 3.5 + 120) avisos.push('tiempo_imposible');
+  if (previa && previa.sesion !== s.id && a.medallas < previa.medallas) avisos.push('medallas_bajan');
+  await archivar(jug, s.id, gz, sha, a, avisos);
+  await sincronizar(jug, s.id, a);
+  await suceso(jug.id, s.id, 'partida_guardada', { tiempo: a.tiempo, medallas: a.medallas, equipo: a.equipo.map((m: any) => `${nombreEspecie(m.especie)} ${m.nivel}`), ruta: nombreLugar(a.lugar, a.gen), avisos });
+  return { ok: true, ...(await vidasDe(jug)) };
+}
+
+/* ─────────────── Administración ─────────────── */
+
+const codigo = () => { const L = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint32Array(12)); return [...r].map((x, i) => (i && i % 4 === 0 ? '-' : '') + L[x % L.length]).join(''); };
+const jugadorDe = async (id: unknown) => { const j = await q(db.from('jugadores').select('*').eq('id', uuid(id)).maybeSingle()); if (!j) throw new Fallo(404, 'Ese jugador no existe'); return j; };
+async function expulsar(j: any, motivo: string) {
+  const ab = await q(db.from('sesiones').update({ fin: new Date().toISOString(), motivo }).eq('jugador', j.id).is('fin', null).select('id, inicio'));
+  for (const s of ab) await suceso(j.id, s.id, 'sesion_cierre', { motivo, duracion: Math.round((Date.now() - Date.parse(s.inicio)) / 1000) });
+}
+async function vaciarAlmacen(id: string) {
+  const f = await q(db.from('partidas').select('archivo').eq('jugador', id));
+  if (f.length) { const { error } = await db.storage.from('partidas').remove(f.map((x: any) => x.archivo)); if (error) throw new Error(error.message); }
+}
+
+const ADMIN: Record<string, (c: any) => Promise<unknown>> = {
+  async admin_refrescar() { await q(db.rpc('cerrar_caducadas')); return { ok: true }; },
+  async admin_config(c) {
+    const x: any = {};
+    if (c.titulo !== undefined) { x.titulo = String(c.titulo).trim().slice(0, 60); if (!x.titulo) throw new Fallo(400, 'Falta el título'); }
+    if (c.vidas_iniciales !== undefined) x.vidas_iniciales = entero(c.vidas_iniciales, 0, 999);
+    if (c.perfil !== undefined) { if (!(PERFILES as any)[c.perfil]) throw new Fallo(400, 'Juego no compatible'); x.perfil = c.perfil; }
+    if (c.rom_sha256 !== undefined) { if (!/^[0-9a-f]{64}$/.test(c.rom_sha256)) throw new Fallo(400, 'Huella no válida'); x.rom_sha256 = c.rom_sha256; x.rom_nombre = String(c.rom_nombre || '').slice(0, 120); }
+    for (const k of ['turbo', 'bloquear_sin_vidas', 'abierto']) if (c[k] !== undefined) x[k] = c[k] === true;
+    if (Object.keys(x).length) await q(db.from('config').update(x).eq('id', 1));
+    return { ok: true };
+  },
+  async admin_crear_jugador(c) {
+    const nick = String(c.nick || '').trim();
+    if (!/^[A-Za-z0-9_-]{2,20}$/.test(nick)) throw new Fallo(400, 'El nombre debe tener de 2 a 20 letras sin acentos, números, guiones o guiones bajos');
+    const cfg = await q(db.from('config').select('vidas_iniciales').single());
+    const vidas = c.vidas === undefined || c.vidas === '' ? cfg.vidas_iniciales : entero(c.vidas, 0, 999);
+    const clave = codigo();
+    const { data, error } = await db.auth.admin.createUser({ email: `${nick.toLowerCase()}@${DOMINIO}`, password: clave, email_confirm: true });
+    if (error) throw new Fallo(400, /already|exists/i.test(error.message) ? 'Ya hay un jugador con ese nombre' : error.message);
+    try { await q(db.from('jugadores').insert({ id: data.user.id, nick, vidas })); }
+    catch (e) { await db.auth.admin.deleteUser(data.user.id); throw e; }
+    return { nick, codigo: clave };
+  },
+  async admin_nuevo_codigo(c) {
+    const j = await jugadorDe(c.jugador), clave = codigo();
+    const { error } = await db.auth.admin.updateUserById(j.id, { password: clave });
+    if (error) throw new Error(error.message);
+    return { nick: j.nick, codigo: clave };
+  },
+  async admin_vidas(c) {
+    const j = await jugadorDe(c.jugador), v = entero(c.vidas, 0, 999);
+    await q(db.from('jugadores').update({ vidas: v }).eq('id', j.id));
+    await suceso(j.id, null, 'vidas_cambiadas', { antes: j.vidas, ahora: v });
+    return { ok: true };
+  },
+  async admin_vidas_todos(c) {
+    const v = entero(c.vidas, 0, 999), js = await q(db.from('jugadores').select('id, vidas'));
+    await q(db.from('jugadores').update({ vidas: v }).gte('vidas', 0));
+    if (js.length) await q(db.from('eventos').insert(js.filter((j: any) => j.vidas !== v).map((j: any) => ({ jugador: j.id, tipo: 'vidas_cambiadas', datos: { antes: j.vidas, ahora: v } }))));
+    return { ok: true };
+  },
+  async admin_activar(c) {
+    const j = await jugadorDe(c.jugador);
+    await q(db.from('jugadores').update({ activo: c.activo === true }).eq('id', j.id));
+    if (c.activo !== true) await expulsar(j, 'desactivado');
+    return { ok: true };
+  },
+  async admin_muerte(c) {
+    const m = await q(db.from('muertes').update({ anulada: c.anulada === true }).eq('id', entero(c.muerte, 1, 1e15)).select().maybeSingle());
+    if (!m) throw new Fallo(404, 'Esa muerte no existe');
+    await suceso(m.jugador, null, m.anulada ? 'muerte_anulada' : 'muerte_restaurada', { pokemon: m.especie_nombre, clave: m.clave });
+    return { ok: true };
+  },
+  async admin_descargar(c) {
+    const p = await q(db.from('partidas').select('archivo').eq('id', uuid(c.partida)).maybeSingle());
+    if (!p) throw new Fallo(404, 'Esa partida no existe');
+    return { datos: aB64(await bajar(p.archivo)) };
+  },
+  async admin_restaurar(c) {
+    const p = await q(db.from('partidas').select('*').eq('id', uuid(c.partida)).maybeSingle());
+    if (!p) throw new Fallo(404, 'Esa partida no existe');
+    const j = await jugadorDe(p.jugador), gz = await bajar(p.archivo);
+    const cfg = await q(db.from('config').select('perfil').single());
+    const a: any = analizarPartida(await descomprimir(gz), cfg.perfil);
+    if (!a.valida) throw new Fallo(422, 'Esa copia no se puede leer con el juego configurado');
+    await expulsar(j, 'restauracion');            // para que una sesión abierta no la pise
+    await archivar(j, null, gz, p.sha256, a, ['restaurada']);
+    await sincronizar(j, null, a, { restaurar: true });
+    await suceso(j.id, null, 'partida_restaurada', { de: p.momento, tiempo: a.tiempo, medallas: a.medallas });
+    return { ok: true };
+  },
+  async admin_reiniciar(c) {
+    const j = await jugadorDe(c.jugador);
+    await expulsar(j, 'reiniciado'); await vaciarAlmacen(j.id);
+    for (const t of ['partidas', 'capturas', 'muertes']) await q(db.from(t).delete().eq('jugador', j.id));
+    await q(db.from('jugadores').update({ medallas: 0, tiempo: 0, ultimo_guardado: null }).eq('id', j.id));
+    await suceso(j.id, null, 'jugador_reiniciado');
+    return { ok: true };
+  },
+  async admin_borrar(c) {
+    const j = await jugadorDe(c.jugador);
+    await vaciarAlmacen(j.id);
+    const { error } = await db.auth.admin.deleteUser(j.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  }
+};
+
+const JUGADOR: Record<string, (j: any, c: any) => Promise<unknown>> = { iniciar, latido, guardar, cerrar };
+
+export async function atender(req: Request): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  try {
+    const ficha = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+    const { data, error } = await db.auth.getUser(ficha);
+    if (error || !data?.user) throw new Fallo(401, 'Tu sesión ha caducado. Vuelve a entrar.', 'entrar');
+    const c = await req.json(), uid = data.user.id;
+    if (ADMIN[c.accion]) {
+      const ad = await q(db.from('admins').select('user_id').eq('user_id', uid).maybeSingle());
+      if (!ad) throw new Fallo(403, 'Solo para administradores');
+      return responder(await ADMIN[c.accion](c));
+    }
+    if (JUGADOR[c.accion]) {
+      const j = await q(db.from('jugadores').select('*').eq('id', uid).maybeSingle());
+      if (!j) throw new Fallo(403, 'Esta cuenta no es de ningún jugador');
+      if (!j.activo) throw new Fallo(403, 'Tu cuenta está desactivada', 'sesion');
+      return responder(await JUGADOR[c.accion](j, c));
+    }
+    throw new Fallo(400, 'Acción desconocida');
+  } catch (e: any) {
+    if (e instanceof Fallo) return responder({ error: e.message, codigo: e.codigo }, e.estado);
+    console.error(e);
+    return responder({ error: 'Error del servidor. Inténtalo de nuevo.' }, 500);
+  }
+}
+Deno.serve(atender);

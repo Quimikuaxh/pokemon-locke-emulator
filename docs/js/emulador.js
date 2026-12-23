@@ -1,0 +1,79 @@
+// Envoltorio de EmulatorJS: sin menús de estados, trucos ni importar/exportar, y sin guardar nada en el navegador.
+import { buscarRam, TAM_RAM } from './nucleo/escaner.js';
+
+const RUTA = new URL('../emulador/', import.meta.url).href;
+const SCRIPTS = ['emulator.js', 'nipplejs.js', 'shaders.js', 'storage.js', 'gamepad.js', 'GameManager.js', 'socket.io.min.js', 'compression.js'];
+
+const cargar = src => new Promise((ok, mal) => {
+  const s = document.createElement('script'); s.src = src; s.onload = ok;
+  s.onerror = () => mal(new Error('No se pudo cargar ' + src)); document.head.append(s);
+});
+
+export async function arrancar({ contenedor, rom, partida, nucleo = 'melonds', turbo = false, alFallar }) {
+  if (!document.querySelector('link[data-emu]')) {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = RUTA + 'emulator.css'; l.dataset.emu = '1'; document.head.append(l);
+  }
+  for (const s of SCRIPTS) await cargar(RUTA + 'src/' + s);
+  const idioma = await (await fetch(RUTA + 'localization/es-ES.json')).json();
+
+  const G = window.EJS_GameManager.prototype;
+  // Los archivos viven solo en memoria: nada de IndexedDB
+  G.mountFileSystems = function () { this.mkdir('/data'); this.mkdir('/data/saves'); return Promise.resolve(); };
+  for (const f of ['loadState', 'getState', 'quickSave', 'quickLoad', 'setCheat', 'toggleRewind']) G[f] = () => false;
+  if (!turbo) for (const f of ['toggleFastForward', 'setFastForwardRatio']) G[f] = () => {};
+  const simular = G.simulateInput;
+  G.simulateInput = function (j, i, v) { if (i >= 24 && !(turbo && i === 27)) return; return simular.call(this, j, i, v); };
+
+  // Soltar un archivo encima no debe cargar estados
+  for (const t of ['dragenter', 'dragover', 'drop']) contenedor.addEventListener(t, e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
+
+  const cabecera = rom.slice(0, 0x40000);   // lo único que hace falta conservar de la ROM
+  const no = false;
+  const emu = new window.EmulatorJS('#' + contenedor.id, {
+    gameUrl: new File([rom], 'xdeseros.nds'), dataPath: RUTA, system: nucleo, gameName: 'xdeseros', startOnLoad: true,
+    disableDatabases: true, language: 'es-ES', langJson: idioma, color: '#e8a33d', threads: false, volume: 0.5, cheats: [],
+    disableCue: true, shaders: {}, defaultOptions: { 'save-state-location': 'browser', 'rewindEnabled': 'disabled' },
+    hideSettings: ['save-state-location', 'save-state-slot', 'rewindEnabled', 'rewind-granularity', ...(turbo ? [] : ['fastForward', 'ff-ratio'])],
+    buttonOpts: { restart: no, saveState: no, loadState: no, saveSavFiles: no, loadSavFiles: no, cheat: no, cacheManager: no,
+      netplay: no, quickSave: no, quickLoad: no, exitEmulation: no, screenRecord: no, contextMenu: no, contextMenuButton: no, diskButton: no }
+  });
+  // Al ir a cerrar la pestaña, EmulatorJS apaga el juego aunque luego se cancele: se evita
+  const avisar = emu.callEvent;
+  emu.callEvent = (ev, d) => (ev === 'exit' ? 0 : avisar.call(emu, ev, d));
+
+  await new Promise((ok, mal) => {
+    const fallo = emu.startGameError.bind(emu);
+    emu.startGameError = m => { fallo(m); mal(new Error(m)); alFallar?.(m); };
+    emu.on('start', ok);
+  });
+  const gm = emu.gameManager;
+
+  const ruta = gm.getSaveFilePath();
+  if (partida) {
+    gm.writeFile(ruta, partida);
+    gm.functions.loadSaveFiles();
+    gm.functions.restart();        // el juego vuelve a leer el cartucho desde el principio
+  }
+
+  let base = -1, ultimaBusqueda = 0;
+  const cabeceraEn = (h, b) => { for (let i = 0; i < 0x160; i += 4) if (h[b + 0x3FFE00 + i] !== cabecera[i]) return false; return true; };
+  return {
+    emu, ruta,
+    /** Copia de la RAM de la DS (o null si todavía no se ha localizado). */
+    ram(destino) {
+      const h = gm.Module.HEAPU8;
+      if (base >= 0 && !cabeceraEn(h, base)) base = -1;
+      if (base < 0 && Date.now() - ultimaBusqueda > 3000) { ultimaBusqueda = Date.now(); base = buscarRam(h, cabecera); }
+      if (base < 0) return null;
+      const d = destino && destino.byteLength === TAM_RAM ? new Uint8Array(destino) : new Uint8Array(TAM_RAM);
+      d.set(h.subarray(base, base + TAM_RAM));
+      return d;
+    },
+    /** Contenido actual del chip de guardado. */
+    partida() {
+      gm.functions.saveSaveFiles();
+      return gm.FS.analyzePath(ruta).exists ? new Uint8Array(gm.FS.readFile(ruta)) : null;
+    },
+    pausar(si) { si ? emu.pause() : emu.play(); }
+  };
+}

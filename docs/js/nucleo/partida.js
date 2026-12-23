@@ -1,0 +1,129 @@
+// Lectura de partidas guardadas (.sav) y del mismo bloque cuando está en la memoria de la consola.
+import { leerPokemon, TAM_CAJA, TAM_EQUIPO4, TAM_EQUIPO5 } from './pk.js';
+import { MAPAS_PT, MAPAS_HGSS } from './datos.js';
+
+export const PERFILES = {
+  dp:   { nombre: 'Diamante / Perla', gen: 4, general: 0xC100, pie: 0x14, alm: 0xC100, almTam: 0x121E0, cajas: 4, cajaTam: 0xFF0, nCajas: 18,
+          ent: 0x64, equipo: 0x98, mapa: 0x1238, x: 0x1240, y: 0x1244, medallasMax: 8, zonas: MAPAS_PT },
+  pt:   { nombre: 'Platino', gen: 4, general: 0xCF2C, pie: 0x14, alm: 0xCF2C, almTam: 0x121E4, cajas: 4, cajaTam: 0xFF0, nCajas: 18,
+          ent: 0x68, equipo: 0xA0, mapa: 0x1280, x: 0x1288, y: 0x128C, medallasMax: 8, zonas: MAPAS_PT },
+  hgss: { nombre: 'HeartGold / SoulSilver', gen: 4, general: 0xF628, pie: 0x10, alm: 0xF700, almTam: 0x12310, cajas: 0, cajaTam: 0x1000, nCajas: 18,
+          ent: 0x64, equipo: 0x98, mapa: 0x1234, x: 0x123C, y: 0x1240, medallasMax: 16, zonas: MAPAS_HGSS },
+  bw:   { nombre: 'Negro / Blanco', gen: 5, ranura: 0x24000, sumas: 0x23F00, sumasTam: 0x8C, ent: 0x19400, equipo: 0x18E08,
+          cajasDe: 0x400, medallas: 0x21204, medallasMax: 8 },
+  b2w2: { nombre: 'Negro 2 / Blanco 2', gen: 5, ranura: 0x26000, sumas: 0x25F00, sumasTam: 0x94, ent: 0x19400, equipo: 0x18E08,
+          cajasDe: 0x400, medallas: 0x21104, medallasMax: 8 }
+};
+
+const POR_CODIGO = { CPU: 'pt', ADA: 'dp', APA: 'dp', IPK: 'hgss', IPG: 'hgss', IRB: 'bw', IRA: 'bw', IRE: 'b2w2', IRD: 'b2w2' };
+export const perfilPorCodigo = cod => POR_CODIGO[(cod || '').slice(0, 3)] || null;
+
+export function crc16(b, ini, fin) {
+  let c = 0xFFFF;
+  for (let i = ini; i < fin; i++) {
+    c ^= b[i] << 8;
+    for (let k = 0; k < 8; k++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF;
+  }
+  return c;
+}
+const u16 = (b, o) => b[o] | b[o + 1] << 8;
+const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
+const bits = n => { let c = 0; for (; n; n &= n - 1) c++; return c; };
+
+export const tamEquipo = gen => (gen === 5 ? TAM_EQUIPO5 : TAM_EQUIPO4);
+
+/** Lee entrenador, medallas, tiempo, posición y equipo a partir del inicio del bloque general. */
+export function leerGeneral(b, base, id) {
+  const P = PERFILES[id];
+  const t = base + P.ent;
+  const g = { perfil: id, gen: P.gen, medallasMax: P.medallasMax };
+  if (P.gen === 4) {
+    g.tid = u16(b, t + 0x10); g.sid = u16(b, t + 0x12);
+    g.medallas = bits(b[t + 0x1A]) + (id === 'hgss' ? bits(b[t + 0x1F]) : 0);
+    g.horas = u16(b, t + 0x22); g.min = b[t + 0x24]; g.seg = b[t + 0x25];
+    g.mapa = u16(b, base + P.mapa);
+    g.lugar = P.zonas[g.mapa] || 0;
+    g.pos = `${g.mapa}:${u16(b, base + P.x)}:${u16(b, base + P.y)}`;
+  } else {
+    g.tid = u16(b, t + 0x14); g.sid = u16(b, t + 0x16);
+    g.medallas = bits(b[base + P.medallas]);
+    g.horas = u16(b, t + 0x24); g.min = b[t + 0x26]; g.seg = b[t + 0x27];
+    g.mapa = null; g.lugar = 0; // en 5.ª gen. no hay tabla mapa → ruta
+    g.pos = `${u32(b, base + 0x19580)}:${u32(b, base + 0x19584)}:${u32(b, base + 0x1958C)}`;
+  }
+  g.tiempo = g.horas * 3600 + g.min * 60 + g.seg;
+  const e = base + P.equipo;
+  g.numEquipo = b[e - 4];
+  g.equipo = [];
+  for (let i = 0; i < Math.min(g.numEquipo, 6); i++) {
+    const m = leerPokemon(b, e + i * tamEquipo(P.gen), P.gen, true);
+    if (m) g.equipo.push(m);
+  }
+  g.coherente = g.min < 60 && g.seg < 60 && g.horas < 1000 && g.numEquipo <= 6 && g.equipo.length === g.numEquipo;
+  return g;
+}
+
+function activo(b, fin) {
+  // Compara los dos contadores del pie de cada copia (la otra está a 0x40000)
+  const cmp = (x, y) => (x === 0xFFFFFFFF && y !== 0xFFFFFFFE) ? 1 : (y === 0xFFFFFFFF && x !== 0xFFFFFFFE) ? 0 : x > y ? 0 : x < y ? 1 : 2;
+  const o = fin - 0x14;
+  const r = cmp(u32(b, o), u32(b, o + 0x40000));
+  return r !== 2 ? r : (cmp(u32(b, o + 4), u32(b, o + 0x40004)) === 1 ? 1 : 0);
+}
+
+function elegir(b, ini, tam, pie) {
+  const ok = d => u32(b, d + ini + tam - 0xC) === tam && crc16(b, d + ini, d + ini + tam - pie) === u16(b, d + ini + tam - 2);
+  const pref = activo(b, ini + tam) * 0x40000;
+  if (ok(pref)) return pref;
+  const otra = pref ? 0 : 0x40000;
+  return ok(otra) ? otra : -1;
+}
+
+/** Detecta de qué juego es una partida. */
+export function detectar(b) {
+  if (b.length < 0x80000) return null;
+  for (const id of ['pt', 'hgss', 'dp']) {
+    const f = PERFILES[id].general - 0xC;
+    for (const d of [0, 0x40000]) if (u32(b, d + f) === PERFILES[id].general && (u32(b, d + f + 4) >>> 24) === 0x20) return id;
+  }
+  for (const id of ['b2w2', 'bw']) {
+    const P = PERFILES[id];
+    for (const d of [0, P.ranura]) if (sumas5(b, d, P)) return id;
+  }
+  return null;
+}
+// El bloque de sumas de 5.ª gen. lleva su propio CRC en 0x23F9A / 0x25FA2
+const sumas5 = (b, d, P) => {
+  const s = d + P.sumas, c = u16(b, s + P.sumasTam + 0xE);
+  return c !== 0 && c !== 0xFFFF && crc16(b, s, s + P.sumasTam) === c;
+};
+const equipo5ok = (b, d) => crc16(b, d + 0x18E00, d + 0x18E00 + 0x534) === u16(b, d + 0x19336);
+
+/** Analiza un .sav completo. {valida:false, motivo} si está vacío, a medias o manipulado sin recalcular sumas. */
+export function analizarPartida(b, idForzado) {
+  if (!b || b.length < 0x80000) return { valida: false, motivo: 'tamaño' };
+  const id = (idForzado && PERFILES[idForzado]) ? idForzado : detectar(b);
+  if (!id) return { valida: false, motivo: 'vacia' };
+  const P = PERFILES[id];
+  let g, cajas = [], base, baseAlm, tamCaja;
+  if (P.gen === 4) {
+    base = elegir(b, 0, P.general, P.pie);
+    baseAlm = elegir(b, P.alm, P.almTam, P.pie);
+    if (base < 0 || baseAlm < 0) return { valida: false, motivo: 'suma', perfil: id };
+    g = leerGeneral(b, base, id);
+    baseAlm += P.alm + P.cajas; tamCaja = P.cajaTam;
+  } else {
+    base = [0, P.ranura].find(d => sumas5(b, d, P) && equipo5ok(b, d));
+    if (base === undefined) return { valida: false, motivo: 'suma', perfil: id };
+    g = leerGeneral(b, base, id);
+    baseAlm = base + P.cajasDe; tamCaja = 0x1000;
+  }
+  for (let c = 0; c < (P.nCajas || 24); c++) for (let i = 0; i < 30; i++) {
+    const o = baseAlm + c * tamCaja + i * TAM_CAJA;
+    if (!u32(b, o) && !u16(b, o + 6)) continue;
+    const m = leerPokemon(b, o, P.gen, false);
+    if (m) cajas.push(m);
+  }
+  if (!g.coherente) return { valida: false, motivo: 'incoherente', perfil: id };
+  return { valida: true, ...g, cajas };
+}

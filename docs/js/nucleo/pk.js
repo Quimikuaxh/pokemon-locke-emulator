@@ -1,0 +1,92 @@
+// Lectura de la estructura Pokémon de los juegos de DS (4.ª y 5.ª generación).
+import { ESPECIES, HABILIDADES, NATURALEZAS, LUGARES4, LUGARES5 } from './datos.js';
+
+// ORDEN[s] = qué bloque (A=0…D=3) hay en cada posición
+const ORDEN = ['ABCD','ABDC','ACBD','ACDB','ADBC','ADCB','BACD','BADC','BCAD','BCDA','BDAC','BDCA',
+  'CABD','CADB','CBAD','CBDA','CDAB','CDBA','DABC','DACB','DBAC','DBCA','DCAB','DCBA']
+  .map(o => [...o].map(c => c.charCodeAt(0) - 65));
+
+export const TAM_CAJA = 136;
+export const TAM_EQUIPO4 = 236;
+export const TAM_EQUIPO5 = 220;
+
+const sig = s => (Math.imul(s, 0x41C64E6D) + 0x6073) >>> 0;
+export const barajado = pid => ((pid >>> 13) & 31) % 24;
+
+export const hex8 = n => (n >>> 0).toString(16).padStart(8, '0');
+
+/** Descifra los 128 bytes centrales. Devuelve 136 bytes en claro o null si no cuadra la suma. */
+export function descifrar(b, o) {
+  if (o + TAM_CAJA > b.length) return null;
+  const v = new DataView(b.buffer, b.byteOffset + o, TAM_CAJA);
+  const pid = v.getUint32(0, true), suma = v.getUint16(6, true);
+  const sal = new Uint8Array(TAM_CAJA), w = new DataView(sal.buffer);
+  for (let i = 0; i < 8; i++) sal[i] = b[o + i];
+  const orden = ORDEN[barajado(pid)];
+  let s = suma, total = 0;
+  for (let p = 0; p < 4; p++) {
+    const base = 8 + orden[p] * 32;
+    for (let i = 0; i < 16; i++) {
+      s = sig(s);
+      const x = v.getUint16(8 + p * 32 + i * 2, true) ^ (s >>> 16);
+      total = (total + x) & 0xFFFF;
+      w.setUint16(base + i * 2, x, true);
+    }
+  }
+  return total === suma ? sal : null;
+}
+
+/** Lee un Pokémon. conEquipo = lleva detrás nivel y PS (equipo o combate). */
+export function leerPokemon(b, o, gen, conEquipo) {
+  const c = descifrar(b, o);
+  if (!c) return null;
+  const v = new DataView(c.buffer);
+  const especie = v.getUint16(8, true);
+  if (especie < 1 || especie > (gen === 5 ? 649 : 493)) return null;
+  const pid = v.getUint32(0, true), id = v.getUint32(0x0C, true);
+  const exp = v.getUint32(0x10, true), idioma = c[0x17];
+  if (exp > 1640000 || idioma > 8) return null;
+  const mov = v.getUint16(0x28, true);
+  if (mov < 1 || mov > 700) return null;
+  const iv = v.getUint32(0x38, true);
+  let lugar = v.getUint16(0x80, true), huevoLugar = v.getUint16(0x7E, true);
+  if (gen === 4) {
+    lugar = v.getUint16(0x46, true) || lugar;
+    huevoLugar = v.getUint16(0x44, true) || huevoLugar;
+  }
+  const p = {
+    clave: hex8(pid) + '-' + hex8(id),
+    especie, pid, id, tid: id & 0xFFFF, sid: id >>> 16,
+    habilidad: c[0x15],
+    naturaleza: gen === 5 ? Math.min(c[0x41], 24) : pid % 25,
+    esHuevo: !!((iv >>> 30) & 1),
+    deHuevo: huevoLugar !== 0,
+    lugar, nivelCaptura: c[0x84] & 0x7F, gen,
+    variocolor: (((pid >>> 16) ^ (pid & 0xFFFF) ^ (id >>> 16) ^ (id & 0xFFFF)) & 0xFFFF) < 8,
+    nivel: null, ps: null, psMax: null
+  };
+  if (conEquipo) {
+    const f = estadoEquipo(b, o, pid);
+    if (!f) return null;
+    Object.assign(p, f);
+  }
+  return p;
+}
+
+function estadoEquipo(b, o, pid) {
+  if (o + 0x92 > b.length) return null;
+  let s = pid;
+  const pal = [];
+  for (let i = 0; i < 5; i++) {
+    s = sig(s);
+    pal.push((b[o + 0x88 + i * 2] | b[o + 0x89 + i * 2] << 8) ^ (s >>> 16));
+  }
+  const nivel = pal[2] & 0xFF, ps = pal[3], psMax = pal[4];
+  if (nivel < 1 || nivel > 100 || psMax < 1 || psMax > 999 || ps > psMax) return null;
+  return { nivel, ps, psMax };
+}
+
+export const nombreEspecie = n => ESPECIES[n] || `Pokémon n.º ${n}`;
+export const nombreHabilidad = n => HABILIDADES[n] || `Habilidad n.º ${n}`;
+export const nombreNaturaleza = n => NATURALEZAS[n] || '—';
+export const nombreLugar = (n, gen) => (n ? (gen === 5 ? LUGARES5 : LUGARES4)[n] || `Lugar n.º ${n}` : null);
