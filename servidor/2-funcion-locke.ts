@@ -317,11 +317,60 @@ function analizarPartida(b, idForzado) {
   return { valida: true, ...g, cajas };
 }
 
+// docs/js/nucleo/cifrado.js
+var S = crypto.subtle;
+var CURVA = { name: "ECDH", namedCurve: "P-256" };
+var AES = { name: "AES-GCM", length: 256 };
+var texto = (t) => new TextEncoder().encode(t);
+var aB64 = (b) => {
+  let s = "";
+  for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
+  return btoa(s);
+};
+var deB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+var derivar = async (base, sesion, uso, extraible, usos) => S.deriveKey(
+  { name: "HKDF", hash: "SHA-256", salt: texto(sesion), info: texto("xdeseros " + uso) },
+  await S.importKey("raw", base, "HKDF", false, ["deriveKey"]),
+  AES,
+  extraible,
+  usos
+);
+var gcm = (iv, sesion, uso) => ({ name: "AES-GCM", iv, additionalData: texto(uso + " " + sesion) });
+var juntar = (iv, c) => {
+  const r = new Uint8Array(12 + c.byteLength);
+  r.set(iv);
+  r.set(new Uint8Array(c), 12);
+  return aB64(r);
+};
+var nuevoIv = () => crypto.getRandomValues(new Uint8Array(12));
+async function crearPar() {
+  const p = await S.generateKey(CURVA, false, ["deriveBits"]);
+  return { privada: p.privateKey, publica: aB64(new Uint8Array(await S.exportKey("raw", p.publicKey))) };
+}
+var comun = async (privada, publica, sesion) => derivar(await S.deriveBits({ name: "ECDH", public: await S.importKey("raw", deB64(publica), CURVA, false, []) }, privada, 256), sesion, "entrada", false, ["wrapKey", "unwrapKey"]);
+function llaveDeSesion(secreto, sesion) {
+  if (!secreto) throw new Error("Falta la clave secreta del servidor");
+  return derivar(texto(secreto), sesion, "partida", true, ["encrypt", "decrypt"]);
+}
+async function entregarLlave(llave, publica, sesion) {
+  const par = await crearPar(), iv = nuevoIv();
+  return { publica: par.publica, llave: juntar(iv, await S.wrapKey("raw", llave, await comun(par.privada, publica, sesion), gcm(iv, sesion, "llave"))) };
+}
+async function cifrar(llave, datos, sesion, sentido) {
+  const iv = nuevoIv();
+  return juntar(iv, await S.encrypt(gcm(iv, sesion, sentido), llave, datos));
+}
+async function descifrar2(llave, cifrado, sesion, sentido) {
+  const b = deB64(cifrado);
+  return new Uint8Array(await S.decrypt(gcm(b.subarray(0, 12), sesion, sentido), llave, b.subarray(12)));
+}
+
 // servidor/fuente/locke.ts
 var secretas = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+var SECRETA = secretas.default || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 var db = createClient(
   Deno.env.get("SUPABASE_URL"),
-  secretas.default || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
+  SECRETA,
   { auth: { persistSession: false, autoRefreshToken: false } }
 );
 var DOMINIO = "jugadores.xdeseros.local";
@@ -337,8 +386,6 @@ var Fallo = class extends Error {
     this.estado = estado;
     this.codigo = codigo2;
   }
-  estado;
-  codigo;
 };
 var responder = (d, estado = 200) => new Response(JSON.stringify(d), { status: estado, headers: { ...CORS, "Content-Type": "application/json" } });
 async function q(p) {
@@ -346,12 +393,6 @@ async function q(p) {
   if (error) throw new Error(error.message || String(error));
   return data;
 }
-var aB64 = (b) => {
-  let s = "";
-  for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
-  return btoa(s);
-};
-var deB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 async function descomprimir(gz, max = 1048576) {
   const l = new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();
   const trozos2 = [];
@@ -412,6 +453,7 @@ async function bajar(archivo) {
   return new Uint8Array(await data.arrayBuffer());
 }
 async function iniciar(jug, c) {
+  if (typeof c.publica !== "string" || c.publica.length !== 88) throw new Fallo(400, "La página está anticuada. Recárgala para jugar.");
   await q(db.rpc("cerrar_caducadas"));
   const cfg = await q(db.from("config").select("*").single());
   if (!cfg.abierto) throw new Fallo(403, "El locke está cerrado por los administradores.");
@@ -430,9 +472,11 @@ async function iniciar(jug, c) {
     q(db.from("capturas").select("clave").eq("jugador", jug.id)),
     q(db.from("muertes").select("clave").eq("jugador", jug.id))
   ]);
+  const llave = await llaveDeSesion(SECRETA, ses.id);
   return {
     sesion: ses.id,
-    partida: gz && aB64(gz),
+    entrega: await entregarLlave(llave, c.publica, ses.id),
+    partida: gz && await cifrar(llave, gz, ses.id, "bajar"),
     perfil: cfg.perfil,
     turbo: cfg.turbo,
     medallas: previa ? jug.medallas : null,
@@ -563,7 +607,7 @@ async function guardar(jug, c) {
   if (typeof c.datos !== "string" || c.datos.length > 15e5) throw new Fallo(413, "Partida no válida");
   let gz, sav;
   try {
-    gz = deB64(c.datos);
+    gz = await descifrar2(await llaveDeSesion(SECRETA, s.id), c.datos, s.id, "subir");
     sav = await descomprimir(gz);
   } catch (e) {
     if (e instanceof Fallo) throw e;

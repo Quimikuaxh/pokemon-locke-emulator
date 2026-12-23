@@ -3,11 +3,13 @@
 // deno-lint-ignore-file
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { analizarPartida, PERFILES } from '../../docs/js/nucleo/partida.js';
+import { aB64, cifrar, descifrar, entregarLlave, llaveDeSesion } from '../../docs/js/nucleo/cifrado.js';
 import { nombreEspecie, nombreHabilidad, nombreNaturaleza, nombreLugar } from '../../docs/js/nucleo/pk.js';
 
 declare const Deno: any;
 const secretas = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}');
-const db: any = createClient(Deno.env.get('SUPABASE_URL')!, secretas.default || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+const SECRETA = secretas.default || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const db: any = createClient(Deno.env.get('SUPABASE_URL')!, SECRETA,
   { auth: { persistSession: false, autoRefreshToken: false } });
 
 const DOMINIO = 'jugadores.xdeseros.local';
@@ -22,8 +24,6 @@ class Fallo extends Error { constructor(public estado: number, m: string, public
 const responder = (d: unknown, estado = 200) => new Response(JSON.stringify(d), { status: estado, headers: { ...CORS, 'Content-Type': 'application/json' } });
 async function q(p: any) { const { data, error } = await p; if (error) throw new Error(error.message || String(error)); return data; }
 
-const aB64 = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
-const deB64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descomprimir(gz: Uint8Array, max = 0x100000) {
   const l = new Blob([gz as any]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
   const trozos: Uint8Array[] = []; let n = 0;
@@ -77,6 +77,7 @@ async function bajar(archivo: string) {
 }
 
 async function iniciar(jug: any, c: any) {
+  if (typeof c.publica !== 'string' || c.publica.length !== 88) throw new Fallo(400, 'La página está anticuada. Recárgala para jugar.');
   await q(db.rpc('cerrar_caducadas'));
   const cfg = await q(db.from('config').select('*').single());
   if (!cfg.abierto) throw new Fallo(403, 'El locke está cerrado por los administradores.');
@@ -98,7 +99,9 @@ async function iniciar(jug: any, c: any) {
     q(db.from('capturas').select('clave').eq('jugador', jug.id)),
     q(db.from('muertes').select('clave').eq('jugador', jug.id))
   ]);
-  return { sesion: ses.id, partida: gz && aB64(gz), perfil: cfg.perfil, turbo: cfg.turbo, medallas: previa ? jug.medallas : null,
+  // La partida solo sale cifrada, con una llave que cambia en cada sesión
+  const llave = await llaveDeSesion(SECRETA, ses.id);
+  return { sesion: ses.id, entrega: await entregarLlave(llave, c.publica, ses.id), partida: gz && await cifrar(llave, gz, ses.id, 'bajar'), perfil: cfg.perfil, turbo: cfg.turbo, medallas: previa ? jug.medallas : null,
     propios: caps.map((x: any) => x.clave), muertos: mue.map((x: any) => x.clave), nick: jug.nick, ...v };
 }
 
@@ -205,7 +208,7 @@ async function guardar(jug: any, c: any) {
   await registrar(jug, s, c.eventos);
   if (typeof c.datos !== 'string' || c.datos.length > 1.5e6) throw new Fallo(413, 'Partida no válida');
   let gz: Uint8Array, sav: Uint8Array;
-  try { gz = deB64(c.datos); sav = await descomprimir(gz); }
+  try { gz = await descifrar(await llaveDeSesion(SECRETA, s.id), c.datos, s.id, 'subir'); sav = await descomprimir(gz); }
   catch (e) { if (e instanceof Fallo) throw e; throw new Fallo(422, 'La partida ha llegado dañada', 'invalida'); }
   const cfg = await q(db.from('config').select('perfil').single());
   const a: any = analizarPartida(sav, cfg.perfil);

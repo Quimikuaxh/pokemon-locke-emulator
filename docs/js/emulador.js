@@ -4,10 +4,13 @@ import { buscarRam, TAM_RAM } from './nucleo/escaner.js';
 const RUTA = new URL('../emulador/', import.meta.url).href;
 const SCRIPTS = ['emulator.js', 'nipplejs.js', 'shaders.js', 'storage.js', 'gamepad.js', 'GameManager.js', 'socket.io.min.js', 'compression.js'];
 
-const cargar = src => new Promise((ok, mal) => {
-  const s = document.createElement('script'); s.src = src; s.onload = ok;
-  s.onerror = () => mal(new Error('No se pudo cargar ' + src)); document.head.append(s);
-});
+// Se ejecutan dentro de una función, no como <script>, para que no dejen nombres sueltos en la página
+async function cargar(src) {
+  const r = await fetch(src).catch(() => null); if (!r?.ok) throw new Error('No se pudo cargar ' + src);
+  new Function(await r.text() + '\n//# sourceURL=' + src).call(window);
+}
+/** Lo que EmulatorJS cuelga de `window`: solo hace falta mientras arranca. */
+const recoger = () => { for (const k of Object.getOwnPropertyNames(window)) if (/^(EJS_|EmulatorJS$|GamepadHandler$|nipplejs$|io$)/.test(k) && !Reflect.deleteProperty(window, k)) window[k] = undefined; };
 
 export async function arrancar({ contenedor, rom, partida, nucleo = 'melonds', turbo = false, alFallar }) {
   if (!document.querySelector('link[data-emu]')) {
@@ -48,6 +51,7 @@ export async function arrancar({ contenedor, rom, partida, nucleo = 'melonds', t
     emu.startGameError = m => { fallo(m); mal(new Error(m)); alFallar?.(m); };
     emu.on('start', ok);
   });
+  recoger();
   const gm = emu.gameManager;
   // Escape cierra los controles, salvo mientras se elige una tecla
   emu.elements.parent.addEventListener('keydown', e => {

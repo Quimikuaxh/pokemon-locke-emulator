@@ -5,6 +5,7 @@ import { leerRom, recordarRom, olvidarRom, huella } from './almacen.js';
 import { arrancar } from './emulador.js';
 import { Rastreador } from './nucleo/rastreador.js';
 import { analizarPartida } from './nucleo/partida.js';
+import { crearPar, recibirLlave, cifrar, descifrar } from './nucleo/cifrado.js';
 import { crearAvisos } from './avisos.js';
 import { crearMandos } from './mandos.js';
 
@@ -30,9 +31,10 @@ async function elegirRom(aviso) {
       const buf = await archivo.arrayBuffer();
       sha ||= await huella(buf);
       progreso.textContent = 'Conectando…';
-      const p = await llamar('iniciar', { rom: sha, navegador: navigator.userAgent });
+      const par = await crearPar(), p = await llamar('iniciar', { rom: sha, navegador: navigator.userAgent, publica: par.publica });
+      const llave = await recibirLlave(par.privada, p.entrega, p.sesion);
       if (!guardada || guardada.sha !== sha) await recordarRom({ archivo: new Blob([buf]), nombre: archivo.name || 'ROM', sha });
-      await jugar(new Uint8Array(buf), p);
+      await jugar(new Uint8Array(buf), p, llave);
     } catch (e) {
       console.error(e);
       if (e.codigo === 'rom' && guardada) await olvidarRom();
@@ -51,13 +53,11 @@ async function elegirRom(aviso) {
     h('button', { class: 'chico', onclick: async () => { await salir(); empezar(); } }, 'Salir de la cuenta')));
 }
 
-const deB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function flujo(b, tipo) { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(tipo)).arrayBuffer()); }
-const aB64 = b => new Promise(ok => { const l = new FileReader(); l.onload = () => ok(l.result.split(',')[1]); l.readAsDataURL(new Blob([b])); });
 const resumen = b => { const u = new Uint32Array(b.buffer, b.byteOffset, b.byteLength >> 2); let a = 0x811C9DC5, c = 7; for (let i = 0; i < u.length; i++) { a = Math.imul(a ^ u[i], 0x01000193); c = (Math.imul(c, 31) + u[i]) | 0; } return a + ':' + c; };
 const uid = () => crypto.randomUUID();
 
-async function jugar(rom, p) {
+async function jugar(rom, p, llave) {
   document.body.classList.add('jugando');
   // En móviles y tabletas: botones en pantalla y los ajustes en un desplegable, para dejar sitio al juego
   const tactil = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('tactil', tactil);
@@ -94,7 +94,7 @@ async function jugar(rom, p) {
   };
   pintarEstado();
 
-  const inicial = p.partida ? await flujo(deB64(p.partida), new DecompressionStream('gzip')) : null;
+  const inicial = p.partida ? await flujo(await descifrar(llave, p.partida, p.sesion, 'bajar'), new DecompressionStream('gzip')) : null;
   let juego;
   try { juego = await arrancar({ contenedor: caja, rom, partida: inicial, turbo: p.turbo }); }
   catch (e) { telon.replaceChildren(h('div', {}, 'No se ha podido arrancar el juego: ' + e.message)); despedir('cerrar', { sesion: p.sesion }); throw e; }
@@ -142,7 +142,7 @@ async function jugar(rom, p) {
     while (enviando) await new Promise(x => setTimeout(x, 100));
     const lote = cola.slice(0, 100);
     try {
-      const v = await llamar('guardar', { sesion: p.sesion, eventos: lote, datos: await aB64(await flujo(datos, new CompressionStream('gzip'))) });
+      const v = await llamar('guardar', { sesion: p.sesion, eventos: lote, datos: await cifrar(llave, await flujo(datos, new CompressionStream('gzip')), p.sesion, 'subir') });
       cola.splice(0, lote.length); enServidor = r; pendiente = false; guardado = Date.now(); ultimoEnvio = Date.now(); red.hidden = true; ponerVidas(v);
     } catch (e) { fallo(e); } finally { subiendo = false; pintarEstado(); }
   }

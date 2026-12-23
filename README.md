@@ -62,7 +62,7 @@ Entra en `admin.html`:
 Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco 2, y los hacks que mantengan el formato original de partida. En 5.ª generación el registro no muestra la ruta de los salvajes que no se capturan. Los hacks que añadan especies nuevas no son compatibles.
 
 ## Límites
-- El emulador se ejecuta en el ordenador del jugador, así que la partida pasa por su navegador. La web no ofrece ninguna forma de descargarla ni de cargar otra, pero alguien con conocimientos de programación podría llegar a manipularla. El servidor avisa si el tiempo de juego no cuadra y marca los Pokémon sin encuentro registrado.
+- El emulador se ejecuta en el ordenador del jugador, así que la partida pasa por su navegador. Entre la web y el servidor va cifrada, con una llave distinta en cada sesión. La web no ofrece ninguna forma de descargarla ni de cargar otra, pero alguien con conocimientos de programación podría llegar a manipularla. El servidor avisa si el tiempo de juego no cuadra y marca los Pokémon sin encuentro registrado.
 - El plan gratuito de Supabase pausa los proyectos tras una semana sin uso. Se reactivan desde su panel.
 - De cada jugador se conservan las 30 últimas partidas.
 - El plan gratuito de Supabase no hace copias de seguridad. La copia diaria está en un repositorio privado aparte, `pokemon-locke-copias`, con sus instrucciones para activarla y restaurarla.
@@ -72,7 +72,7 @@ Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco
 - `npm test`: pruebas del lector de partidas y del rastreador.
 - `npm run test:e2e`: pruebas de la web en Chromium, WebKit y móvil (unos 2-3 min; la primera vez, `npm run test:e2e:instalar`). Van siempre en modo prueba, aunque `config.js` tenga los datos reales, y con un juego propio (`pruebas/juego-de-prueba.js`), sin ROM comerciales. `npm run test:e2e:humo` lanza solo lo básico, que es lo que corre GitHub en cada subida.
 - Para probar la página a mano sin ROM: `node pruebas/juego-de-prueba.js prueba.nds` y elegir ese archivo en modo prueba. `__xd.avisar({ titulo: 'Hola' })` en la consola enseña una ventanita.
-- `npm install && npm run construir`: regenera `servidor/2-funcion-locke.ts` y `docs/js/prueba/servidor.js` después de tocar `servidor/fuente` o `docs/js/nucleo`.
+- `npm install && npm run construir`: regenera `servidor/2-funcion-locke.ts` y `docs/js/prueba/servidor.js` después de tocar `servidor/fuente` o `docs/js/nucleo`. La web y la función se publican a la vez: si solo se actualiza una, no se puede entrar a jugar.
 
 ## Licencia y créditos
 GPL-3.0. Emulación: EmulatorJS 4.2.3 y melonDS. Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Tipografía Barlow (OFL). Iconos de Pokémon: Pokémon Showdown.

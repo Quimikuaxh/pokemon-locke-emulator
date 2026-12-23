@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, jugar, sobra, colorDeArriba } from './apoyo.js';
+import { test, expect, abrir, jugar, sobra, colorDeArriba } from './apoyo.js';
 
 for (const [nombre, width, height] of [['vertical', 360, 740], ['vertical pequeño', 375, 553], ['horizontal', 844, 390], ['horizontal pequeño', 667, 331], ['tableta', 768, 1024]]) test(`en móvil ${nombre} todo cabe sin scroll`, async ({ page }) => {
   await page.setViewportSize({ width, height });
@@ -15,47 +15,61 @@ async function manos(page) {
   const punto = async d => { if (!d.boundingBox) return d; const c = await d.boundingBox(); return { x: c.x + c.width / 2, y: c.y + c.height / 2 }; };
   return async (type, ...dedos) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: await Promise.all(dedos.map(async (d, id) => ({ ...await punto(d), id }))) });
 }
-/** Lo que le llega al emulador: '+8' al pulsar el botón 8 y '-8' al soltarlo. */
-async function espiar(page) {
-  await page.evaluate(() => { const G = EJS_GameManager.prototype, f = G.simulateInput; window.pulsados = []; G.simulateInput = function (j, n, v) { pulsados.push((v ? '+' : '-') + n); return f.call(this, j, n, v); }; });
+/** Solo los botones, sin juego, apuntando lo que mandan: '+8' al pulsar el botón 8 y '-8' al soltarlo. */
+async function soloBotones(page) {
+  await abrir(page);
+  await page.evaluate(async () => {
+    const { crearMandos } = await import('/js/mandos.js'); window.pulsados = [];
+    const mesa = document.createElement('div'); mesa.className = 'mesa'; mesa.append(crearMandos((n, si) => pulsados.push((si ? '+' : '-') + n)).nodo);
+    document.body.classList.add('jugando', 'tactil'); document.querySelector('#app').replaceChildren(mesa);
+  });
   return () => page.evaluate(() => pulsados.splice(0));
 }
+
 const tecla = (page, nombre) => page.getByRole('button', { name: nombre, exact: true });
 
 test('los botones en pantalla llegan al juego @humo', async ({ page }) => {
   await jugar(page);
-  const tocar = await manos(page), llegado = await espiar(page), quieto = await colorDeArriba(page);
-  for (const [nombre, n] of [['A', 8], ['B', 0], ['X', 9], ['Y', 1], ['L', 10], ['R', 11], ['Start', 3], ['Select', 2]]) {
+  const tocar = await manos(page), quieto = await colorDeArriba(page), colores = new Set();
+  // X, Y, L y R no cambian el color del juego de prueba: se miran en el test siguiente
+  for (const nombre of ['A', 'B', 'Start', 'Select']) {
     await tocar('touchStart', tecla(page, nombre));
-    // El juego de prueba solo mira los ocho primeros botones de la consola: X, Y, L y R no cambian el color
-    if (!'XYLR'.includes(nombre)) await expect.poll(() => colorDeArriba(page), { message: nombre }).not.toBe(quieto);
+    await expect.poll(() => colorDeArriba(page), { message: nombre }).not.toBe(quieto);
+    colores.add(await colorDeArriba(page));
     await tocar('touchEnd');
     await expect.poll(() => colorDeArriba(page)).toBe(quieto);
+  }
+  expect(colores.size).toBe(4);
+});
+
+test('cada botón manda su número', async ({ page }) => {
+  const llegado = await soloBotones(page), tocar = await manos(page);
+  for (const [nombre, n] of [['A', 8], ['B', 0], ['X', 9], ['Y', 1], ['L', 10], ['R', 11], ['Start', 3], ['Select', 2]]) {
+    await tocar('touchStart', tecla(page, nombre));
+    await tocar('touchEnd');
     expect(await llegado(), nombre).toEqual(['+' + n, '-' + n]);
   }
 });
 
 test('la cruceta gira sin levantar el dedo y se puede correr con B', async ({ page }) => {
-  await jugar(page);
-  const tocar = await manos(page), llegado = await espiar(page), quieto = await colorDeArriba(page), c = await page.locator('.cruceta').boundingBox();
+  const llegado = await soloBotones(page), tocar = await manos(page), c = await page.locator('.cruceta').boundingBox();
   const en = (x, y) => ({ x: c.x + c.width * x, y: c.y + c.height * y }), b = tecla(page, 'B');
   await tocar('touchStart', en(.5, .1));
   await tocar('touchMove', en(.9, .5));
   await tocar('touchStart', en(.9, .5), b);
   await tocar('touchMove', en(.5, .9), b);
   await tocar('touchMove', en(.1, .5), b);
-  await expect.poll(() => colorDeArriba(page)).not.toBe(quieto);
   await tocar('touchEnd');
   expect((await llegado()).join(' ')).toMatch(/^\+4 -4 \+7 \+0 -7 \+5 -5 \+6 (-6 -0|-0 -6)$/);
-  await expect.poll(() => colorDeArriba(page)).toBe(quieto);
 });
 
 test('al salir de la página con el dedo puesto, el botón se suelta', async ({ page }) => {
   await jugar(page);
-  const tocar = await manos(page), llegado = await espiar(page);
+  const tocar = await manos(page), quieto = await colorDeArriba(page);
   await tocar('touchStart', tecla(page, 'A'));
+  await expect.poll(() => colorDeArriba(page)).not.toBe(quieto);
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
-  expect(await llegado()).toEqual(['+8', '-8']);
+  await expect.poll(() => colorDeArriba(page)).toBe(quieto);
 });
 
 test('los ajustes se despliegan y se cierran al volver al juego', async ({ page }) => {

@@ -19,8 +19,13 @@ export async function esperarJuego(page) {
   await expect(page.locator('.ajustes:enabled')).toHaveCount(1, { timeout: 60_000 });
   await expect(page.locator('.telon')).toHaveCount(0);
 }
-export async function jugar(page) {
+/** Abre la página de juego y espera a que esté lista: el servidor de prueba y la pantalla se montan después de cargar. */
+export async function abrir(page) {
   await page.goto('/jugar.html');
+  await expect(page.getByRole('button', { name: /Elegir/ })).toBeVisible();
+}
+export async function jugar(page) {
+  await abrir(page);
   await elegirRom(page);
   await esperarJuego(page);
 }

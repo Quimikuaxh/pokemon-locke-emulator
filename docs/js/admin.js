@@ -2,6 +2,7 @@ import { sb, llamar, sesionActual, salir, todo } from './api.js';
 import { $, h, pie, hace, fecha, tiempo, duracion, plural } from './util.js';
 import { formulario } from './acceso.js';
 import { huella } from './almacen.js';
+import { deB64 } from './nucleo/cifrado.js';
 import { iconoPokemon } from './iconos.js';
 import { PERFILES, perfilPorCodigo } from './nucleo/partida.js';
 
@@ -126,7 +127,7 @@ async function verDetalle() {
   cuerpo.replaceChildren(h('p', {}, 'Cargando…'));
   const [mu, pa] = await Promise.all([todo(() => sb.from('muertes').select('*').eq('jugador', id).order('id')), todo(() => sb.from('partidas').select('*').eq('jugador', id).order('orden', { ascending: false }))]);
   if (detalle !== id) return;
-  const bajar = async p => { try { const { datos } = await llamar('admin_descargar', { partida: p.id }); const b = await new Response(new Blob([Uint8Array.from(atob(datos), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+  const bajar = async p => { try { const { datos } = await llamar('admin_descargar', { partida: p.id }); const b = await new Response(new Blob([deB64(datos)]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();
     const a = h('a', { href: URL.createObjectURL(b), download: `${j.nick}-${p.momento.slice(0, 16).replace(/[:T]/g, '-')}.sav` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } catch (e) { avisar(e.message, true); } };
   cuerpo.replaceChildren(
     h('p', {}, h('button', { class: 'chico', onclick: () => { detalle = null; marco(); } }, 'Volver a jugadores')),
