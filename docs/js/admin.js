@@ -2,6 +2,7 @@ import { sb, llamar, sesionActual, salir, todo } from './api.js';
 import { $, h, pie, hace, fecha, tiempo, duracion, plural } from './util.js';
 import { formulario } from './acceso.js';
 import { huella } from './almacen.js';
+import { iconoPokemon } from './iconos.js';
 import { PERFILES, perfilPorCodigo } from './nucleo/partida.js';
 
 pie();
@@ -65,6 +66,9 @@ const TIPOS = {
   partida_restaurada: ['Copia restaurada', d => `La del ${fecha(d.de)} (${tiempo(d.tiempo)} jugadas)`, 'sesion'], jugador_reiniciado: ['Jugador reiniciado', () => 'Partidas, capturas y muertes borradas', 'sesion']
 };
 const GRUPOS = { todo: ['Todo', null], sesiones: ['Sesiones y guardados', ['sesion_inicio', 'sesion_cierre', 'sesion_reanudada', 'partida_guardada', 'reinicio']], encuentros: ['Salvajes y capturas', ['salvaje', 'captura', 'no_capturado', 'obtenido']], muertes: ['Muertes', ['muerte', 'muerte_anulada', 'muerte_restaurada']] };
+/** El detalle con su icono delante; el hueco se deja siempre para que los textos queden en columna. El equipo guardado va como 'Nombre nivel'. */
+const conIcono = (d, texto) => h('div', { class: 'suceso' }, h('span', { class: 'hueco' }, d.pokemon && iconoPokemon(d.especie, d.pokemon)),
+  h('div', {}, texto, d.equipo?.length > 0 && h('div', { class: 'equipo-i' }, d.equipo.map(m => iconoPokemon(0, m.replace(/ \d+$/, ''))))));
 const filtro = { jugador: '', grupo: 'todo' };
 
 function registro() {
@@ -72,7 +76,7 @@ function registro() {
   let arriba = 0, abajo = Infinity, en_curso = false;
   const nick = id => jugadores.find(j => j.id === id)?.nick || '—';
   const fila = e => { const t = TIPOS[e.tipo] || [e.tipo, d => JSON.stringify(d)], c = typeof t[2] === 'function' ? t[2](e.datos) : t[2] || '';
-    return h('tr', { class: c }, h('td', { class: 't num' }, fecha(e.momento)), h('td', {}, h('strong', {}, nick(e.jugador))), h('td', {}, t[0]), h('td', {}, t[1](e.datos))); };
+    return h('tr', { class: c }, h('td', { class: 't num' }, fecha(e.momento)), h('td', {}, h('strong', {}, nick(e.jugador))), h('td', {}, t[0]), h('td', {}, conIcono(e.datos, t[1](e.datos)))); };
   async function pedir(que) {
     if (en_curso) return; en_curso = true;
     try {

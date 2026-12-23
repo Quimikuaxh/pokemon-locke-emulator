@@ -108,4 +108,8 @@ body.jugando :focus-visible{outline-color:#7db8f2}
 }
 /* Registro */
 .reg td{padding:.35rem .7rem}.reg .t{white-space:nowrap;color:var(--suave);font-size:.9rem}.reg .muerte,.reg .aviso-f{background:var(--vida-f)}.reg .captura{background:var(--vivo-f)}.reg .sesion{background:#eef1f4}
+.poke-i{display:block;width:40px;height:30px;background:url(../img/pokemon.webp) no-repeat}
+.suceso{display:flex;align-items:center;gap:.25rem;min-width:22rem}.suceso .hueco{flex:none;width:40px;height:30px;align-self:flex-start}/* Los dibujos van bajos y con aire a la izquierda dentro de su casilla de 40×30: se corrige para que cuadren con el texto */
+.suceso .poke-i{position:relative;top:-2px}.suceso .hueco,.equipo-i{margin-left:-8px}.equipo-i{display:flex}
+.reg td{vertical-align:middle}.reg td:nth-child(3){white-space:nowrap}
 .codigo{font:600 1.4rem ui-monospace,monospace;letter-spacing:.06em;user-select:all}

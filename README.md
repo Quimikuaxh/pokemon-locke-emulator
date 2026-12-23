@@ -73,7 +73,7 @@ Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco
 - `npm install && npm run construir`: regenera `servidor/2-funcion-locke.ts` y `docs/js/prueba/servidor.js` después de tocar `servidor/fuente` o `docs/js/nucleo`.
 
 ## Licencia y créditos
-GPL-3.0. Emulación: EmulatorJS 4.2.3 y melonDS. Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Tipografía Barlow (OFL).
+GPL-3.0. Emulación: EmulatorJS 4.2.3 y melonDS. Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Tipografía Barlow (OFL). Iconos de Pokémon: Pokémon Showdown.
 
 ---
 **Ignacio Pérez López**
