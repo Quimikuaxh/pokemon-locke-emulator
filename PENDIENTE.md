@@ -9,14 +9,13 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 1. Desplegar en la cuenta de Supabase del locke y activar GitHub Pages (`README.md`).
 2. Activar la copia de seguridad diaria (repositorio `pokemon-locke-copias`). Necesita el paso 1.
 3. Probar con la ROM de Sacred Gold del torneo y 2 o 3 personas: guardar, cerrar, retomar, restaurar, capturas y muertes. La lectura de este hack no está probada con la ROM real.
-4. Medir el rendimiento en 2 o 3 móviles reales con la ROM del torneo, antes de decir que se puede jugar en móvil: velocidad, sonido y memoria (en iPhone el navegador cierra la página si se pasa). Si va justo: probar con varios hilos, que en GitHub Pages necesitan un service worker para las cabeceras, y espaciar la lectura de memoria.
+4. Medir el rendimiento en 2 o 3 móviles reales con la ROM del torneo, y de paso que los botones en pantalla resulten cómodos, antes de decir que se puede jugar en móvil: velocidad, sonido y memoria (en iPhone el navegador cierra la página si se pasa). Si va justo: probar con varios hilos, que en GitHub Pages necesitan un service worker para las cabeceras, y espaciar la lectura de memoria.
 5. Decidir si la clasificación la verá mucho público. Si es así, ponerle caché antes: se consulta cada 30 s por pestaña y el plan gratuito de Supabase incluye 5 GB de tráfico al mes.
 
 ## Ideas
 
 **Nivel de protección del save y la ROM** (Jose, 23/12/2026): basta con que no estén al alcance de cualquiera que busque un poco. No se persigue impedírselo a quien sepa programar: se descartan ejecutar el juego en un servidor (coste y retardo), modificar el emulador para descifrar por trozos y ofuscar el código.
 
-- **Botones en pantalla para móvil** (Jose, 23/12/2026). Hace falta antes del torneo si alguien va a jugar en móvil: ahora solo se puede usar la pantalla táctil. Solo se muestran en dispositivos táctiles, no en ordenador. Los que trae EmulatorJS no salen con nuestro arranque automático y, si se activan, van encima del juego; mejor unos propios debajo de las dos pantallas, para no tapar la táctil.
 - **Registrar más eventos.** Va antes que los avisos al jugador y que el aviso de cierre sin guardar, porque los dos se apoyan en estos eventos. Lista abierta:
   - combates contra entrenadores: inicio y resultado
   - combates contra líderes de gimnasio, distinguidos del resto

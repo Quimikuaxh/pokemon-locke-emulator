@@ -100,3 +100,9 @@ test('una ROM distinta de la del locke no entra', async ({ page }) => {
   await elegirRom(page, Buffer.alloc(0x100000, 1));
   await expect(page.getByRole('alert')).toContainText('Esa ROM no es la del locke');
 });
+
+test('en ordenador no hay botones en pantalla', async ({ page }) => {
+  await jugar(page);
+  await expect(page.locator('.botones, .desplegar')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Cerrar el juego' })).toBeVisible();
+});

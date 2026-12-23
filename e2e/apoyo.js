@@ -15,7 +15,8 @@ const juego = Buffer.from(juegoDePrueba());
 export const elegirRom = (page, contenido = juego) => page.locator('input[type=file]').setInputFiles({ name: 'prueba.nds', mimeType: 'application/octet-stream', buffer: contenido });
 
 export async function esperarJuego(page) {
-  await expect(page.getByRole('button', { name: 'Controles' })).toBeEnabled({ timeout: 60_000 });
+  // En táctil los ajustes están plegados: se mira el grupo, no un botón visible
+  await expect(page.locator('.ajustes:enabled')).toHaveCount(1, { timeout: 60_000 });
   await expect(page.locator('.telon')).toHaveCount(0);
 }
 export async function jugar(page) {

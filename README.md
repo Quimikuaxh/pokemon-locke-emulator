@@ -8,6 +8,8 @@ Web para jugar un locke de Pokémon (Nintendo DS) desde el navegador, con las pa
 | `jugar.html` | Jugadores, con su nombre y su código |
 | `admin.html` | Administradores: registro, jugadores, vidas, partidas y ajustes |
 
+En móviles y tabletas, la página de juego pone los botones de la consola en pantalla (en ordenador se juega con teclado o mando) y agrupa volumen, controles, turbo y cierre en «Ajustes». Todavía no se ha medido el rendimiento en móviles reales.
+
 ## 1. Publicar la web en GitHub Pages
 1. Crea un repositorio **público** en https://github.com/new (GitHub Pages gratis lo necesita público).
 2. En el repositorio vacío, pulsa **uploading an existing file** y arrastra **el contenido** de esta carpeta (no la carpeta en sí). Pulsa **Commit changes**.

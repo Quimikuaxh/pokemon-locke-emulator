@@ -6,6 +6,7 @@ import { arrancar } from './emulador.js';
 import { Rastreador } from './nucleo/rastreador.js';
 import { analizarPartida } from './nucleo/partida.js';
 import { crearAvisos } from './avisos.js';
+import { crearMandos } from './mandos.js';
 
 pie();
 const app = $('#app');
@@ -58,6 +59,8 @@ const uid = () => crypto.randomUUID();
 
 async function jugar(rom, p) {
   document.body.classList.add('jugando');
+  // En móviles y tabletas: botones en pantalla y los ajustes en un desplegable, para dejar sitio al juego
+  const tactil = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('tactil', tactil);
   const caja = h('div', { id: 'juego' }), telon = h('div', { class: 'telon' }, 'Arrancando el juego…');
   const vidas = h('b', { class: 'num' }), vidasTxt = h('span', { class: 'suave' }), estado = h('div', { class: 'estado', role: 'status' }), red = h('div', { class: 'estado mal', hidden: true, role: 'status' });
   const turbo = p.turbo && h('button', { 'aria-pressed': 'false', onclick: () => {
@@ -68,14 +71,19 @@ async function jugar(rom, p) {
   const nivel = h('output', { class: 'num', 'aria-hidden': 'true' });
   const volumen = h('input', { id: 'volumen', type: 'range', min: 0, max: 100, step: 5, oninput: () => { juego.volumen(volumen.value / 100); pintarVolumen(); }, onpointerup: () => juego.enfocar() });
   const pintarVolumen = () => { nivel.textContent = volumen.value === '0' ? 'Sin sonido' : volumen.value + '\u00a0%'; };
-  const completa = consola.requestFullscreen && h('button', { onclick: () => consola.requestFullscreen().then(() => juego.enfocar(), () => avisar({ titulo: 'No se ha podido poner la pantalla completa', texto: 'Prueba con la del navegador (F11).', tipo: 'mal' })) }, 'Pantalla completa');
+  const completa = consola.requestFullscreen && h('button', { onclick: () => document.fullscreenElement ? document.exitFullscreen() : (tactil ? mesa : consola).requestFullscreen().then(() => juego.enfocar(), () => avisar({ titulo: 'No se ha podido poner la pantalla completa', texto: 'Prueba con la del navegador (F11).', tipo: 'mal' })) }, 'Pantalla completa');
   const ajustes = h('fieldset', { class: 'ajustes', disabled: true },
     h('div', { class: 'volumen' }, h('label', { for: 'volumen' }, 'Volumen'), nivel, volumen),
     h('button', { onclick: () => juego.abrirControles() }, 'Controles'), completa, turbo);
-  app.replaceChildren(h('div', { class: 'mesa' }, consola, h('aside', { class: 'mando' },
-    h('h2', {}, p.nick), h('div', { class: 'vidas', style: 'margin:.5rem 0' }, vidas, vidasTxt), h('hr'), estado, red,
+  const mandos = tactil && crearMandos((n, si) => juego?.pulsar(n, si));
+  const abrir = si => { mandos.soltar(); opciones.classList.toggle('abiertas', si); desplegar.setAttribute('aria-expanded', String(si)); };
+  const desplegar = tactil && h('button', { class: 'desplegar', 'aria-expanded': 'false', 'aria-controls': 'opciones', onclick: () => abrir(!opciones.classList.contains('abiertas')) }, 'Ajustes');
+  const opciones = h('div', { id: 'opciones', class: 'opciones' }, ajustes, h('button', { class: 'cerrar', onclick: () => terminar() }, 'Cerrar el juego'));
+  const mesa = h('div', { class: 'mesa' }, consola, h('aside', { class: 'mando' },
+    h('h2', {}, p.nick), h('div', { class: 'vidas', style: 'margin:.5rem 0' }, vidas, vidasTxt), desplegar, h('hr'), estado, red,
     h('p', { class: 'suave consejo' }, 'Guarda siempre desde el menú del propio juego.'),
-    ajustes, h('button', { class: 'cerrar', onclick: () => terminar() }, 'Cerrar el juego'))));
+    opciones), mandos && mandos.nodo);
+  app.replaceChildren(mesa);
 
   const ponerVidas = r => { if (r.vidas === undefined) return; vidas.textContent = r.vidas; vidasTxt.textContent = (r.vidas === 1 ? 'vida' : 'vidas') + ' de ' + r.vidas_max; };
   ponerVidas(p);
@@ -149,9 +157,13 @@ async function jugar(rom, p) {
     e.preventDefault(); if (e.target === document.body) juego.enfocar();
   };
   addEventListener('keydown', teclas);
+  // Un botón no puede quedarse pulsado si se cambia de aplicación con el dedo puesto
+  const oculta = () => { if (document.hidden) mandos.soltar(); };
+  const fuera = e => { if (opciones.classList.contains('abiertas') && !e.target.closest('.mando')) abrir(false); };
+  if (tactil) { document.addEventListener('visibilitychange', oculta); document.addEventListener('pointerdown', fuera); }
   addEventListener('beforeunload', antes); addEventListener('pagehide', adios); addEventListener('pageshow', vuelve);
 
-  function parar() { fin = true; ajustes.disabled = true; if (document.fullscreenElement) document.exitFullscreen(); removeEventListener('keydown', teclas); relojes.forEach(clearInterval); hilo.terminate(); try { juego.pausar(true); } catch {} removeEventListener('beforeunload', antes); removeEventListener('pagehide', adios); }
+  function parar() { fin = true; ajustes.disabled = true; if (document.fullscreenElement) document.exitFullscreen(); if (tactil) { abrir(false); document.removeEventListener('visibilitychange', oculta); document.removeEventListener('pointerdown', fuera); } removeEventListener('keydown', teclas); relojes.forEach(clearInterval); hilo.terminate(); try { juego.pausar(true); } catch {} removeEventListener('beforeunload', antes); removeEventListener('pagehide', adios); }
   function cartel(titulo, texto, boton) { consola.append(h('div', { class: 'telon' }, h('h2', {}, titulo), h('p', {}, texto), h('button', { onclick: () => location.reload() }, boton))); }
   function expulsado(m) { parar(); cartel('Partida detenida', m, 'Volver a entrar'); }
   async function terminar() {

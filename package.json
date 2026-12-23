@@ -7,7 +7,7 @@
     "test": "node --test pruebas/*.test.js",
     "construir": "node construir.mjs",
     "test:e2e": "playwright test",
-    "test:e2e:humo": "playwright test --project=chromium --grep @humo",
+    "test:e2e:humo": "playwright test --project=chromium --project=movil --grep @humo",
     "test:e2e:instalar": "playwright install chromium webkit"
   },
   "devDependencies": {

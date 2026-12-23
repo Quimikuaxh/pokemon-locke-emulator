@@ -81,6 +81,8 @@ export async function arrancar({ contenedor, rom, partida, nucleo = 'melonds', t
       gm.functions.saveSaveFiles();
       return gm.FS.analyzePath(ruta).exists ? new Uint8Array(gm.FS.readFile(ruta)) : null;
     },
+    /** Pulsa o suelta un botón de la consola (número de libretro). */
+    pulsar(n, si) { gm.simulateInput(0, n, si ? 1 : 0); },
     pausar(si) { si ? emu.pause() : emu.play(); },
     /** Volumen de 0 a 1. Sin argumento, devuelve el actual. */
     volumen(v) {

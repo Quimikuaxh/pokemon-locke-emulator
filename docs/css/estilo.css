@@ -63,7 +63,7 @@ body.jugando main{min-height:0;padding:1rem 1.25rem}
 .mesa{display:grid;grid-template-columns:minmax(0,1fr) 260px;grid-template-rows:minmax(0,1fr);gap:1.25rem;align-items:start;height:100%}
 .consola{position:relative;height:100%;background:#000;border-radius:8px;overflow:hidden}
 .consola>div:first-child{width:100%;height:100%}
-.consola .ejs_menu_bar,.consola .ejs_virtualGamepad_open{display:none!important}
+.consola .ejs_menu_bar,.consola .ejs_virtualGamepad_open,.consola .ejs_virtualGamepad_parent{display:none!important}
 .consola:fullscreen{border-radius:0}
 .mando{background:#1b2730;border:1px solid #33434f;border-radius:8px;padding:1rem;max-height:100%;overflow-y:auto;overscroll-behavior:contain}.mando .suave{color:#a9b8c3}.mando .vidas b{color:#ff8a96;font-size:2.6rem;min-width:0;text-align:left}
 .mando hr{border:0;border-top:1px solid #33434f;margin:1rem 0}.mando button{width:100%;margin-top:.5rem;background:#26343f;color:#fff;border-color:#4a5c69}
@@ -106,6 +106,46 @@ body.jugando :focus-visible{outline-color:#7db8f2}
   .mando{display:grid;grid-template-columns:1fr auto;gap:.3rem .5rem;align-items:center;padding:.4rem .6rem}.mando h2{font-size:1.1rem}.mando .vidas{margin:0!important}.mando .vidas b{font-size:1.4rem}
   .mando .estado,.ajustes,.mando .cerrar{grid-column:1/-1}.ajustes{margin:0}.mando button{min-height:34px}
 }
+/* Táctil: botones en pantalla, barra con lo justo y ajustes en un desplegable. La cabecera se quita para dar sitio al juego */
+.opciones{display:contents}
+body.tactil :is(.cab,.franja){display:none}body.jugando.tactil main{padding:.5rem}
+body.tactil .mesa{gap:.5rem;background:#161d22}
+body.tactil .consola{grid-area:juego}
+body.tactil .mando{grid-area:barra;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.3rem .6rem;align-items:center;padding:.35rem .5rem .35rem .75rem;max-height:none;overflow:visible}
+body.tactil .mando h2{font-size:1.1rem;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.tactil .mando .vidas{margin:0!important;font-size:.9rem;white-space:nowrap}body.tactil .mando .vidas b{font-size:1.4rem;flex:none}
+body.tactil .mando :is(hr,.consejo){display:none}body.tactil .mando .estado{grid-column:1/-1;padding:.2rem .5rem;font-size:.85rem;line-height:1.3}
+body.tactil .mando button{margin:0;min-height:44px;padding:.3rem .5rem;font-size:.95rem}body.tactil .mando .desplegar{width:auto;padding:.3rem .8rem}
+body.tactil .opciones{display:none;position:absolute;top:calc(100% + .35rem);right:0;width:min(320px,calc(100vw - 1rem));z-index:99999;background:#1b2730;border:1px solid #4a5c69;border-radius:8px;padding:.75rem;box-shadow:0 8px 24px #000a}
+body.tactil .opciones.abiertas{display:grid;gap:.5rem}
+body.tactil .ajustes{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:0}body.tactil .volumen{grid-column:1/-1;grid-template-columns:1fr auto}body.tactil .volumen output{order:0}body.tactil .volumen input[type=range]{grid-column:1/-1;min-height:44px}
+body.tactil .ajustes>button:last-child:nth-child(even){grid-column:1/-1}
+.botones,.botones *{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.botones>div{display:grid;grid-template-columns:1fr 1fr;gap:.6rem .5rem;justify-items:center;align-content:end}
+.tecla{background:#26343f;color:#fff;border:1px solid #5a6e7c;padding:0;min-height:0;font-weight:600;-webkit-tap-highlight-color:transparent}
+.tecla.larga{width:100%;height:40px;border-radius:8px;font-size:.95rem}
+.cruceta,.rombo{--lado:clamp(132px,19dvh,172px);grid-column:1/-1;position:relative;width:var(--lado);height:var(--lado)}
+.cruceta span{position:absolute;width:34%;height:34%;background:#26343f;border:1px solid #5a6e7c;display:grid;place-items:center}
+.cruceta span::after{content:"";border:7px solid transparent;border-bottom:10px solid #fff;border-top:0}
+.cruceta .arriba{left:33%;top:0;border-bottom:0;border-radius:8px 8px 0 0}.cruceta .abajo{left:33%;bottom:0;border-top:0;border-radius:0 0 8px 8px}
+.cruceta .izquierda{left:0;top:33%;border-right:0;border-radius:8px 0 0 8px}.cruceta .derecha{right:0;top:33%;border-left:0;border-radius:0 8px 8px 0}
+.cruceta .abajo::after{transform:rotate(180deg)}.cruceta .izquierda::after{transform:rotate(-90deg)}.cruceta .derecha::after{transform:rotate(90deg)}
+.cruceta::before{content:"";position:absolute;inset:33%;background:#26343f}
+.rombo .tecla{position:absolute;width:37%;height:37%;border-radius:50%;font-size:1.2rem}
+.rombo .x{left:31.5%;top:0}.rombo .b{left:31.5%;bottom:0}.rombo .y{left:0;top:31.5%}.rombo .a{right:0;top:31.5%}
+.tecla.dentro,.cruceta .dentro{background:#ff8a96;color:#161d22}.cruceta .dentro::after{border-bottom-color:#161d22}
+@media(orientation:portrait){
+  body.tactil .mesa{grid-template:"barra" auto "juego" minmax(0,1fr) "botones" auto/minmax(0,1fr)}
+  .botones{grid-area:botones;display:flex;justify-content:space-between;gap:1rem;padding:.25rem .25rem .5rem}.botones>div{width:min(46%,220px)}
+}
+@media(orientation:landscape){
+  body.tactil .mesa{--lateral:clamp(200px,27vw,260px);grid-template:"izq juego barra" auto "izq juego der" minmax(0,1fr)/var(--lateral) minmax(0,1fr) var(--lateral)}
+  body.tactil .mando{grid-template-columns:minmax(0,1fr) auto}body.tactil .mando h2{display:none}
+  body.tactil .opciones{top:0;right:calc(100% + .5rem);max-height:calc(100dvh - 1rem);overflow-y:auto}
+  .botones{display:contents}.botones .izq{grid-area:izq;align-self:end}.botones .der{grid-area:der;align-self:end}
+  .cruceta,.rombo{--lado:clamp(120px,40dvh,172px)}
+}
+@media(orientation:portrait) and (max-height:620px){.cruceta,.rombo{--lado:124px}.tecla.larga{height:36px}.botones{padding-bottom:.25rem}}
 /* Registro */
 .reg td{padding:.35rem .7rem}.reg .t{white-space:nowrap;color:var(--suave);font-size:.9rem}.reg .muerte,.reg .aviso-f{background:var(--vida-f)}.reg .captura{background:var(--vivo-f)}.reg .sesion{background:#eef1f4}
 .poke-i{display:block;width:40px;height:30px;background:url(../img/pokemon.webp) no-repeat}
