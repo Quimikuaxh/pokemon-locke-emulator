@@ -1,0 +1,7 @@
+node_modules/
+# Nunca al repositorio: ROM, partidas, claves ni notas de seguridad
+*.nds
+*.sav
+*.sav.gz
+.env*
+/privado/

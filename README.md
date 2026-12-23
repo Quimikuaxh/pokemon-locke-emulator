@@ -63,8 +63,10 @@ Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco
 - El emulador se ejecuta en el ordenador del jugador, así que la partida pasa por su navegador. La web no ofrece ninguna forma de descargarla ni de cargar otra, pero alguien con conocimientos de programación podría llegar a manipularla. El servidor avisa si el tiempo de juego no cuadra y marca los Pokémon sin encuentro registrado.
 - El plan gratuito de Supabase pausa los proyectos tras una semana sin uso. Se reactivan desde su panel.
 - De cada jugador se conservan las 30 últimas partidas.
+- El plan gratuito de Supabase no hace copias de seguridad. La copia diaria está en un repositorio privado aparte, `pokemon-locke-copias`, con sus instrucciones para activarla y restaurarla.
 
 ## Para programar
+- Ideas y pendientes: `PENDIENTE.md`. Normas de trabajo: `CLAUDE.md`.
 - `npm test`: pruebas del lector de partidas y del rastreador.
 - `npm install && npm run construir`: regenera `servidor/2-funcion-locke.ts` y `docs/js/prueba/servidor.js` después de tocar `servidor/fuente` o `docs/js/nucleo`.
 

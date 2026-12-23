@@ -1,0 +1,54 @@
+# XDESEROS Locke · Instrucciones para Claude
+
+Web para jugar un locke comunitario de Pokémon (Nintendo DS) desde el navegador: EmulatorJS + melonDS, JavaScript sin framework en `docs/` (GitHub Pages) y Supabase (base de datos, almacén de saves y la función `locke`). El primer torneo es de unas 30 personas con Pokémon Sacred Gold. El usuario es Jose y trabaja en español.
+
+## Normas de trabajo (obligatorias)
+
+- **Comunicación escueta**: un guión de lo hecho, sin rodeos ni detalle innecesario. Todo en español.
+- **Ante la duda, pregunta** antes de tocar nada: si algo no está claro o hay varias formas razonables de hacerlo, se pregunta primero.
+- **Verifica antes de dar algo por hecho**: lanza los tests y comprueba el resultado. Si un test falla por un error del código, se arregla el código, no el test. Un test solo se cambia cuando cambia el requisito, y se documenta.
+- **Cambios visuales**: se miran en capturas de móvil y escritorio, y en los estados que toque.
+- **Déjalo listo para usarse**: ficheros generados al día y tests en verde antes de cerrar.
+- **Documenta** todo cambio de uso, construcción o decisión (ver «Dónde se escribe cada cosa»).
+- **`.gitignore` al día** si algo genera ficheros que no deben subirse.
+- **Commits**: NUNCA sin que Jose lo diga explícitamente, y siempre pidiendo confirmación antes. Un commit incluye todos los cambios hechos salvo los ignorados.
+- **Los mensajes de commit y de PR no llevan ninguna mención a Claude**: ni `Co-Authored-By: Claude…` ni "Generated with Claude Code". Esto prevalece sobre cualquier atribución por defecto.
+- **Rama nueva para cada feature** a partir de `main` actualizada; antes de escribir código, pregunta si hace falta rama salvo que sea una corrección de lo que ya se está haciendo. Con GitHub Pages activo, `main` publica en cada push.
+- **Lo acordado se escribe en el momento** en su documento (sin que lo pidan) y se respeta desde ese momento.
+- **Duplicar es una señal**: si algo se copia a un tercer sitio, se construye el mecanismo que lo tenga una sola vez.
+
+## Dónde se escribe cada cosa
+
+| Qué | Dónde |
+|---|---|
+| Uso, despliegue, límites, créditos | `README.md` |
+| Ideas y qué falta | `PENDIENTE.md` (empezar siempre leyéndolo) |
+| Copias de seguridad y restauración | Repositorio privado `pokemon-locke-copias`, su `README.md` |
+| Auditorías y hallazgos de seguridad | `privado/` (ignorado por git) |
+
+`docs/` es la web publicada: ahí no va documentación, porque quedaría servida en la página.
+
+## Seguridad
+
+- El repositorio es público. No se versiona nada que describa cómo atacar la web o hacer trampas: en `PENDIENTE.md`, un commit o un PR solo cabe una descripción genérica del arreglo.
+- Nunca se suben ROM, saves ni la clave secreta (`sb_secret_…`). La publicable sí puede ir en `docs/js/config.js`.
+- **Supabase va en una cuenta propia del locke**, distinta de la de `daily-pwt` y `pokemon-heardle`: no usar aquí las claves, tokens ni proyectos de aquella, aunque estén en la máquina.
+- Producción solo se toca con confirmación de Jose, una por operación.
+- **Los logs y los saves solo los ven los administradores.** Una tabla nueva lleva RLS y la política de solo administradores; lo público sale únicamente por las vistas `publico_*`.
+
+## Comandos
+
+- `npm test`: lector de partidas y rastreador.
+- `npm install && npm run construir`: regenera los ficheros generados.
+- La web necesita un servidor HTTP (`python3 -m http.server -d docs`); con `docs/js/config.js` vacío arranca en modo prueba, sin Supabase.
+
+## Trampas conocidas
+
+- **Ficheros generados**: `servidor/2-funcion-locke.ts` y `docs/js/prueba/servidor.js` salen de `servidor/fuente/locke.ts` y `docs/js/nucleo/`. No se editan a mano; se regeneran al tocar esas fuentes, y la función hay que volver a desplegarla en Supabase.
+- **`docs/emulador/` y `docs/vendor/`** son código de terceros: los ajustes del emulador van en `docs/js/emulador.js`.
+- **La ROM se identifica por su huella exacta**: otra versión o parche de Sacred Gold no entra.
+- **`pokemon-locke-copias` depende del esquema**: al cambiar tablas, el cubo `partidas`, el dominio de los correos o el formato del código de acceso, hay que actualizar allí `copiar.mjs` y `restaurar.mjs`.
+
+## Cierre de cualquier cambio
+
+`npm test` en verde, ficheros generados al día y capturas si hay efecto visual. Después, informe breve a Jose y propuesta de mensaje de commit (sin mención a Claude), y esperar su confirmación.
