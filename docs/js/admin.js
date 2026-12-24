@@ -1,6 +1,6 @@
-import { sb, llamar, sesionActual, salir, todo } from './api.js';
+import { sb, llamar, sesionActual, todo } from './api.js';
 import { $, h, pie, hace, fecha, tiempo, duracion, plural, tabla, fila } from './util.js';
-import { entrada, menuAdmin } from './acceso.js';
+import { entrada, menu } from './acceso.js';
 import { clasificacion, refrescar } from './clasificacion.js';
 import { huella, leerRom, recordarRom, olvidarRom } from './almacen.js';
 import { exportar, PARTES } from './exportar.js';
@@ -19,10 +19,14 @@ async function empezar() {
   const s = await sesionActual();
   if (!s) return acceso();
   const { data, error } = await sb.from('config').select('*').maybeSingle();
-  if (error || !data) { await salir(); return acceso('Esa cuenta no es de administrador.'); }
-  menuAdmin(true); cfg = data; $('#titulo').textContent = cfg.titulo; document.title = cfg.titulo + ' · Administración';
+  menu(!!data);
+  // No se cierra la sesión: es la misma con la que se juega, y un fallo de conexión no es motivo para volver a entrar
+  if (error) return app.replaceChildren(mensaje('No se ha podido abrir el panel', 'Comprueba tu conexión. Tu sesión sigue abierta.', h('button', { class: 'principal', onclick: () => location.reload() }, 'Reintentar')));
+  if (!data) return app.replaceChildren(mensaje('Solo para administradores', `La cuenta ${s.user.email} no es de administrador. Para entrar con otra, pulsa «Salir».`));
+  cfg = data; $('#titulo').textContent = cfg.titulo; document.title = cfg.titulo + ' · Administración';
   await cargar(); marco();
 }
+const mensaje = (titulo, texto, boton) => h('section', { class: 'panel', style: 'max-width:420px;margin:2rem auto', role: 'alert' }, h('h2', {}, titulo), h('p', { class: 'suave' }, texto), boton);
 const acceso = aviso => app.replaceChildren(entrada({ titulo: 'Administración', texto: 'Solo para administradores del locke.', alEntrar: empezar, aviso }));
 
 async function cargar() {
@@ -33,9 +37,8 @@ async function cargar() {
 function marco() {
   clearInterval(reloj);
   cuerpo = h('div');
-  app.replaceChildren(h('div', { class: 'barra-admin' },
-    h('div', { class: 'pest', role: 'tablist' }, [['registro', 'Registro'], ['clasificacion', 'Clasificación'], ['jugadores', 'Jugadores'], ['ajustes', 'Ajustes del locke']].map(([k, t]) => h('button', { role: 'tab', 'aria-selected': String(vista === k), onclick: () => { vista = k; detalle = null; marco(); } }, t))),
-    h('button', { class: 'chico', onclick: async () => { await salir(); location.reload(); } }, 'Salir')), cuerpo);
+  app.replaceChildren(
+    h('div', { class: 'pest', role: 'tablist' }, [['registro', 'Registro'], ['clasificacion', 'Clasificación'], ['jugadores', 'Jugadores'], ['ajustes', 'Ajustes del locke']].map(([k, t]) => h('button', { role: 'tab', 'aria-selected': String(vista === k), onclick: () => { vista = k; detalle = null; marco(); } }, t))), cuerpo);
   if (!cfg.rom_sha256 && vista !== 'ajustes') cuerpo.before(h('div', { class: 'aviso' }, 'Todavía no has elegido la ROM del locke. Nadie puede jugar hasta que lo hagas en «Ajustes del locke».'));
   ({ registro, clasificacion: verClasificacion, jugadores: verJugadores, ajustes })[vista]();
 }

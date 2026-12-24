@@ -1,6 +1,6 @@
 import { sb, llamar, despedir, sesionActual, salir } from './api.js';
 import { $, h, pie, hace, plural, flujo } from './util.js';
-import { entrada, menuAdmin } from './acceso.js';
+import { entrada, menu } from './acceso.js';
 import { leerRom, recordarRom, olvidarRom, huella } from './almacen.js';
 import { montarRom } from './randomizado.js';
 import { arrancar } from './emulador.js';
@@ -20,8 +20,11 @@ async function empezar(aviso) {
   elegirRom(aviso);
 }
 
+// Solo entonces se cierra la sesión: un administrador que no juega también recibe el código 'entrar', y perdería la del panel
+const caducada = e => e.codigo === 'entrar' && e.estado === 401;
+
 async function elegirRom(aviso) {
-  menuAdmin().catch(console.error);
+  menu().catch(console.error);
   const guardada = await leerRom();
   const err = h('div', { class: 'aviso mal', role: 'alert', hidden: !aviso }, aviso || '');
   const progreso = h('p', { class: 'suave', role: 'status' });
@@ -45,7 +48,7 @@ async function elegirRom(aviso) {
     } catch (e) {
       console.error(e);
       if (e.codigo === 'rom' && guardada) await olvidarRom();
-      if (e.codigo === 'entrar') { await salir(); return empezar(e.message); }
+      if (caducada(e)) { await salir(); return empezar(e.message); }
       err.textContent = e.message; err.hidden = false; progreso.textContent = ''; botones.forEach(b => b.disabled = false);
     }
   };
@@ -53,7 +56,7 @@ async function elegirRom(aviso) {
     if (!confirm('Se borrará para siempre tu partida guardada y empezarás el juego de nuevo. Tus muertes y las rutas donde ya salió un salvaje seguirán contando, y los administradores lo verán. ¿Borrarla?')) return;
     err.hidden = true; botones.forEach(b => b.disabled = true);
     try { await llamar('borrar_partida', {}); progreso.textContent = 'Partida borrada. La próxima vez empezarás de cero.'; }
-    catch (e) { if (e.codigo === 'entrar') { await salir(); return empezar(e.message); } err.textContent = e.message; err.hidden = false; }
+    catch (e) { if (caducada(e)) { await salir(); return empezar(e.message); } err.textContent = e.message; err.hidden = false; }
     finally { botones.forEach(b => b.disabled = false); }
   } }, 'Borrar mi partida');
   botones.push(borrar);
@@ -65,7 +68,7 @@ async function elegirRom(aviso) {
     h('p', {}, 'Es el archivo .nds de tu copia del juego. Se queda en tu navegador: no se sube a ningún sitio. Tiene que ser exactamente la misma que han elegido los administradores.'),
     err, h('div', { class: 'fila', style: 'margin-top:1rem' }, botones.filter(b => b !== borrar), input), progreso,
     h('ul', { class: 'suave' }, h('li', {}, 'Tu partida se guarda en el servidor cuando guardas dentro del juego.'), h('li', {}, 'Se registran tus sesiones, encuentros, capturas y muertes para los administradores.')),
-    h('div', { class: 'fila' }, h('button', { class: 'chico', onclick: async () => { await salir(); menuAdmin(false); empezar(); } }, 'Salir de la cuenta'), borrar)));
+    h('div', { class: 'fila' }, borrar)));
 }
 
 const resumen = b => { const u = new Uint32Array(b.buffer, b.byteOffset, b.byteLength >> 2); let a = 0x811C9DC5, c = 7; for (let i = 0; i < u.length; i++) { a = Math.imul(a ^ u[i], 0x01000193); c = (Math.imul(c, 31) + u[i]) | 0; } return a + ':' + c; };

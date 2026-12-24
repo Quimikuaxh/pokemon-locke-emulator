@@ -1,7 +1,7 @@
 // Entrada con Google. Google y Supabase son simulados: se comprueba lo que hace la página con sus respuestas.
 import { createHash } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect } from './apoyo.js';
+import { test, expect, elegirRom } from './apoyo.js';
 
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 const CREDENCIAL = `${b64({ alg: 'RS256' })}.${b64({ email: 'ñu@gmail.com' })}.firma`;
@@ -16,6 +16,7 @@ async function conServidor(page, respuesta, tablas = {}) {
   const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
   await page.route('https://locke.supabase.co/**', async r => {
     const u = new URL(r.request().url()); if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 200, headers: cors });
+    if (tablas.funcion && u.pathname === '/functions/v1/locke') return r.fulfill({ headers: cors, ...tablas.funcion });
     if (u.pathname !== '/auth/v1/token') return r.fulfill({ status: 200, headers: cors, json: tablas[u.pathname.split('/').pop()] || [] });
     enviado.push({ tipo: u.searchParams.get('grant_type'), ...r.request().postDataJSON(), pedido: await page.evaluate(() => window.pedido) });
     return r.fulfill({ headers: cors, ...respuesta });
@@ -66,5 +67,30 @@ for (const admin of [true, false]) test(`el enlace a la administración ${admin 
   await boton(page).click(); await pregunta;
   await expect(page.getByRole('heading', { name: 'Elige la ROM del locke' })).toBeVisible();
   await expect(enlace).toHaveCount(admin ? 1 : 0);
-  if (admin) { await page.getByRole('button', { name: 'Salir de la cuenta' }).click(); await expect(enlace).toHaveCount(0); }
+  await page.getByRole('button', { name: 'Salir' }).click();
+  await expect(boton(page)).toBeVisible(); await expect(enlace).toHaveCount(0); await expect(page.getByRole('button', { name: 'Salir' })).toHaveCount(0);
+});
+
+test('la sesión se conserva al volver y aunque un administrador que no juega intente jugar', async ({ page }) => {
+  await conServidor(page, DENTRO, { config: [{ id: 1, titulo: 'XDESEROS', vidas_iniciales: 10 }], funcion: { status: 403, json: { error: 'Esa cuenta de Google no está dada de alta como jugador.', codigo: 'entrar' } } });
+  await page.goto('/admin.html'); await boton(page).click();
+  const panel = page.getByRole('tab', { name: 'Registro' }); await expect(panel).toBeVisible();
+  await page.reload(); await expect(panel).toBeVisible();
+  await page.getByRole('link', { name: 'Jugar' }).click(); await elegirRom(page);
+  await expect(page.getByRole('alert')).toContainText('no está dada de alta como jugador');
+  await page.getByRole('link', { name: 'Administración' }).click(); await expect(panel).toBeVisible();
+});
+
+test('si la sesión ha caducado, se vuelve a pedir la entrada', async ({ page }) => {
+  await conServidor(page, DENTRO, { funcion: { status: 401, json: { error: 'Tu sesión ha caducado. Vuelve a entrar.', codigo: 'entrar' } } });
+  await page.goto('/jugar.html'); await boton(page).click(); await elegirRom(page);
+  await expect(page.getByRole('alert')).toHaveText('Tu sesión ha caducado. Vuelve a entrar.'); await expect(boton(page)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Salir' })).toHaveCount(0);
+});
+
+test('un jugador que abre el panel no entra ni pierde la sesión', async ({ page }) => {
+  await conServidor(page, DENTRO);
+  await page.goto('/admin.html'); await boton(page).click();
+  await expect(page.getByRole('alert')).toContainText('no es de administrador'); await expect(page.getByRole('tab')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Jugar' }).click(); await expect(page.getByRole('heading', { name: 'Elige la ROM del locke' })).toBeVisible();
 });
