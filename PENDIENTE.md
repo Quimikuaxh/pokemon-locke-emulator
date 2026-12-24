@@ -38,6 +38,11 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
   - cuánto pesa el parche: es un hack y puede salir otra cosa. Con 30 jugadores tienen que caber junto a las partidas en 1 GB, y por eso el máximo está en 17 MB (`MAX_PARCHE`)
   - el tiempo de arranque y la memoria, sobre todo en móvil: durante un momento están en memoria la ROM base y la randomizada
 
+- **Tramos en los que las muertes no cuentan** (Jose, 24/12/2026; sin hacer). Ahora cuentan todas, desde el principio hasta el final.
+  - Zona inicial: hasta cierto punto las muertes no quitan vida. Lo normal es hasta el primer gimnasio, incluido, pero se configura en los ajustes del locke, también para que no haya zona inicial.
+  - Después de pasarse la liga tampoco cuentan.
+  - Por definir: si las muertes que no cuentan salen igualmente en el registro, marcadas como tales, y si el Pokémon caído se puede seguir usando.
+  - Al hacerlo: el combate contra el líder entra en la zona inicial, así que el tramo acaba al recibir la medalla, no al empezar el combate. Lo mismo con el Campeón. Dependen de detectar bien la medalla y la victoria en la liga, que en Sacred Gold aún no se han visto en el juego.
 - **Ruleta de premios y wondertrade** (Jose, 23/12/2026; más adelante, detalle por definir). Se podrán usar tras ciertos puntos de la partida, se verán en la web, y la propia web meterá el premio o el Pokémon en el save, como con PKHeX. A tener en cuenta:
   - lo hace el servidor sobre la última partida guardada, nunca el navegador, y queda en el registro
   - solo con el juego cerrado: si está abierto, su siguiente guardado pisaría el premio. El jugador lo recibe al volver a entrar
