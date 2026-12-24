@@ -79,6 +79,23 @@ test('los sucesos del juego llegan al registro con los nombres que pone el servi
   await expect(page.getByRole('row', { name: /Poción/ })).toBeVisible();
 });
 
+test('en Negro/Blanco el registro dice la ruta, el objeto, la medalla y contra quién se lucha', async ({ page }) => {
+  await jugar(page);
+  await page.evaluate(async () => {
+    const { llamar, sb } = await import('/js/api.js'), { crearPar } = await import('/js/nucleo/cifrado.js'), rom = (await sb.from('config').select('*').single()).data.rom_sha256;
+    const p = await llamar('iniciar', { rom, publica: (await crearPar()).publica }), e = (tipo, datos) => ({ uid: crypto.randomUUID(), tipo, datos: { gen: 5, ...datos }, momento: new Date().toISOString() });
+    await llamar('latido', { sesion: p.sesion, eventos: [
+      e('objeto', { objeto: 548, cantidad: 1, comprado: false, lugar: 14 }),
+      e('combate', { entrenadores: [53], rivales: [{ especie: 501, nivel: 5 }], lugar: 4 }), e('combate_fin', { resultado: 'perdido', entrenadores: [53], lugar: 4 }),
+      e('combate_fin', { resultado: 'ganado', entrenadores: [11], lugar: 14 }), e('medalla', { total: 1, nuevas: [16], lugar: 14 })] });
+  });
+  await page.goto('/admin.html');
+  for (const t of [/Objeto nuevo.*G\. Fuego.*Ruta 1/, /Combate con entrenador.*Rival Cheren en Pueblo Arcilla: Oshawott 5/, /Fin del combate.*Lo pierde.*Rival Cheren/, /Combate con líder.*Lo gana.*Líder Zeo/, /Medalla Trío\. Ya tiene 1/])
+    await expect(page.getByRole('row', { name: t })).toBeVisible();
+  for (const t of [/Rival Cheren en/, /Líder Zeo/, /Medalla Trío/, /G\. Fuego/]) await expect(page.getByRole('row', { name: t }).locator('.icono-i:not(.poke-i)')).toHaveCount(0);   // sin dibujo propio no se pone el de otro
+  if (process.env.CAPTURAS) for (const [n, w, a] of [['esc', 1280, 760], ['mov', 390, 844]]) { await page.setViewportSize({ width: w, height: a }); await page.screenshot({ path: `${process.env.CAPTURAS}/bw-${n}.png`, fullPage: true }); }
+});
+
 test('dar de alta con el correo de Google, sin repetirlo, y cambiarlo', async ({ page }) => {
   await page.goto('/admin.html');
   await page.getByRole('tab', { name: 'Jugadores' }).click();

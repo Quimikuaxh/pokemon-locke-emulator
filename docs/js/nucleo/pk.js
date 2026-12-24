@@ -1,5 +1,6 @@
 // Lectura de la estructura Pokémon de los juegos de DS (4.ª y 5.ª generación).
 import { ESPECIES, HABILIDADES, NATURALEZAS, OBJETOS, LUGARES4, LUGARES5 } from './datos.js';
+import { OBJETOS_BW } from './datos-bw.js';
 
 // ORDEN[s] = qué bloque (A=0…D=3) hay en cada posición
 const ORDEN = ['ABCD','ABDC','ACBD','ACDB','ADBC','ADCB','BACD','BADC','BCAD','BCDA','BDAC','BDCA',
@@ -91,6 +92,8 @@ function estadoEquipo(b, o, pid) {
 export const nombreEspecie = n => ESPECIES[n] || `Pokémon n.º ${n}`;
 export const nombreHabilidad = n => HABILIDADES[n] || `Habilidad n.º ${n}`;
 export const nombreNaturaleza = n => NATURALEZAS[n] || '—';
-export const nombreLugar = (n, gen) => (n ? (gen === 5 ? LUGARES5 : LUGARES4)[n] || `Lugar n.º ${n}` : null);
-export const nombreObjeto = n => OBJETOS[n] || `Objeto n.º ${n}`;
-export const esBall = n => (n >= 1 && n <= 16) || (n >= 492 && n <= 500);
+// La lista es la de Negro 2/Blanco 2, donde el 36 pasó a ser el PWT. Es el único que cambia de nombre
+const L5 = { ...LUGARES5, 36: LUGARES5[84] };
+export const nombreLugar = (n, gen) => (n ? (gen === 5 ? L5 : LUGARES4)[n] || `Lugar n.º ${n}` : null);
+export const nombreObjeto = n => OBJETOS[n] || OBJETOS_BW[n] || `Objeto n.º ${n}`;
+export const esBall = n => (n >= 1 && n <= 16) || (n >= 492 && n <= 500) || n === 576;

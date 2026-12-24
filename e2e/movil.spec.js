@@ -99,3 +99,22 @@ test('a pantalla completa siguen los botones', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => document.fullscreenElement?.className)).toBe('mesa');
   await expect(tecla(page, 'A')).toBeInViewport({ ratio: 1 });
 });
+
+test('al cerrar el juego se sale del emulador y vuelve la cabecera para ir al panel', async ({ page }) => {
+  await jugar(page);
+  page.on('dialog', d => d.accept());
+  await expect(page.locator('.cab')).toBeHidden();
+  await page.getByRole('button', { name: 'Ajustes' }).tap();
+  await page.getByRole('button', { name: 'Cerrar el juego' }).tap();
+  await expect(page.getByRole('heading', { name: 'Juego cerrado' })).toBeVisible();
+  await expect(page.locator('#juego')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Volver a jugar' })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.cab').getByRole('link', { name: 'Jugar' })).toBeInViewport({ ratio: 1 });
+  for (const [n, width, height] of [['v', 360, 740], ['h', 740, 360]]) {
+    await page.setViewportSize({ width, height });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/fin-${n}.png` });
+  }
+  await page.getByRole('link', { name: 'Ver la administración' }).tap();
+  await expect(page.getByRole('cell', { name: 'Cierra el juego' })).toBeVisible();
+});

@@ -11,12 +11,24 @@ const HGSS = [
   [EJECUTIVO, 'Atenea', 478, 479], [EJECUTIVO, 'Atlas', 485], [EJECUTIVO, 'Protón', 486, 706], [EJECUTIVO, 'Petrel', 487, 488],
   ['Rival', 'Plata', 1, 2, 3, ...Array.from({ length: 10 }, (_, i) => 263 + i), 285, 286, 287, 288, 289, 489, 490, 491]
 ];
+// Los de Negro/Blanco, sacados de la ROM con herramientas/generar-datos-bw.py. Randomizar no cambia los números.
+const PLASMA = 'del Equipo Plasma';
+const BW = [
+  [LIDER, 'Zeo', 11], [LIDER, 'Millo', 12], [LIDER, 'Maíz', 13], [LIDER, 'Aloe', 21], [LIDER, 'Camus', 22], [LIDER, 'Camila', 23],
+  [LIDER, 'Yakón', 24], [LIDER, 'Gerania', 25], [LIDER, 'Junco', 131], [LIDER, 'Iris', 132], [LIDER, 'Lirio', 133],
+  [ALTO, 'Anís', 228, 563], [ALTO, 'Lotto', 229, 564], [ALTO, 'Aza', 230, 565], [ALTO, 'Catleya', 231, 566], ['Campeón', 'Mirto', 407],
+  ['Rey ' + PLASMA, 'N', 64, 65, 89, 218, 586, 587], ['Sabio ' + PLASMA, 'Ghechis', 232], ['Jefe del Metro', 'Fero', 406], ['Jefe del Metro', 'Caril', 614],
+  ['Rival', 'Cheren', 53, 54, 55, 56, 57, 58, 90, 91, 92, 287, 288, 289, 403, 404, 405, 539, 540, 541, 588, 589, 590, 591, 592, 593],
+  ['Rival', 'Bel', 59, 60, 61, 491, 492, 493, 494, 495, 496, 498, 499, 500, 507, 508, 509, 594, 595, 596]
+];
 /** Puesto en la lista por su nombre completo: es también su sitio en img/entrenadores.webp. */
 export const PUESTO = new Map(HGSS.map(([cargo, nombre], i) => [`${cargo} ${nombre}`, i]));
-// En el orden en que las guarda el juego, que es también el de img/medallas.webp
-const MEDALLAS = ['Céfiro', 'Colmena', 'Planicie', 'Niebla', 'Tormenta', 'Mineral', 'Glaciar', 'Dragón', 'Roca', 'Cascada', 'Trueno', 'Arcoíris', 'Alma', 'Pantano', 'Volcán', 'Tierra'];
+// En el orden en que las guarda cada juego: Johto, Kanto y Teselia. Las 16 primeras, en ese orden, están en img/medallas.webp
+const MEDALLAS = ['Céfiro', 'Colmena', 'Planicie', 'Niebla', 'Tormenta', 'Mineral', 'Glaciar', 'Dragón', 'Roca', 'Cascada', 'Trueno', 'Arcoíris', 'Alma', 'Pantano', 'Volcán', 'Tierra',
+  'Trío', 'Base', 'Élitro', 'Voltio', 'Temblor', 'Jet', 'Candelizo', 'Leyenda'];
 export const nombreMedalla = n => (MEDALLAS[n] ? 'Medalla ' + MEDALLAS[n] : null);
-const POR_NUMERO = new Map(HGSS.flatMap(([cargo, nombre, ...ns]) => ns.map(n => [n, { cargo, nombre }])));
-export const importante = n => POR_NUMERO.has(n);
-export const cargoEntrenador = n => POR_NUMERO.get(n)?.cargo || null;
-export const nombreEntrenador = n => { const e = POR_NUMERO.get(n); return e ? `${e.cargo} ${e.nombre}` : `Entrenador n.º ${n}`; };
+const porNumero = lista => new Map(lista.flatMap(([cargo, nombre, ...ns]) => ns.map(n => [n, { cargo, nombre }])));
+const POR_NUMERO = { 4: porNumero(HGSS), 5: porNumero(BW) }, buscar = (n, gen) => POR_NUMERO[gen === 5 ? 5 : 4].get(n);
+export const importante = (n, gen) => !!buscar(n, gen);
+export const cargoEntrenador = (n, gen) => buscar(n, gen)?.cargo || null;
+export const nombreEntrenador = (n, gen) => { const e = buscar(n, gen); return e ? `${e.cargo} ${e.nombre}` : `Entrenador n.º ${n}`; };

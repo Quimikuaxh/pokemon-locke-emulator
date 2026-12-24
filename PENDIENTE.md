@@ -19,22 +19,22 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 
 **Nivel de protección del save y la ROM** (Jose, 23/12/2026): basta con que no estén al alcance de cualquiera que busque un poco. No se persigue impedírselo a quien sepa programar: se descartan ejecutar el juego en un servidor (coste y retardo), modificar el emulador para descifrar por trozos y ofuscar el código.
 
-- **Comprobar con la ROM los eventos nuevos.** Ya se registran (`docs/js/nucleo/rastreador.js`): inicial, primeras Poké Balls, objetos (encontrados o comprados) y combates contra entrenadores, con su equipo y su resultado. Solo están probados con memoria fabricada. Mirar en Sacred Gold:
+- **Comprobar con la ROM los eventos nuevos.** Ya se registran (`docs/js/nucleo/rastreador.js`): inicial, primeras Poké Balls, objetos (encontrados o comprados) y combates contra entrenadores, con su equipo y su resultado. En Sacred Gold está probado continuar, guardar, cerrar y volver a entrar; el resto, solo con memoria fabricada. Mirar:
   - que la mochila y la lista de entrenadores vencidos están donde en HeartGold; si la mochila no cuadra, no se registra ningún objeto
   - que el hack conserva los números de los entrenadores, porque de ahí salen los nombres de líderes, Alto Mando y rival (`docs/js/nucleo/entrenadores.js`). Al resto se le nombra por su número
-  - que al guardar, cerrar en cuanto la web lo dé por guardado y volver, el juego no diga que la partida está corrupta. El fallo que lo causaba está corregido con partidas fabricadas
   - que un combate perdido, uno doble y una revancha por teléfono salen bien
   - si hay demasiados sucesos de objetos en el registro
 
-  En Platino y Diamante/Perla no se sabe a qué entrenador se ha ganado, y en 5.ª generación tampoco se registran objetos ni Poké Balls: falta buscar dónde los guarda cada juego. No hacen falta para el primer torneo.
+  En Platino y Diamante/Perla no se sabe a qué entrenador se ha ganado, y en Negro 2/Blanco 2 tampoco se registran rutas, objetos ni Poké Balls: falta buscar dónde los guarda cada juego. No hacen falta para el primer torneo.
 - **Más avisos al jugador en una esquina.** Ya hay uno: al llegar a una ruta donde aún puede capturar (una vez por sesión y ruta, y solo si tiene o ha tenido Poké Balls). Regla (Jose, 23/12/2026): con Poké Balls, si falla el primer encuentro de la ruta, se pierde su captura; los encuentros anteriores a tenerlas no gastan la ruta. El rastreador marca ese primer encuentro (`primero` en el evento `salvaje`) y el servidor devuelve las rutas gastadas al entrar.
-  - Solo avisa en HeartGold/SoulSilver y donde salen salvajes andando (`SALVAJES_HGSS`), para no hacerlo en cada pueblo. Pescar o surfear en otro sitio también gasta su captura, sin aviso previo.
+  - Solo avisa en HeartGold/SoulSilver y Negro/Blanco, y donde salen salvajes andando (`SALVAJES_HGSS`, `SALVAJES_BW`), para no hacerlo en cada pueblo. Pescar o surfear en otro sitio también gasta su captura, sin aviso previo.
   - Un encuentro gasta la ruta aunque se reinicie sin guardar o se restaure una partida anterior: si no, bastaría con reiniciar para repetirlo.
   - Comprobar con la ROM que los mapas con salvajes son los mismos en Sacred Gold.
   - Por decidir (Jose): qué otros avisos hay, por ejemplo al perder la captura de una ruta, y qué pasa con repetidos, variocolores, regalos y huevos.
 - **Avisos que se recogen solos** (Jose, 24/12/2026). El aviso de captura disponible, y los que se añadan, se muestra completo 10 segundos y después se recoge hasta dejar solo su icono, como recordatorio sin tapar el juego. Se tiene que poder cerrar en los dos estados, completo y recogido. Está en `docs/js/avisos.js`.
 - **Que el jugador no pueda sacar su save.** El cifrado de la partida en los envíos, en los dos sentidos, ya está (`docs/js/nucleo/cifrado.js`). La detección de partidas manipuladas en el servidor, también (`docs/js/nucleo/comparar.js`): falta comprobar con la ROM que el juego normal no da falsos avisos. El cifrado disuade, pero no lo impide del todo: el emulador corre en el navegador del jugador y necesita la partida descifrada (`README.md`, «Límites»). Detalle en `privado/save.md`, que no se sube.
-- **Eventos de cada juego.** Habrá torneos con Blanco/Negro y con Sacred Gold, así que el registro tiene que ser igual de completo en los dos. En Blanco/Negro faltan la ruta donde está el jugador, los objetos, las primeras Poké Balls, los nombres de líderes y rivales y el aviso al llegar a una ruta nueva.
+- **Comprobar el registro de Negro/Blanco en la primera partida real.** Vistos con la ROM: inicial, rutas del pueblo, dinero, objetos de la historia y combates con Bel y Cheren (nombre y victoria). Sin ver, solo con memoria fabricada: salvajes, capturas, Poké Balls, aviso de ruta, medallas y victoria contra un entrenador normal (marca 1420 + su número).
+- **Dibujos de Negro/Blanco en el registro.** Las medallas y los líderes y rivales de Teselia, y los objetos del 537 al 626, salen con su nombre pero sin icono.
 - **ROM randomizada por jugador.** Hecha (`README.md`, «ROM randomizada»), y probada con Pokémon Negro y una randomizada con Universal Pokemon Randomizer: parche de 0,5 MB, juega, guarda y continúa. Con Sacred Gold, comprobar:
   - que Sacred Gold randomizado se lea bien: capturas, rutas, entrenadores y objetos
   - cuánto pesa el parche: es un hack y puede salir otra cosa. Con 30 jugadores tienen que caber junto a las partidas en 1 GB, y por eso el máximo está en 17 MB (`MAX_PARCHE`)

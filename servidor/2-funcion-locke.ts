@@ -14,6 +14,11 @@ var MAPAS_PT = [0, 0, 0, 6, 6, 6, 6, 6, 91, 91, 91, 90, 90, 90, 90, 90, 90, 90, 
 var MAPAS_HGSS = [0, 0, 0, 0, 0, 0, 230, 206, 209, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 170, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 190, 191, 192, 193, 194, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 126, 126, 126, 126, 126, 126, 126, 127, 127, 127, 127, 127, 127, 128, 129, 130, 131, 132, 133, 133, 133, 133, 6, 133, 133, 133, 133, 134, 135, 136, 137, 167, 168, 169, 188, 189, 207, 179, 180, 210, 129, 183, 183, 184, 184, 6, 197, 198, 200, 55, 204, 205, 208, 209, 211, 212, 134, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 178, 133, 133, 133, 133, 190, 134, 177, 128, 129, 131, 132, 130, 134, 136, 191, 178, 127, 199, 203, 224, 201, 184, 225, 195, 196, 210, 210, 204, 204, 128, 128, 128, 128, 6, 128, 129, 129, 129, 129, 128, 129, 180, 180, 182, 186, 227, 227, 6, 220, 211, 221, 221, 129, 211, 131, 131, 131, 131, 208, 208, 208, 208, 208, 131, 131, 131, 131, 131, 131, 131, 131, 215, 131, 131, 131, 131, 131, 131, 131, 118, 131, 131, 131, 131, 131, 131, 187, 187, 133, 206, 209, 131, 212, 212, 212, 212, 212, 212, 132, 132, 132, 132, 132, 132, 130, 130, 130, 130, 130, 217, 217, 217, 132, 130, 218, 218, 218, 191, 134, 213, 213, 213, 216, 216, 216, 222, 81, 81, 81, 81, 81, 81, 81, 81, 81, 111, 111, 80, 80, 80, 80, 80, 80, 80, 112, 112, 80, 113, 116, 114, 115, 234, 225, 225, 225, 225, 225, 225, 225, 225, 222, 136, 136, 136, 136, 136, 135, 135, 174, 174, 223, 174, 15, 15, 15, 15, 15, 15, 15, 226, 226, 226, 226, 226, 209, 209, 209, 209, 209, 209, 209, 209, 209, 209, 175, 209, 209, 209, 209, 209, 226, 226, 132, 182, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 228, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 143, 143, 143, 143, 143, 143, 143, 143, 188, 132, 134, 136, 144, 144, 144, 144, 144, 144, 144, 144, 144, 144, 144, 144, 144, 144, 126, 130, 143, 143, 158, 154, 156, 153, 163, 144, 144, 144, 134, 134, 148, 148, 148, 148, 148, 121, 148, 148, 148, 148, 148, 148, 148, 229, 118, 118, 150, 164, 168, 150, 150, 150, 150, 164, 164, 166, 167, 159, 141, 141, 141, 141, 141, 141, 141, 142, 142, 142, 142, 142, 142, 142, 173, 131, 144, 144, 144, 148, 212, 208, 198, 198, 199, 199, 200, 203, 203, 203, 203, 203, 203, 219, 219, 219, 219, 219, 219, 219, 158, 201, 153, 153, 154, 140, 140, 140, 140, 140, 140, 140, 145, 55, 145, 145, 145, 145, 158, 145, 218, 207, 207, 201, 209, 209, 209, 155, 142, 141, 139, 139, 139, 139, 139, 139, 139, 138, 138, 138, 138, 138, 146, 146, 176, 151, 151, 198, 137, 137, 0, 153, 198, 131, 148, 231, 231, 231, 232, 232, 232, 149, 229, 229, 229, 229, 153, 160, 227, 227, 131, 144, 0, 15];
 var SALVAJES_HGSS = [7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 90, 93, 96, 99, 106, 107, 108, 113, 117, 119, 120, 121, 122, 123, 124, 126, 145, 146, 147, 151, 152, 153, 154, 155, 156, 176, 177, 178, 179, 181, 217, 237, 238, 239, 242, 243, 250, 251, 252, 315, 332, 333, 334, 335, 336, 337, 338, 339, 341, 342, 357, 414, 422, 448, 450, 451, 452, 453, 454, 455, 456, 459, 460, 461, 462, 463, 464, 486, 487, 490, 491, 492];
 
+// docs/js/nucleo/datos-bw.js
+var MAPAS_BW = [50, 50, 50, 50, 50, 50, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 108, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 109, 46, 8, 8, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 47, 47, 47, 47, 47, 47, 47, 47, 47, 48, 48, 49, 49, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 110, 110, 110, 9, 9, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 111, 111, 111, 13, 13, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 52, 52, 52, 0, 0, 32, 32, 33, 33, 55, 34, 34, 115, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 36, 36, 36, 37, 37, 37, 37, 38, 38, 38, 38, 38, 38, 38, 39, 39, 39, 39, 39, 39, 39, 39, 39, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 73, 61, 61, 61, 61, 61, 62, 62, 62, 63, 63, 71, 116, 116, 116, 116, 116, 116, 116, 116, 64, 114, 114, 114, 65, 66, 67, 67, 67, 67, 67, 67, 67, 67, 68, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 69, 75, 75, 75, 75, 75, 75, 75, 75, 75, 76, 77, 78, 79, 80, 83, 82, 84, 85, 86, 87, 88, 89, 90, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 14, 115, 15, 106, 16, 16, 16, 53, 53, 17, 17, 17, 18, 18, 19, 19, 54, 54, 74, 19, 20, 56, 56, 56, 56, 56, 20, 20, 21, 57, 114, 22, 114, 58, 58, 59, 59, 59, 23, 23, 23, 23, 23, 23, 23, 23, 23, 23, 24, 114, 24, 25, 114, 26, 26, 107, 26, 27, 112, 70, 70, 28, 112, 114, 60, 28, 29, 114, 72, 72, 31, 31, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 41, 41, 41, 41, 41, 41, 42, 42, 42, 42, 42, 42, 43, 43, 43, 43, 0, 30, 51, 51, 51];
+var SALVAJES_BW = [113, 152, 154, 155, 157, 158, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 200, 201, 202, 203, 205, 206, 207, 208, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 234, 238, 255, 317, 319, 321, 324, 325, 326, 329, 331, 333, 334, 335, 337, 339, 340, 341, 342, 345, 346, 348, 352, 353, 354, 355, 358, 365, 368, 370, 374, 376, 378, 383, 385, 387];
+var OBJETOS_BW = { "537": "Escama Bella", "538": "Mineral Evol", "539": "Piedra Pómez", "540": "Cas. Dentado", "541": "Globo Helio", "542": "Tarjeta Roja", "543": "Blanco", "544": "Ban. Atadura", "545": "Tubérculo", "546": "Pila", "547": "Botón Escape", "548": "G. Fuego", "549": "G. Agua", "550": "G. Eléctrica", "551": "G. Planta", "552": "G. Hielo", "553": "G. Lucha", "554": "G. Veneno", "555": "G. Tierra", "556": "G. Voladora", "557": "G. Psíquica", "558": "G. Bicho", "559": "G. Roca", "560": "G. Fantasma", "561": "G. Dragón", "562": "G. Siniestra", "563": "G. Acero", "564": "G. Normal", "565": "P. Vigor", "566": "P. Músculo", "567": "P. Aguante", "568": "P. Intelecto", "569": "P. Mente", "570": "P. Ímpetu", "571": "P. Bella", "572": "Fósil Tapa", "573": "Fósil Pluma", "574": "T. Libertad", "575": "Regalosfera", "576": "Ensueño Ball", "577": "Pokéseñuelo", "578": "Neceser", "579": "Crán. Dragón", "580": "Seta Aroma", "581": "Maxipepita", "582": "Sarta Perlas", "583": "Frag. Cometa", "584": "Real Cobre", "585": "Real Plata", "586": "Real Oro", "587": "Ánfora", "588": "Brazal", "589": "Efi. Antigua", "590": "Cor. Antigua", "591": "Porcehelado", "592": "Directo 2", "593": "Veloc. X 2", "594": "Especial X 2", "595": "D. Esp. X 2", "596": "Defensa X 2", "597": "Ataque X 2", "598": "Prec. X 2", "599": "Veloc. X 3", "600": "Especial X 3", "601": "D. Esp. X 3", "602": "Defensa X 3", "603": "Ataque X 3", "604": "Prec. X 3", "605": "Veloc. X 6", "606": "Especial X 6", "607": "D. Esp. X 6", "608": "Defensa X 6", "609": "Ataque X 6", "610": "Prec. X 6", "611": "Habilitador", "612": "Tiraobjeto", "613": "Activaobjeto", "614": "Quitaestado", "615": "Directo 3", "616": "Orbe Claro", "617": "Orbe Oscuro", "618": "MT93", "619": "MT94", "620": "MT95", "621": "Videomisor", "623": "Envío 1", "624": "Envío 2", "625": "Envío 3", "626": "Videomisor" };
+
 // docs/js/nucleo/pk.js
 var ORDEN = [
   "ABCD",
@@ -128,8 +133,9 @@ function estadoEquipo(b, o, pid) {
 var nombreEspecie = (n) => ESPECIES[n] || `Pokémon n.º ${n}`;
 var nombreHabilidad = (n) => HABILIDADES[n] || `Habilidad n.º ${n}`;
 var nombreNaturaleza = (n) => NATURALEZAS[n] || "—";
-var nombreLugar = (n, gen) => n ? (gen === 5 ? LUGARES5 : LUGARES4)[n] || `Lugar n.º ${n}` : null;
-var nombreObjeto = (n) => OBJETOS[n] || `Objeto n.º ${n}`;
+var L5 = { ...LUGARES5, 36: LUGARES5[84] };
+var nombreLugar = (n, gen) => n ? (gen === 5 ? L5 : LUGARES4)[n] || `Lugar n.º ${n}` : null;
+var nombreObjeto = (n) => OBJETOS[n] || OBJETOS_BW[n] || `Objeto n.º ${n}`;
 
 // docs/js/nucleo/partida.js
 var PERFILES = {
@@ -189,7 +195,7 @@ var PERFILES = {
     medallasMax: 16,
     zonas: MAPAS_HGSS,
     mochila: [1604, 486],
-    vencidos: [4292 + 1360 / 8, 738],
+    vencidos: [4292 * 8 + 1360, 738],
     salvajes: new Set(SALVAJES_HGSS)
   },
   bw: {
@@ -202,7 +208,15 @@ var PERFILES = {
     equipo: 101896,
     cajasDe: 1024,
     medallas: 135684,
-    medallasMax: 8
+    medallasMax: 8,
+    mapa: 103684,
+    pasos: 103804,
+    dinero: 135680,
+    zonas: MAPAS_BW,
+    salvajes: new Set(SALVAJES_BW),
+    mochila: [99328, 614],
+    vencidos: [131964 * 8 + 1420, 616],
+    rivales: true
   },
   b2w2: {
     nombre: "Negro 2 / Blanco 2",
@@ -238,9 +252,14 @@ function leerMochila(b, base, P) {
   for (let i = 0, o = base + P.mochila[0]; i < P.mochila[1]; i++, o += 4) {
     const objeto = u16(b, o), n = u16(b, o + 2);
     if (!objeto) continue;
-    if (objeto > 536 || n < 1 || n > 999) return null;
+    if (objeto > (P.gen === 5 ? 638 : 536) || n < 1 || n > 999) return null;
     r[objeto] = (r[objeto] || 0) + n;
   }
+  return r;
+}
+function leerVencidos(b, base, P) {
+  const r = new Uint8Array(Math.ceil(P.vencidos[1] / 8)), o = base + (P.vencidos[0] >> 3), d = P.vencidos[0] & 7;
+  for (let i = 0; i < r.length; i++) r[i] = u16(b, o + i) >> d;
   return r;
 }
 function leerGeneral(b, base, id) {
@@ -260,7 +279,6 @@ function leerGeneral(b, base, id) {
     g.hayPokemon = !!P.salvajes?.has(g.mapa);
     g.dinero = u32(b, t + 20);
     g.mochila = leerMochila(b, base, P);
-    if (P.vencidos) g.vencidos = b.slice(base + P.vencidos[0], base + P.vencidos[0] + Math.ceil(P.vencidos[1] / 8));
     g.pos = `${g.mapa}:${u16(b, base + P.x)}:${u16(b, base + P.y)}`;
   } else {
     g.tid = u16(b, t + 20);
@@ -269,10 +287,21 @@ function leerGeneral(b, base, id) {
     g.horas = u16(b, t + 36);
     g.min = b[t + 38];
     g.seg = b[t + 39];
-    g.mapa = null;
-    g.lugar = 0;
-    g.pos = `${u32(b, base + 103808)}:${u32(b, base + 103812)}:${u32(b, base + 103820)}`;
+    if (P.mapa) {
+      g.insignias = b[base + P.medallas] << 16;
+      g.mapa = u16(b, base + P.mapa);
+      g.lugar = P.zonas[g.mapa] || 0;
+      g.hayPokemon = P.salvajes.has(g.mapa);
+      g.dinero = u32(b, base + P.dinero);
+      g.mochila = leerMochila(b, base, P);
+      g.pos = `${g.mapa}:${u32(b, base + P.pasos)}`;
+    } else {
+      g.mapa = null;
+      g.lugar = 0;
+      g.pos = `${u32(b, base + 103808)}:${u32(b, base + 103812)}:${u32(b, base + 103820)}`;
+    }
   }
+  if (P.vencidos) g.vencidos = leerVencidos(b, base, P);
   g.tiempo = g.horas * 3600 + g.min * 60 + g.seg;
   const e = base + P.equipo;
   g.numEquipo = b[e - 4];
@@ -483,13 +512,65 @@ var HGSS = [
   [EJECUTIVO, "Petrel", 487, 488],
   ["Rival", "Plata", 1, 2, 3, ...Array.from({ length: 10 }, (_, i) => 263 + i), 285, 286, 287, 288, 289, 489, 490, 491]
 ];
+var PLASMA = "del Equipo Plasma";
+var BW = [
+  [LIDER, "Zeo", 11],
+  [LIDER, "Millo", 12],
+  [LIDER, "Maíz", 13],
+  [LIDER, "Aloe", 21],
+  [LIDER, "Camus", 22],
+  [LIDER, "Camila", 23],
+  [LIDER, "Yakón", 24],
+  [LIDER, "Gerania", 25],
+  [LIDER, "Junco", 131],
+  [LIDER, "Iris", 132],
+  [LIDER, "Lirio", 133],
+  [ALTO, "Anís", 228, 563],
+  [ALTO, "Lotto", 229, 564],
+  [ALTO, "Aza", 230, 565],
+  [ALTO, "Catleya", 231, 566],
+  ["Campeón", "Mirto", 407],
+  ["Rey " + PLASMA, "N", 64, 65, 89, 218, 586, 587],
+  ["Sabio " + PLASMA, "Ghechis", 232],
+  ["Jefe del Metro", "Fero", 406],
+  ["Jefe del Metro", "Caril", 614],
+  ["Rival", "Cheren", 53, 54, 55, 56, 57, 58, 90, 91, 92, 287, 288, 289, 403, 404, 405, 539, 540, 541, 588, 589, 590, 591, 592, 593],
+  ["Rival", "Bel", 59, 60, 61, 491, 492, 493, 494, 495, 496, 498, 499, 500, 507, 508, 509, 594, 595, 596]
+];
 var PUESTO = new Map(HGSS.map(([cargo, nombre], i) => [`${cargo} ${nombre}`, i]));
-var MEDALLAS = ["Céfiro", "Colmena", "Planicie", "Niebla", "Tormenta", "Mineral", "Glaciar", "Dragón", "Roca", "Cascada", "Trueno", "Arcoíris", "Alma", "Pantano", "Volcán", "Tierra"];
+var MEDALLAS = [
+  "Céfiro",
+  "Colmena",
+  "Planicie",
+  "Niebla",
+  "Tormenta",
+  "Mineral",
+  "Glaciar",
+  "Dragón",
+  "Roca",
+  "Cascada",
+  "Trueno",
+  "Arcoíris",
+  "Alma",
+  "Pantano",
+  "Volcán",
+  "Tierra",
+  "Trío",
+  "Base",
+  "Élitro",
+  "Voltio",
+  "Temblor",
+  "Jet",
+  "Candelizo",
+  "Leyenda"
+];
 var nombreMedalla = (n) => MEDALLAS[n] ? "Medalla " + MEDALLAS[n] : null;
-var POR_NUMERO = new Map(HGSS.flatMap(([cargo, nombre, ...ns]) => ns.map((n) => [n, { cargo, nombre }])));
-var cargoEntrenador = (n) => POR_NUMERO.get(n)?.cargo || null;
-var nombreEntrenador = (n) => {
-  const e = POR_NUMERO.get(n);
+var porNumero = (lista) => new Map(lista.flatMap(([cargo, nombre, ...ns]) => ns.map((n) => [n, { cargo, nombre }])));
+var POR_NUMERO = { 4: porNumero(HGSS), 5: porNumero(BW) };
+var buscar = (n, gen) => POR_NUMERO[gen === 5 ? 5 : 4].get(n);
+var cargoEntrenador = (n, gen) => buscar(n, gen)?.cargo || null;
+var nombreEntrenador = (n, gen) => {
+  const e = buscar(n, gen);
   return e ? `${e.cargo} ${e.nombre}` : `Entrenador n.º ${n}`;
 };
 
@@ -649,6 +730,7 @@ async function iniciar(jug, c) {
 var TIPOS = /* @__PURE__ */ new Set(["salvaje", "captura", "no_capturado", "muerte", "medalla", "reinicio", "inicial", "combate", "combate_fin", "objeto", "poke_balls"]);
 var FINALES = ["ganado", "perdido", "terminado", "reinicio", "cierre"];
 var num = (v, max = 1e6) => Number.isInteger(v) && v >= 0 && v <= max ? v : null;
+var entrenadores = (d) => (Array.isArray(d.entrenadores) ? d.entrenadores : []).map((n) => num(n, 2e3)).filter((n) => n).slice(0, 2);
 async function registrar(jug, ses, lista) {
   if (!Array.isArray(lista) || !lista.length) return;
   const filas = [], muertes = [];
@@ -672,17 +754,18 @@ async function registrar(jug, ses, lista) {
       if (e.tipo === "salvaje" && d.primero === true && ruta) datos.primero = true;
       if (e.tipo === "no_capturado") datos.resultado = ["debilitado", "escapado", "reinicio", "cierre"].includes(d.resultado) ? d.resultado : "escapado";
     } else if (e.tipo === "medalla") {
-      const nuevas = (Array.isArray(d.nuevas) ? d.nuevas : []).filter((n) => num(n, 15) !== null).slice(0, 16);
+      const nuevas = (Array.isArray(d.nuevas) ? d.nuevas : []).filter((n) => num(n, 23) !== null).slice(0, 16);
       datos = { total: num(d.total, 16), ruta, ...nuevas.length && { nuevas, nombres: nuevas.map(nombreMedalla) } };
     } else if (e.tipo === "combate") {
       if (!Array.isArray(d.rivales) || !d.rivales.length) continue;
-      datos = { equipo: d.rivales.slice(0, 12).map((m) => `${nombreEspecie(num(m?.especie, 2e3) ?? 0)} ${num(m?.nivel, 100) ?? "?"}`), ruta };
+      const quienes = entrenadores(d);
+      datos = { ...quienes.length && { entrenadores: quienes.map((n) => nombreEntrenador(n, gen)), lider: quienes.some((n) => cargoEntrenador(n, gen) === "Líder") }, equipo: d.rivales.slice(0, 12).map((m) => `${nombreEspecie(num(m?.especie, 2e3) ?? 0)} ${num(m?.nivel, 100) ?? "?"}`), ruta };
     } else if (e.tipo === "combate_fin") {
-      const ids = (Array.isArray(d.entrenadores) ? d.entrenadores : []).map((n) => num(n, 2e3)).filter((n) => n).slice(0, 2);
+      const ids = entrenadores(d);
       datos = {
         resultado: FINALES.includes(d.resultado) ? d.resultado : "terminado",
         ruta,
-        ...ids.length && { entrenadores: ids.map(nombreEntrenador), lider: ids.some((n) => cargoEntrenador(n) === "Líder") }
+        ...ids.length && { entrenadores: ids.map((n) => nombreEntrenador(n, gen)), lider: ids.some((n) => cargoEntrenador(n, gen) === "Líder") }
       };
     } else if (e.tipo === "objeto") {
       if (!num(d.objeto, 2e3) || !num(d.cantidad, 999)) continue;
@@ -766,7 +849,7 @@ async function sincronizar(jug, sesion, a, { restaurar = false } = {}) {
       if (ins.length) await suceso(jug.id, sesion, "muerte", { clave: m.clave, especie: m.especie, pokemon: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen), fuente: "partida" });
     }
   }
-  await q(db.from("jugadores").update({ medallas: a.medallas, medallas_max: a.medallasMax, insignias: a.insignias ?? null, tiempo: a.tiempo, ultimo_guardado: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", jug.id));
+  await q(db.from("jugadores").update({ medallas: a.medallas, medallas_max: a.medallasMax, insignias: a.gen === 4 ? a.insignias ?? null : null, tiempo: a.tiempo, ultimo_guardado: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", jug.id));
 }
 async function archivar(jug, sesion, gz, sha, a, avisos) {
   const id = crypto.randomUUID(), archivo = `${jug.id}/${id}.sav.gz`;

@@ -74,7 +74,7 @@ const TIPOS = {
   obtenido: ['Pokémon nuevo en la partida', d => `${ficha(d)}${en(d)} (${rasgos(d)}). Origen: ${ORIGEN[d.origen]}`],
   muerte: ['Muerte', d => `${ficha(d)}${en(d)}${d.fuente === 'partida' ? ' (detectada al guardar)' : ''}`, 'muerte'],
   inicial: ['Elige su inicial', d => `${ficha(d)}${en(d)} (${rasgos(d)})`, 'captura'],
-  combate: ['Combate con entrenador', d => `Rival${en(d)}: ${d.equipo.join(', ')}`],
+  combate: ['Combate con entrenador', d => `${d.entrenadores ? d.entrenadores.join(' y ') : 'Rival'}${en(d)}: ${d.equipo.join(', ')}`],
   combate_fin: [d => d.lider ? 'Combate con líder' : 'Fin del combate', d => `${FINAL[d.resultado] || d.resultado}${en(d)}${d.entrenadores ? '. ' + d.entrenadores.join(' y ') : ''}`, d => d.resultado === 'perdido' ? 'muerte' : d.lider ? 'captura' : ['reinicio', 'cierre'].includes(d.resultado) ? 'aviso-f' : ''],
   objeto: [d => d.comprado ? 'Compra' : 'Objeto nuevo', d => `${d.nombre}${d.cantidad > 1 ? ' ×' + d.cantidad : ''}${en(d)}`],
   poke_balls: ['Primeras Poké Balls', d => `Tiene ${d.cantidad}${en(d)}. Desde aquí cuentan las capturas`, 'captura'],
@@ -87,7 +87,7 @@ const TIPOS = {
 const GRUPOS = { todo: ['Todo', null], sesiones: ['Sesiones y guardados', ['sesion_inicio', 'sesion_cierre', 'sin_guardar', 'sesion_reanudada', 'partida_guardada', 'partida_borrada', 'reinicio']], encuentros: ['Salvajes y capturas', ['inicial', 'salvaje', 'captura', 'no_capturado', 'obtenido', 'poke_balls']], combates: ['Combates y medallas', ['combate', 'combate_fin', 'medalla']], objetos: ['Objetos', ['objeto', 'poke_balls']], muertes: ['Muertes', ['muerte', 'muerte_anulada', 'muerte_restaurada']] };
 /** El detalle con su icono delante; el hueco se deja siempre para que los textos queden en columna. El equipo guardado va como 'Nombre nivel'. */
 const iconoDe = ({ tipo, datos: d }) => (d.pokemon ? iconoPokemon(d.especie, d.pokemon) : tipo === 'objeto' ? iconoObjeto(d.objeto) : tipo === 'poke_balls' ? iconoObjeto(4)
-  : tipo === 'medalla' ? d.nuevas && iconoMedalla(d.nuevas[0]) : tipo === 'combate_fin' && d.entrenadores ? iconoEntrenador(d.entrenadores[0]) : null);
+  : tipo === 'medalla' ? d.nuevas && iconoMedalla(d.nuevas[0]) : (tipo === 'combate_fin' || tipo === 'combate') && d.entrenadores ? iconoEntrenador(d.entrenadores[0]) : null);
 const conIcono = (e, texto, d = e.datos) => h('div', { class: 'suceso' }, h('span', { class: 'hueco' }, iconoDe(e)),
   h('div', {}, texto, d.equipo?.length > 0 && h('div', { class: 'equipo-i' }, d.equipo.map(m => iconoPokemon(0, m.replace(/ \d+$/, ''))))));
 /** Lo que se lee de un suceso: [qué, detalle]. */

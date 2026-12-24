@@ -9,7 +9,7 @@ Web para jugar un locke de Pokémon (Nintendo DS) desde el navegador, con las pa
 | `admin.html` | Administradores: registro, clasificación (vidas, medallas y capturas por ruta), jugadores, partidas y ajustes. El enlace del menú solo les sale a ellos, después de entrar |
 | `privacidad.html` | Política de privacidad, enlazada en el pie. Hay que actualizarla si cambia qué datos se guardan o quién los ve |
 
-En móviles y tabletas, la página de juego pone los botones de la consola en pantalla (en ordenador se juega con teclado o mando) y agrupa volumen, controles, turbo y cierre en «Ajustes». Todavía no se ha medido el rendimiento en móviles reales.
+En móviles y tabletas, la página de juego pone los botones de la consola en pantalla (en ordenador se juega con teclado o mando) y agrupa volumen, controles, turbo y cierre en «Ajustes». Al cerrar el juego vuelve la cabecera, con «Administración» (si se es administrador) y «Salir». El turbo pide ×3, pero solo acelera lo que dé el procesador: en un móvil que va justo a velocidad normal no se nota. No es un fallo ni depende del refresco de la pantalla. Saltar cuadros (`desmume_frameskip`) apenas gana entre un 10 y un 20 %, y por eso no se usa.
 
 ## 1. Publicar la web en GitHub Pages
 1. Crea un repositorio **público** en https://github.com/new (GitHub Pages gratis lo necesita público).
@@ -92,7 +92,7 @@ La web se usa por ediciones: se juega un locke, se termina y el siguiente empiez
 - **Salir sin guardar**: si el jugador avanzó en el juego y se fue sin guardar, cuando vuelve a entrar sale «Salió sin guardar» en el registro, con el tiempo perdido y lo que había pasado. Es un aviso, no una sanción: también salta con un corte de luz. Con menos de 2 minutos sin guardar y sin nada registrado, no avisa.
 
 ## Juegos compatibles
-Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco 2, y los hacks que mantengan el formato original de partida. En 5.ª generación el registro no muestra la ruta de los salvajes que no se capturan. Los hacks que añadan especies nuevas no son compatibles.
+Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco 2, y los hacks que mantengan el formato original de partida. El registro completo (rutas, objetos, dinero, Poké Balls, medallas y nombres de líderes, rivales y Alto Mando) está hecho para HeartGold/SoulSilver y Negro/Blanco. En Negro/Blanco se sabe además contra quién se lucha desde que empieza el combate, también si se pierde. En los demás juegos solo hay rutas en 4.ª generación, y ni eso en Negro 2/Blanco 2. Los hacks que añadan especies nuevas no son compatibles.
 
 ## Límites
 - **El juego va algo más lento mientras guarda.** Es el emulador ejecutando el código con el que el juego escribe en el cartucho (medido con melonDS y Pokémon Negro: unos 7 ms más por fotograma; con DeSmuME falta medirlo). La web no influye: leer la partida cuesta menos de 1 ms. Los emuladores con hilos no valen: exigen servir la página aislada (COOP/COEP), que GitHub Pages no permite.
@@ -108,6 +108,7 @@ Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco
 - `npm test`: pruebas del lector de partidas y del rastreador.
 - `npm run test:e2e`: pruebas de la web en Chromium, WebKit y móvil (unos 2-3 min; la primera vez, `npm run test:e2e:instalar`). Van siempre en modo prueba, aunque `config.js` tenga los datos reales, y con un juego propio (`pruebas/juego-de-prueba.js`), sin ROM comerciales. `npm run test:e2e:humo` lanza solo lo básico, que es lo que corre GitHub en cada subida.
 - Para probar la página a mano sin ROM: `node pruebas/juego-de-prueba.js prueba.nds` y elegir ese archivo en modo prueba. `__xd.avisar({ titulo: 'Hola' })` en la consola enseña una ventanita.
+- `python3 herramientas/generar-datos-bw.py ROM.nds`: regenera `docs/js/nucleo/datos-bw.js` (rutas, zonas con salvajes y objetos) con una ROM española de Negro o Blanco sin randomizar, y escribe por pantalla los números de los entrenadores importantes, que van a mano en `docs/js/nucleo/entrenadores.js`.
 - `npm install && npm run construir`: regenera los ficheros generados. Hay que lanzarlo **después de tocar cualquier script o estilo de `docs/`**, porque también pone en las páginas la versión de cada archivo (`?v=…`). Sin ella, tras publicar, el navegador puede mezclar archivos viejos y nuevos durante 10 minutos y dejar la página en «Cargando…». `npm test` falla si las versiones no están al día. La web y la función se publican a la vez: si solo se actualiza una, no se puede entrar a jugar.
 
 ## Licencia y créditos

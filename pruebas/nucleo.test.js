@@ -27,7 +27,7 @@ test('partida vacía', () => assert.equal(analizarPartida(new Uint8Array(0x80000
 
 function ruido() { const r = new Uint32Array(TAM_RAM / 4); let s = 7; for (let i = 0; i < r.length; i++) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; r[i] = i % 5 ? s : 0; } return new Uint8Array(r.buffer); }
 
-for (const id of ['pt', 'hgss', 'b2w2']) test('rastreador ' + id, () => {
+for (const id of ['pt', 'hgss', 'bw', 'b2w2']) test('rastreador ' + id, () => {
   const gen = PERFILES[id].gen, B = 0x120000, W = 0x260000;
   const suc = []; const r = new Rastreador({ propios: ['otro'], emitir: (t, d) => suc.push([t, d]) });
   const base = ruido(); let est = { tiempo: 100, mapa: 5, x: 3, y: 3 };

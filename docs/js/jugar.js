@@ -192,7 +192,13 @@ async function jugar(sitio, p, llave) {
   addEventListener('beforeunload', antes); addEventListener('pagehide', adios); addEventListener('pageshow', vuelve);
 
   function parar() { fin = true; ajustes.disabled = true; if (document.fullscreenElement) document.exitFullscreen(); if (tactil) { abrir(false); document.removeEventListener('visibilitychange', oculta); document.removeEventListener('pointerdown', fuera); } removeEventListener('keydown', teclas); relojes.forEach(clearInterval); hilo.terminate(); try { juego.pausar(true); } catch {} removeEventListener('beforeunload', antes); removeEventListener('pagehide', adios); }
-  function cartel(titulo, texto, boton) { consola.append(h('div', { class: 'telon' }, h('h2', {}, titulo), h('p', {}, texto), h('button', { onclick: () => location.reload() }, boton))); }
+  function cartel(titulo, texto, boton) {
+    const volver = h('button', { onclick: () => location.reload() }, boton), dentro = [h('h2', {}, titulo), h('p', {}, texto), volver];
+    if (!tactil) return consola.append(h('div', { class: 'telon' }, dentro));
+    // En móvil el juego ocupa toda la pantalla: se quita para que vuelva la cabecera, con el enlace al panel y «Salir»
+    document.body.classList.remove('jugando', 'tactil'); volver.classList.add('principal');
+    app.replaceChildren(h('section', { class: 'panel', style: 'max-width:620px;margin:2rem auto' }, dentro)); scrollTo(0, 0); volver.focus();
+  }
   function expulsado(m) { parar(); cartel('Partida detenida', m, 'Volver a entrar'); }
   async function terminar() {
     if (fin) return;

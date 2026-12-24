@@ -1,9 +1,11 @@
 // Lectura de partidas guardadas (.sav) y del mismo bloque cuando está en la memoria de la consola.
 import { leerPokemon, TAM_CAJA, TAM_EQUIPO4, TAM_EQUIPO5 } from './pk.js';
 import { MAPAS_PT, MAPAS_HGSS, SALVAJES_HGSS } from './datos.js';
+import { MAPAS_BW, SALVAJES_BW } from './datos-bw.js';
 
 // mochila: todos los bolsillos seguidos, en huecos de 4 bytes (objeto y cantidad): dónde empieza y cuántos hay.
-// salvajes: mapas donde salen Pokémon andando. vencidos: un bit por entrenador al que se ha ganado, por su número. Datos de PKHeX y pret.
+// salvajes: mapas donde salen Pokémon andando. vencidos: un bit por entrenador al que se ha ganado, por su número: en qué bit empieza y cuántos hay.
+// Datos de PKHeX y pret. Los de Negro/Blanco están comprobados jugando a Negro y en el código de la ROM (las marcas de entrenador empiezan en la 1420).
 export const PERFILES = {
   dp:   { nombre: 'Diamante / Perla', gen: 4, general: 0xC100, pie: 0x14, alm: 0xC100, almTam: 0x121E0, cajas: 4, cajaTam: 0xFF0, nCajas: 18,
           ent: 0x64, equipo: 0x98, mapa: 0x1238, x: 0x1240, y: 0x1244, medallasMax: 8, zonas: MAPAS_PT, mochila: [0x624, 476] },
@@ -11,9 +13,11 @@ export const PERFILES = {
           ent: 0x68, equipo: 0xA0, mapa: 0x1280, x: 0x1288, y: 0x128C, medallasMax: 8, zonas: MAPAS_PT, mochila: [0x630, 476] },
   hgss: { nombre: 'HeartGold / SoulSilver', gen: 4, general: 0xF628, pie: 0x10, alm: 0xF700, almTam: 0x12310, cajas: 0, cajaTam: 0x1000, nCajas: 18,
           ent: 0x64, equipo: 0x98, mapa: 0x1234, x: 0x123C, y: 0x1240, medallasMax: 16, zonas: MAPAS_HGSS,
-          mochila: [0x644, 486], vencidos: [0x10C4 + 0x550 / 8, 738], salvajes: new Set(SALVAJES_HGSS) },
+          mochila: [0x644, 486], vencidos: [0x10C4 * 8 + 0x550, 738], salvajes: new Set(SALVAJES_HGSS) },
   bw:   { nombre: 'Negro / Blanco', gen: 5, ranura: 0x24000, sumas: 0x23F00, sumasTam: 0x8C, ent: 0x19400, equipo: 0x18E08,
-          cajasDe: 0x400, medallas: 0x21204, medallasMax: 8 },
+          cajasDe: 0x400, medallas: 0x21204, medallasMax: 8,
+          mapa: 0x19504, pasos: 0x1957C, dinero: 0x21200, zonas: MAPAS_BW, salvajes: new Set(SALVAJES_BW),
+          mochila: [0x18400, 614], vencidos: [0x2037C * 8 + 1420, 616], rivales: true },
   b2w2: { nombre: 'Negro 2 / Blanco 2', gen: 5, ranura: 0x26000, sumas: 0x25F00, sumasTam: 0x94, ent: 0x19400, equipo: 0x18E08,
           cajasDe: 0x400, medallas: 0x21104, medallasMax: 8 }
 };
@@ -41,9 +45,16 @@ function leerMochila(b, base, P) {
   for (let i = 0, o = base + P.mochila[0]; i < P.mochila[1]; i++, o += 4) {
     const objeto = u16(b, o), n = u16(b, o + 2);
     if (!objeto) continue;
-    if (objeto > 536 || n < 1 || n > 999) return null;
+    if (objeto > (P.gen === 5 ? 638 : 536) || n < 1 || n > 999) return null;
     r[objeto] = (r[objeto] || 0) + n;
   }
+  return r;
+}
+
+/** Un bit por entrenador, empezando en el bit 0 aunque en la partida no caiga a principio de byte. */
+function leerVencidos(b, base, P) {
+  const r = new Uint8Array(Math.ceil(P.vencidos[1] / 8)), o = base + (P.vencidos[0] >> 3), d = P.vencidos[0] & 7;
+  for (let i = 0; i < r.length; i++) r[i] = u16(b, o + i) >> d;
   return r;
 }
 
@@ -62,15 +73,22 @@ export function leerGeneral(b, base, id) {
     g.hayPokemon = !!P.salvajes?.has(g.mapa);
     g.dinero = u32(b, t + 0x14);
     g.mochila = leerMochila(b, base, P);
-    if (P.vencidos) g.vencidos = b.slice(base + P.vencidos[0], base + P.vencidos[0] + Math.ceil(P.vencidos[1] / 8));
     g.pos = `${g.mapa}:${u16(b, base + P.x)}:${u16(b, base + P.y)}`;
   } else {
     g.tid = u16(b, t + 0x14); g.sid = u16(b, t + 0x16);
     g.medallas = bits(b[base + P.medallas]);
     g.horas = u16(b, t + 0x24); g.min = b[t + 0x26]; g.seg = b[t + 0x27];
-    g.mapa = null; g.lugar = 0; // en 5.ª gen. no hay tabla mapa → ruta
-    g.pos = `${u32(b, base + 0x19580)}:${u32(b, base + 0x19584)}:${u32(b, base + 0x1958C)}`;
+    if (P.mapa) {
+      g.insignias = b[base + P.medallas] << 16;   // detrás de las 16 de HeartGold/SoulSilver
+      g.mapa = u16(b, base + P.mapa); g.lugar = P.zonas[g.mapa] || 0; g.hayPokemon = P.salvajes.has(g.mapa);
+      g.dinero = u32(b, base + P.dinero); g.mochila = leerMochila(b, base, P);
+      g.pos = `${g.mapa}:${u32(b, base + P.pasos)}`;   // el juego no apunta la casilla hasta cambiar de mapa, pero sí los pasos
+    } else {
+      g.mapa = null; g.lugar = 0; // en Negro 2/Blanco 2 no hay tabla mapa → ruta
+      g.pos = `${u32(b, base + 0x19580)}:${u32(b, base + 0x19584)}:${u32(b, base + 0x1958C)}`;
+    }
   }
+  if (P.vencidos) g.vencidos = leerVencidos(b, base, P);
   g.tiempo = g.horas * 3600 + g.min * 60 + g.seg;
   const e = base + P.equipo;
   g.numEquipo = b[e - 4];

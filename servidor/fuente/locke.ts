@@ -147,6 +147,7 @@ const TIPOS = new Set(['salvaje', 'captura', 'no_capturado', 'muerte', 'medalla'
 const FINALES = ['ganado', 'perdido', 'terminado', 'reinicio', 'cierre'];
 const num = (v: any, max = 1e6) => (Number.isInteger(v) && v >= 0 && v <= max ? v : null);
 
+const entrenadores = (d: any): number[] => (Array.isArray(d.entrenadores) ? d.entrenadores : []).map((n: any) => num(n, 2000)).filter((n: any) => n).slice(0, 2);
 async function registrar(jug: any, ses: any, lista: any) {
   if (!Array.isArray(lista) || !lista.length) return;
   const filas: any[] = [], muertes: any[] = [];
@@ -164,16 +165,17 @@ async function registrar(jug: any, ses: any, lista: any) {
       if (e.tipo === 'salvaje' && d.primero === true && ruta) datos.primero = true;
       if (e.tipo === 'no_capturado') datos.resultado = ['debilitado', 'escapado', 'reinicio', 'cierre'].includes(d.resultado) ? d.resultado : 'escapado';
     } else if (e.tipo === 'medalla') {
-      const nuevas = (Array.isArray(d.nuevas) ? d.nuevas : []).filter((n: any) => num(n, 15) !== null).slice(0, 16);
+      const nuevas = (Array.isArray(d.nuevas) ? d.nuevas : []).filter((n: any) => num(n, 23) !== null).slice(0, 16);
       datos = { total: num(d.total, 16), ruta, ...(nuevas.length && { nuevas, nombres: nuevas.map(nombreMedalla) }) };
     }
     else if (e.tipo === 'combate') {
       if (!Array.isArray(d.rivales) || !d.rivales.length) continue;
-      datos = { equipo: d.rivales.slice(0, 12).map((m: any) => `${nombreEspecie(num(m?.especie, 2000) ?? 0)} ${num(m?.nivel, 100) ?? '?'}`), ruta };
+      const quienes = entrenadores(d);
+      datos = { ...(quienes.length && { entrenadores: quienes.map(n => nombreEntrenador(n, gen)), lider: quienes.some(n => cargoEntrenador(n, gen) === 'Líder') }), equipo: d.rivales.slice(0, 12).map((m: any) => `${nombreEspecie(num(m?.especie, 2000) ?? 0)} ${num(m?.nivel, 100) ?? '?'}`), ruta };
     } else if (e.tipo === 'combate_fin') {
-      const ids = (Array.isArray(d.entrenadores) ? d.entrenadores : []).map((n: any) => num(n, 2000)).filter((n: any) => n).slice(0, 2);
+      const ids = entrenadores(d);
       datos = { resultado: FINALES.includes(d.resultado) ? d.resultado : 'terminado', ruta,
-        ...(ids.length && { entrenadores: ids.map(nombreEntrenador), lider: ids.some((n: number) => cargoEntrenador(n) === 'Líder') }) };
+        ...(ids.length && { entrenadores: ids.map(n => nombreEntrenador(n, gen)), lider: ids.some(n => cargoEntrenador(n, gen) === 'Líder') }) };
     } else if (e.tipo === 'objeto') {
       if (!num(d.objeto, 2000) || !num(d.cantidad, 999)) continue;
       datos = { objeto: d.objeto, nombre: nombreObjeto(d.objeto), cantidad: d.cantidad, comprado: d.comprado === true, ruta };
@@ -242,7 +244,7 @@ async function sincronizar(jug: any, sesion: string | null, a: any, { restaurar 
       { onConflict: 'jugador,clave', ignoreDuplicates: true }).select('id'));
     if (ins.length) await suceso(jug.id, sesion, 'muerte', { clave: m.clave, especie: m.especie, pokemon: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen), fuente: 'partida' });
   }
-  await q(db.from('jugadores').update({ medallas: a.medallas, medallas_max: a.medallasMax, insignias: a.insignias ?? null, tiempo: a.tiempo, ultimo_guardado: new Date().toISOString() }).eq('id', jug.id));
+  await q(db.from('jugadores').update({ medallas: a.medallas, medallas_max: a.medallasMax, insignias: a.gen === 4 ? a.insignias ?? null : null, tiempo: a.tiempo, ultimo_guardado: new Date().toISOString() }).eq('id', jug.id));
 }
 
 async function archivar(jug: any, sesion: string | null, gz: Uint8Array, sha: string, a: any, avisos: string[]) {

@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { pokemon, general, partida } from './fabrica.js';
+import { pokemon, general, partida, rivalBW } from './fabrica.js';
 import { analizarPartida, PERFILES } from '../docs/js/nucleo/partida.js';
 import { escanear } from '../docs/js/nucleo/escaner.js';
 import { Rastreador } from '../docs/js/nucleo/rastreador.js';
@@ -103,11 +103,51 @@ test('medallas: se sabe cuál es la nueva, también en Kanto', () => {
   const j = juego({ medallas: 1, balls: true }); j.est.medallas = 1; j.paso(2); assert.deepEqual(j.suc, []);
   j.est.medallas = 0b100001; j.paso(1); assert.deepEqual([j.suc[0][1].total, j.suc[0][1].nuevas], [2, [5]]);
   j.est.kanto = 1; j.paso(1); assert.deepEqual([j.suc[1][1].total, j.suc[1][1].nuevas], [3, [8]]);
-  assert.deepEqual([5, 8, 15, 16].map(nombreMedalla), ['Medalla Mineral', 'Medalla Roca', 'Medalla Tierra', null]);
+  assert.deepEqual([5, 8, 15, 16, 23, 24].map(nombreMedalla), ['Medalla Mineral', 'Medalla Roca', 'Medalla Tierra', 'Medalla Trío', 'Medalla Leyenda', null]);
 });
 test('el orden de los retratos es el de la lista de entrenadores', () => {
   // Si cambia la lista, hay que regenerar img/entrenadores.webp con el mismo orden (herramientas/generar-iconos.py)
   assert.deepEqual([...PUESTO.entries()].filter(([, i]) => [0, 7, 15, 16, 20, 21, 22, 26, 28].includes(i)).map(x => x[0]),
     ['Líder Pegaso', 'Líder Débora', 'Líder Azul', 'Alto Mando Mento', 'Campeón Lance', 'Entrenador Lance', 'Entrenador Rojo', 'Ejecutivo del Team Rocket Protón', 'Rival Plata']);
   assert.equal(PUESTO.size, 29);
+});
+
+/* ── Negro/Blanco ── */
+const BW = PERFILES.bw, mapaBW = n => BW.zonas.findIndex((l, i) => nombreLugar(l, 5) === n && BW.salvajes.has(i));
+function negro(opciones = {}) {
+  const suc = [], rutas = [], r = new Rastreador({ propios: ['otro'], emitir: (t, d) => suc.push([t, d]), alLlegar: x => rutas.push(x), ...opciones }), est = { tiempo: 100, mapa: 391, x: 3 };
+  const yo = (o = {}) => pokemon({ pid: 0xAABBCCDD, especie: 498, lugar: 4, gen: 5, ...o });
+  const paso = (n = 1, otros = [], bloques = [], equipo = [yo()]) => { for (let i = 0; i < n; i++) { est.tiempo++; const ram = new Uint8Array(0x60000); general(ram, 0x10000, 'bw', { equipo, ...est });
+    otros.forEach((m, k) => ram.set(m, 0x40000 + k * 0x400)); bloques.forEach((b, k) => ram.set(b, 0x50000 + k * 0x100)); r.leer(escanear(ram, 'bw')); } };
+  return { suc, rutas, r, est, paso, yo, tipos: () => suc.splice(0).map(([t, d]) => (d.resultado ? t + ':' + d.resultado : t)) };
+}
+const rival5 = (pid, o = {}) => pokemon({ pid, tid: 777, especie: 495, gen: 5, ...o });
+
+test('negro: ruta, primeras Poké Balls, objetos y aviso de ruta nueva', () => {
+  const j = negro(); j.paso(3); assert.equal(nombreLugar(j.r.ultimo.lugar, 5), 'Pueblo Arcilla'); assert.deepEqual(j.suc, []);
+  j.est.mapa = mapaBW('Ruta 1'); j.est.mochila = { 4: 5, 621: 1 }; j.paso(3);
+  assert.deepEqual(j.rutas, ['Ruta 1']); assert.deepEqual(j.suc[0], ['poke_balls', { gen: 5, cantidad: 5, lugar: 14 }]); j.tipos();
+  j.est.mochila = { 4: 5, 621: 1, 548: 1 }; j.paso(3); assert.deepEqual(j.suc[0][1], { gen: 5, objeto: 548, cantidad: 1, comprado: false, lugar: 14 }); assert.equal(nombreObjeto(548), 'G. Fuego');
+});
+test('negro: se sabe contra quién se lucha, se gane o se pierda', () => {
+  const j = negro({ balls: true }); j.paso(2);
+  j.paso(8, [rival5(1)], [rivalBW(60, 38)]); assert.deepEqual(j.suc[0][1].entrenadores, [60]);
+  // La vida del rival no baja en memoria aunque caiga: se sabe que se gana por el premio
+  j.est.dinero = 3500; j.paso(3, [rival5(1)], [rivalBW(60, 38)]); j.est.x++; j.paso(1); assert.deepEqual(j.suc[1][1].entrenadores, [60]); assert.deepEqual(j.tipos(), ['combate', 'combate_fin:ganado']);
+  // El bloque del combate anterior sigue en memoria, ya liberado
+  j.paso(8, [rival5(2)], [rivalBW(60, 38, true), rivalBW(53, 37)]); assert.deepEqual(j.suc[0][1].entrenadores, [53]);
+  j.paso(3, [rival5(2)], [rivalBW(53, 37)], [j.yo({ ps: 0 })]); j.est.x++; j.paso(1); assert.deepEqual(j.suc.at(-1)[1].entrenadores, [53]); assert.deepEqual(j.tipos().filter(t => t !== 'muerte'), ['combate', 'combate_fin:perdido']);
+  j.paso(8, [rival5(3)], []); assert.equal('entrenadores' in j.suc[0][1], false);   // si no se lee, no se inventa
+  assert.deepEqual([60, 53, 11, 132, 100].map(n => nombreEntrenador(n, 5)), ['Rival Bel', 'Rival Cheren', 'Líder Zeo', 'Líder Iris', 'Entrenador n.º 100']);
+});
+test('negro: un salvaje debilitado se distingue de uno del que se huye por la experiencia', () => {
+  const j = negro({ balls: true }), salvaje = pid => pokemon({ pid, especie: 504, gen: 5 }); j.est.mapa = mapaBW('Ruta 1'); j.paso(2);
+  j.paso(8, [salvaje(21)]); j.est.x++; j.paso(1); assert.deepEqual(j.tipos(), ['salvaje', 'no_capturado:escapado']);
+  j.paso(8, [salvaje(22)]); j.paso(2, [salvaje(22)], [], [j.yo({ exp: 160 })]); j.est.x++; j.paso(1, [], [], [j.yo({ exp: 160 })]); assert.deepEqual(j.tipos(), ['salvaje', 'no_capturado:debilitado']);
+});
+test('negro: vencidos y medallas', () => {
+  const a = analizarPartida(partida('bw', { equipo: [pokemon({ pid: 9, especie: 498, gen: 5 })], mochila: { 4: 5 }, vencidos: [0, 11, 615], dinero: 777, medallas: 0b101, mapa: mapaBW('Ruta 3') }));
+  assert.deepEqual([0, 1, 11, 12, 614, 615].map(n => a.vencidos[n >> 3] >> (n & 7) & 1), [1, 0, 1, 0, 0, 1]);
+  assert.equal(a.dinero, 777); assert.deepEqual(a.mochila, { 4: 5 }); assert.equal(nombreLugar(a.lugar, 5), 'Ruta 3');
+  const j = negro({ medallas: 0, balls: true }); j.paso(2); j.est.medallas = 1; j.paso(1); assert.deepEqual([j.suc[0][1].total, j.suc[0][1].nuevas.map(nombreMedalla)], [1, ['Medalla Trío']]);
 });

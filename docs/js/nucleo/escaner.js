@@ -50,7 +50,19 @@ export function escanear(ram, idPerfil) {
     if (!g.coherente || !g.equipo.some(q => q.tid === g.tid && q.sid === g.sid)) continue;
     if (!general || g.tiempo > general.tiempo) general = g;   // si hay copias, la más reciente
   }
-  return { general, mons };
+  return { general, mons, rivales: P.rivales && general ? rivales(ram) : [] };
+}
+
+/** En Negro/Blanco, números de los entrenadores del combate en curso. El juego reserva para cada uno un bloque de 0x44 bytes con la
+    etiqueta «btl_setup.c»; dentro van su número, su clase, sus objetos y dónde está su nombre. Al acabar lo libera y deja de llevar la marca «DU». */
+function rivales(ram) {
+  const w = new Uint32Array(ram.buffer, ram.byteOffset, ram.byteLength >> 2), r = new Set();
+  for (let i = 5; i < w.length - 13; i++) {
+    if (w[i] !== 0x5F6C7462 || w[i + 1] !== 0x75746573 || w[i + 2] !== 0x00632E70) continue;
+    if ((w[i - 5] & 0xFFFF) !== 0x5544 || w[i - 4] !== 0x44 || w[i + 11] >>> 24 !== 2) continue;
+    if (w[i + 6] > 0 && w[i + 6] < 616 && w[i + 7] < 105) r.add(w[i + 6]);
+  }
+  return [...r].slice(0, 2);
 }
 
 /** Lo que se compara de la cabecera del juego: a partir de ahí, el emulador escribe datos suyos en la copia de la RAM. */
