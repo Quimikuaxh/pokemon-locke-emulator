@@ -1,12 +1,12 @@
 # XDESEROS · Locke comunitario
 
-Web para jugar un locke de Pokémon (Nintendo DS) desde el navegador, con las partidas guardadas en el servidor, clasificación pública y registro privado para administradores.
+Web para jugar un locke de Pokémon (Nintendo DS) desde el navegador, con las partidas guardadas en el servidor, y clasificación y registro solo para administradores.
 
 | Página | Para quién |
 |---|---|
-| `index.html` | Clasificación pública: vidas, medallas y capturas por ruta |
+| `index.html` | La dirección principal: lleva a `jugar.html` |
 | `jugar.html` | Jugadores, con su cuenta de Google |
-| `admin.html` | Administradores: registro, jugadores, vidas, partidas y ajustes |
+| `admin.html` | Administradores: registro, clasificación (vidas, medallas y capturas por ruta), jugadores, partidas y ajustes. El enlace del menú solo les sale a ellos, después de entrar |
 | `privacidad.html` | Política de privacidad, enlazada en el pie. Hay que actualizarla si cambia qué datos se guardan o quién los ve |
 
 En móviles y tabletas, la página de juego pone los botones de la consola en pantalla (en ordenador se juega con teclado o mando) y agrupa volumen, controles, turbo y cierre en «Ajustes». Todavía no se ha medido el rendimiento en móviles reales.
@@ -82,7 +82,7 @@ La web se usa por ediciones: se juega un locke, se termina y el siguiente empiez
 - **Empezar otro locke**: borra jugadores y sus cuentas, partidas, ROM randomizadas y registro. Se conservan los administradores (aunque también jugaran) y los ajustes, menos la ROM, que se elige de nuevo. No se puede deshacer y pide escribir el título del locke. Si se corta a medias, se repite. Las copias diarias tampoco sustituyen a la exportación: caducan a los 14 días.
 
 ## Cómo funciona el seguimiento
-- **Medallas y capturas públicas** salen de la partida guardada dentro del juego. Si alguien captura y reinicia sin guardar, la captura queda en el registro de administradores, pero no en la clasificación.
+- **Las medallas y capturas de la clasificación** salen de la partida guardada dentro del juego. Si alguien captura y reinicia sin guardar, la captura queda en el registro de administradores, pero no en la clasificación.
 - **Muertes**: se cuentan en directo cuando un miembro del equipo llega a 0 PS, aunque después no se guarde. Cada Pokémon quita como mucho una vida. En la ficha del jugador se puede anular una muerte.
 - **Salvajes**: se apuntan al empezar el combate y, al acabar, si se capturó, se debilitó o se escapó.
 - **Cierres**: si el jugador cierra la pestaña se apunta al momento. Si se va la luz, a los 3 minutos sin señal.
@@ -95,6 +95,7 @@ La web se usa por ediciones: se juega un locke, se termina y el siguiente empiez
 Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco 2, y los hacks que mantengan el formato original de partida. En 5.ª generación el registro no muestra la ruta de los salvajes que no se capturan. Los hacks que añadan especies nuevas no son compatibles.
 
 ## Límites
+- **El juego va algo más lento mientras guarda.** Es el emulador ejecutando el código con el que el juego escribe en el cartucho (medido con Pokémon Negro: unos 7 ms más por fotograma). La web no influye: leer la partida cuesta menos de 1 ms. Se probó el núcleo de melonDS con hilos, también con su dibujo 3D en otro hilo, y se descartó: iba igual, y exige servir la página aislada (COOP/COEP), que GitHub Pages no permite.
 - El emulador se ejecuta en el ordenador del jugador, así que la partida pasa por su navegador. Entre la web y el servidor va cifrada, con una llave distinta en cada sesión. La web no ofrece ninguna forma de descargarla ni de cargar otra, pero alguien con conocimientos de programación podría llegar a manipularla. El servidor avisa si el tiempo de juego no cuadra y marca los Pokémon sin encuentro registrado.
 - El plan gratuito de Supabase pausa los proyectos tras una semana sin uso. Se reactivan desde su panel.
 - De cada jugador se conservan las 3 últimas partidas guardadas: la actual y dos por si acaso.

@@ -7,7 +7,7 @@ const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 const CREDENCIAL = `${b64({ alg: 'RS256' })}.${b64({ email: 'ñu@gmail.com' })}.firma`;
 
 /** respuesta: lo que contesta Supabase a la credencial. Devuelve lo que se le ha enviado. */
-async function conServidor(page, respuesta) {
+async function conServidor(page, respuesta, tablas = {}) {
   const enviado = [];
   await page.route('**/js/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "export const SUPABASE_URL = 'https://locke.supabase.co', CLAVE_PUBLICA = 'sb_publishable_prueba', CLIENTE_GOOGLE = 'cliente-de-prueba';" }));
   await page.route('https://accounts.google.com/gsi/client', r => r.fulfill({ contentType: 'text/javascript', body: `
@@ -16,7 +16,7 @@ async function conServidor(page, respuesta) {
   const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
   await page.route('https://locke.supabase.co/**', async r => {
     const u = new URL(r.request().url()); if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 200, headers: cors });
-    if (u.pathname !== '/auth/v1/token') return r.fulfill({ status: 200, headers: cors, json: [] });
+    if (u.pathname !== '/auth/v1/token') return r.fulfill({ status: 200, headers: cors, json: tablas[u.pathname.split('/').pop()] || [] });
     enviado.push({ tipo: u.searchParams.get('grant_type'), ...r.request().postDataJSON(), pedido: await page.evaluate(() => window.pedido) });
     return r.fulfill({ headers: cors, ...respuesta });
   });
@@ -24,8 +24,9 @@ async function conServidor(page, respuesta) {
 }
 const boton = page => page.getByRole('button', { name: 'Iniciar sesión con Google' });
 
+const DENTRO = { status: 200, json: { access_token: `${b64({})}.${b64({ exp: 4e9 })}.x`, token_type: 'bearer', expires_in: 3600, expires_at: 4e9, refresh_token: 'r', user: { id: 'u', email: 'ñu@gmail.com' } } };
 test('con un correo dado de alta se entra a jugar @humo', async ({ page }) => {
-  const enviado = await conServidor(page, { status: 200, json: { access_token: `${b64({})}.${b64({ exp: 4e9 })}.x`, token_type: 'bearer', expires_in: 3600, expires_at: 4e9, refresh_token: 'r', user: { id: 'u', email: 'ñu@gmail.com' } } });
+  const enviado = await conServidor(page, DENTRO);
   await page.goto('/jugar.html');
   await boton(page).click();
   await expect(page.getByRole('heading', { name: 'Elige la ROM del locke' })).toBeVisible();
@@ -54,4 +55,16 @@ test('si no carga Google, se explica', async ({ page }) => {
   await page.route('https://accounts.google.com/gsi/client', r => r.abort());
   await page.goto('/jugar.html');
   await expect(page.getByRole('alert')).toContainText('No se ha podido cargar la entrada de Google');
+});
+
+for (const admin of [true, false]) test(`el enlace a la administración ${admin ? 'sale a un administrador' : 'no sale a un jugador'}`, async ({ page }) => {
+  await conServidor(page, DENTRO, admin ? { config: [{ id: 1 }] } : {});
+  await page.goto('/jugar.html');
+  const enlace = page.getByRole('link', { name: 'Administración' });
+  await expect(boton(page)).toBeVisible(); await expect(enlace).toHaveCount(0);
+  const pregunta = page.waitForResponse(/rest\/v1\/config/);
+  await boton(page).click(); await pregunta;
+  await expect(page.getByRole('heading', { name: 'Elige la ROM del locke' })).toBeVisible();
+  await expect(enlace).toHaveCount(admin ? 1 : 0);
+  if (admin) { await page.getByRole('button', { name: 'Salir de la cuenta' }).click(); await expect(enlace).toHaveCount(0); }
 });

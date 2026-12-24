@@ -1,38 +1,30 @@
 import { sb, todo } from './api.js';
-import { $, h, tiempo, hace, pie, plural, tabla, fila } from './util.js';
+import { $, h, tiempo, hace, plural, tabla, fila } from './util.js';
 import { iconoPokemon, medallas } from './iconos.js';
 
-pie();
-const app = $('#app');
-let clasif = [], abierto = null, vista = 'clasificacion', capturas = new Map(), firmaRutas = '', rutas = null;
+let app, clasif = [], abierto = null, vista = 'jugadores', capturas = new Map(), firmaRutas = '', rutas = null;
 
-iniciar();
+/** Pinta la clasificación en ese elemento del panel de administración. Hay que llamar a refrescar para ponerla al día. */
+export function clasificacion(sitio) { app = sitio; app.replaceChildren(h('p', { class: 'suave' }, 'Cargando…')); return refrescar(); }
 
-async function iniciar() {
-  const { data } = await sb.from('publico_config').select('*').maybeSingle();
-  if (data) { $('#titulo').textContent = data.titulo; document.title = data.titulo + ' · Clasificación'; }
-  await refrescar();
-  setInterval(() => { if (!document.hidden) refrescar(); }, 30000);
-}
-
-async function refrescar() {
+export async function refrescar() {
   try {
-    clasif = (await todo(() => sb.from('publico_clasificacion').select('*').order('nick')))
+    clasif = (await todo(() => sb.from('clasificacion').select('*').order('nick')))
       .sort((a, b) => (b.vidas > 0) - (a.vidas > 0) || b.medallas - a.medallas || b.vidas - a.vidas || a.tiempo - b.tiempo);
     if (abierto) await cargarCapturas(abierto);
     if (vista === 'rutas') await cargarRutas();
     pintar();
-  } catch (e) { if (!clasif.length) app.replaceChildren(h('div', { class: 'aviso mal' }, 'No se ha podido cargar la clasificación. Recarga la página en un momento.')); console.error(e); }
+  } catch (e) { if (!clasif.length) app.replaceChildren(h('div', { class: 'aviso mal' }, 'No se ha podido cargar la clasificación. Se vuelve a intentar en unos segundos.')); console.error(e); }
 }
 const firma = j => j.ultimo_guardado + '|' + j.muertes;
 async function cargarCapturas(id) {
   const j = clasif.find(x => x.id === id); if (!j) return;
   const c = capturas.get(id); if (c && c.firma === firma(j)) return;
-  capturas.set(id, { firma: firma(j), filas: await todo(() => sb.from('publico_capturas').select('*').eq('jugador', id).order('id')) });
+  capturas.set(id, { firma: firma(j), filas: await todo(() => sb.from('clasificacion_capturas').select('*').eq('jugador', id).order('id')) });
 }
 async function cargarRutas() {
   const f = clasif.map(firma).join(); if (f === firmaRutas && rutas) return;
-  rutas = await todo(() => sb.from('publico_capturas').select('*').order('id')); firmaRutas = f;
+  rutas = await todo(() => sb.from('clasificacion_capturas').select('*').order('id')); firmaRutas = f;
 }
 
 const ORIGEN = { huevo: 'Huevo', intercambio: 'Intercambio' };
@@ -70,11 +62,11 @@ function jugador(j, i) {
 }
 
 function pintar() {
-  const cuerpo = vista === 'clasificacion'
-    ? (clasif.length ? clasif.map(jugador) : [h('div', { class: 'panel' }, h('h2', {}, 'Aún no hay jugadores'), h('p', { class: 'suave' }, 'Aparecerán aquí en cuanto los administradores los den de alta.'))])
+  const cuerpo = vista === 'jugadores'
+    ? (clasif.length ? clasif.map(jugador) : [h('div', { class: 'panel' }, h('h2', {}, 'Aún no hay jugadores'), h('p', { class: 'suave' }, 'Dalos de alta en la pestaña «Jugadores».'))])
     : porRutas();
   app.replaceChildren(
-    h('div', { class: 'pest', role: 'tablist' }, [['clasificacion', 'Clasificación'], ['rutas', 'Capturas por ruta']].map(([k, t]) =>
+    h('div', { class: 'pest', role: 'tablist' }, [['jugadores', 'Por jugador'], ['rutas', 'Capturas por ruta']].map(([k, t]) =>
       h('button', { role: 'tab', 'aria-selected': String(vista === k), onclick: async () => { vista = k; if (k === 'rutas') { app.append('Cargando…'); await cargarRutas().catch(console.error); } pintar(); } }, t))),
     ...cuerpo);
 }

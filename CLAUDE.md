@@ -34,7 +34,7 @@ Web para jugar un locke comunitario de Pokémon (Nintendo DS) desde el navegador
 - Nunca se suben ROM, saves ni la clave secreta (`sb_secret_…`). La publicable sí puede ir en `docs/js/config.js`.
 - **Supabase va en una cuenta propia del locke**, distinta de la de `daily-pwt` y `pokemon-heardle`: no usar aquí las claves, tokens ni proyectos de aquella, aunque estén en la máquina.
 - Producción solo se toca con confirmación de Jose, una por operación.
-- **Los logs y los saves solo los ven los administradores.** Una tabla nueva lleva RLS y la política de solo administradores; lo público sale únicamente por las vistas `publico_*`.
+- **Los logs, los saves y la clasificación solo los ven los administradores.** Una tabla nueva lleva RLS y la política de solo administradores; lo público sale únicamente por la vista `publico_config` (título y ajustes, sin datos de jugadores).
 
 ## Comandos
 

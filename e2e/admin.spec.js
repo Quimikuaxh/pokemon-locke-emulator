@@ -93,6 +93,6 @@ test('dar de alta con el correo de Google, sin repetirlo, y cambiarlo', async ({
   page.on('dialog', d => d.accept('nueva@gmail.com'));
   await page.getByRole('button', { name: 'Cambiar correo' }).click();
   await expect(page.getByText('Entra con nueva@gmail.com')).toBeVisible();
-  // El correo no sale en lo público
-  expect(await page.evaluate(async () => { const { sb } = await import('/js/api.js'); return JSON.stringify((await sb.from('publico_clasificacion').select('*')).data); })).not.toContain('@');
+  // El correo no sale en la clasificación
+  expect(await page.evaluate(async () => { const { sb } = await import('/js/api.js'); return JSON.stringify((await sb.from('clasificacion').select('*')).data); })).not.toContain('@');
 });

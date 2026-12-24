@@ -1,6 +1,7 @@
 import { sb, llamar, sesionActual, salir, todo } from './api.js';
 import { $, h, pie, hace, fecha, tiempo, duracion, plural, tabla, fila } from './util.js';
-import { entrada } from './acceso.js';
+import { entrada, menuAdmin } from './acceso.js';
+import { clasificacion, refrescar } from './clasificacion.js';
 import { huella, leerRom, recordarRom, olvidarRom } from './almacen.js';
 import { exportar, PARTES } from './exportar.js';
 import { cargarRandomizado, mb } from './randomizado.js';
@@ -19,13 +20,13 @@ async function empezar() {
   if (!s) return acceso();
   const { data, error } = await sb.from('config').select('*').maybeSingle();
   if (error || !data) { await salir(); return acceso('Esa cuenta no es de administrador.'); }
-  cfg = data; $('#titulo').textContent = cfg.titulo; document.title = cfg.titulo + ' · Administración';
+  menuAdmin(true); cfg = data; $('#titulo').textContent = cfg.titulo; document.title = cfg.titulo + ' · Administración';
   await cargar(); marco();
 }
 const acceso = aviso => app.replaceChildren(entrada({ titulo: 'Administración', texto: 'Solo para administradores del locke.', alEntrar: empezar, aviso }));
 
 async function cargar() {
-  const [c, js, pub, ran] = await Promise.all([sb.from('config').select('*').single(), todo(() => sb.from('jugadores').select('*').order('nick')), todo(() => sb.from('publico_clasificacion').select('*').order('nick')), todo(() => sb.from('randomizados').select('jugador').order('jugador'))]);
+  const [c, js, pub, ran] = await Promise.all([sb.from('config').select('*').single(), todo(() => sb.from('jugadores').select('*').order('nick')), todo(() => sb.from('clasificacion').select('*').order('nick')), todo(() => sb.from('randomizados').select('jugador').order('jugador'))]);
   cfg = c.data; const m = new Map(pub.map(x => [x.id, x]));
   jugadores = js.map(j => ({ ...j, p: m.get(j.id), sinRan: ran.length > 0 && !ran.some(r => r.jugador === j.id) }));   // si unos llevan randomizado y otro no, suele ser un olvido
 }
@@ -33,10 +34,10 @@ function marco() {
   clearInterval(reloj);
   cuerpo = h('div');
   app.replaceChildren(h('div', { class: 'barra-admin' },
-    h('div', { class: 'pest', role: 'tablist' }, [['registro', 'Registro'], ['jugadores', 'Jugadores'], ['ajustes', 'Ajustes del locke']].map(([k, t]) => h('button', { role: 'tab', 'aria-selected': String(vista === k), onclick: () => { vista = k; detalle = null; marco(); } }, t))),
+    h('div', { class: 'pest', role: 'tablist' }, [['registro', 'Registro'], ['clasificacion', 'Clasificación'], ['jugadores', 'Jugadores'], ['ajustes', 'Ajustes del locke']].map(([k, t]) => h('button', { role: 'tab', 'aria-selected': String(vista === k), onclick: () => { vista = k; detalle = null; marco(); } }, t))),
     h('button', { class: 'chico', onclick: async () => { await salir(); location.reload(); } }, 'Salir')), cuerpo);
   if (!cfg.rom_sha256 && vista !== 'ajustes') cuerpo.before(h('div', { class: 'aviso' }, 'Todavía no has elegido la ROM del locke. Nadie puede jugar hasta que lo hagas en «Ajustes del locke».'));
-  ({ registro, jugadores: verJugadores, ajustes })[vista]();
+  ({ registro, clasificacion: verClasificacion, jugadores: verJugadores, ajustes })[vista]();
 }
 const avisar = (t, mal) => { const a = h('div', { class: 'aviso ' + (mal ? 'mal' : 'bien'), role: 'status' }, t); cuerpo.before(a); setTimeout(() => a.remove(), mal ? 9000 : 4000); };
 /** Ejecuta una acción del servidor con aviso de resultado y refresco. */
@@ -119,6 +120,9 @@ function registro() {
   llamar('admin_refrescar').catch(() => {}).then(cambio);
   let n = 0; reloj = setInterval(() => { if (document.hidden) return; if (++n % 24 === 0) llamar('admin_refrescar').catch(() => {}); if (arriba) pedir('nuevos'); else cambio(); }, 5000);
 }
+
+/* ─────────── Clasificación ─────────── */
+function verClasificacion() { clasificacion(cuerpo); reloj = setInterval(() => { if (!document.hidden) refrescar(); }, 30000); }
 
 /* ─────────── Jugadores ─────────── */
 const enlace = () => new URL('jugar.html', location.href).href;

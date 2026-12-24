@@ -3,7 +3,7 @@ import { test, expect, jugar } from './apoyo.js';
 
 const graves = async page => (await new AxeBuilder({ page }).exclude('#juego').analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => `${v.id}: ${v.nodes.map(n => n.target).join(', ')}`);
 
-for (const [ruta, texto] of [['/index.html', 'Nacho'], ['/jugar.html', 'Elige la ROM del locke'], ['/admin.html', 'Registro'], ['/privacidad.html', 'Política de privacidad']]) test(`${ruta} carga y es accesible`, async ({ page }) => {
+for (const [ruta, texto] of [['/jugar.html', 'Elige la ROM del locke'], ['/admin.html', 'Registro'], ['/privacidad.html', 'Política de privacidad']]) test(`${ruta} carga y es accesible`, async ({ page }) => {
   const errores = [];
   page.on('pageerror', e => errores.push(e.message));
   await page.goto(ruta);
@@ -20,10 +20,11 @@ test('la página de juego es accesible', async ({ page }) => {
 });
 
 const JUGADOR = { medallas: 3, insignias: 0b10011, vidas: 10, tiempo: 5400 };
+const abrirClasificacion = async page => { await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Clasificación' }).click(); };
 /** Un jugador con medallas salteadas, capturas y muertes, en una ventana estrecha si se pide. */
 async function conDatos(page, ancho) {
   await page.setViewportSize({ width: ancho, height: 800 });
-  await page.goto('/index.html');
+  await abrirClasificacion(page);
   await expect(page.locator('.jug')).toHaveCount(1);
   await page.evaluate(async cambios => {
     const { transaccion, JUGADOR } = await import('/js/prueba/falso.js'), momento = new Date().toISOString();
@@ -33,7 +34,7 @@ async function conDatos(page, ancho) {
       for (let i = 1; i < 9; i++) d.muertes.push({ id: ++d.sec, jugador: JUGADOR, clave: 'c' + i, especie_nombre: 'Zubat', nivel: 5, ruta: 'Ruta 32', anulada: false, momento });
     });
   }, JUGADOR);
-  await page.reload();
+  await page.reload(); await page.getByRole('tab', { name: 'Clasificación' }).click();
 }
 
 test('la clasificación dibuja las medallas que tiene cada uno, las vidas y los Pokémon', async ({ page }) => {
@@ -58,7 +59,14 @@ test('en pantallas estrechas las tablas pasan a fichas y nada se sale de lado', 
   await expect(page.getByRole('row', { name: /Zubat/ })).toBeVisible();   // sigue siendo una tabla para los lectores de pantalla
   await cabe();
   await page.getByRole('tab', { name: 'Capturas por ruta' }).click(); await expect(page.getByRole('row', { name: /Mareep/ })).toBeVisible(); await cabe();
-  await page.goto('/admin.html');
   await page.getByRole('tab', { name: 'Jugadores' }).click(); await expect(page.getByRole('row', { name: /Nacho/ })).toBeVisible(); await cabe();
   await page.getByRole('button', { name: 'Ver ficha' }).click(); await expect(page.getByRole('row', { name: /Zubat/ }).first()).toBeVisible(); await cabe();
+});
+
+test('la portada lleva a jugar y no enseña a los jugadores', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page).toHaveURL(/jugar\.html$/);
+  await expect(page.getByRole('heading', { name: 'Elige la ROM del locke' })).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('Nacho');
+  await expect(page.getByRole('link', { name: 'Clasificación' })).toHaveCount(0);
 });

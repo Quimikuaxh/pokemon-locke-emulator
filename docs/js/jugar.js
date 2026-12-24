@@ -1,6 +1,6 @@
 import { sb, llamar, despedir, sesionActual, salir } from './api.js';
 import { $, h, pie, hace, plural, flujo } from './util.js';
-import { entrada } from './acceso.js';
+import { entrada, menuAdmin } from './acceso.js';
 import { leerRom, recordarRom, olvidarRom, huella } from './almacen.js';
 import { montarRom } from './randomizado.js';
 import { arrancar } from './emulador.js';
@@ -21,6 +21,7 @@ async function empezar(aviso) {
 }
 
 async function elegirRom(aviso) {
+  menuAdmin().catch(console.error);
   const guardada = await leerRom();
   const err = h('div', { class: 'aviso mal', role: 'alert', hidden: !aviso }, aviso || '');
   const progreso = h('p', { class: 'suave', role: 'status' });
@@ -64,7 +65,7 @@ async function elegirRom(aviso) {
     h('p', {}, 'Es el archivo .nds de tu copia del juego. Se queda en tu navegador: no se sube a ningún sitio. Tiene que ser exactamente la misma que han elegido los administradores.'),
     err, h('div', { class: 'fila', style: 'margin-top:1rem' }, botones.filter(b => b !== borrar), input), progreso,
     h('ul', { class: 'suave' }, h('li', {}, 'Tu partida se guarda en el servidor cuando guardas dentro del juego.'), h('li', {}, 'Se registran tus sesiones, encuentros, capturas y muertes para los administradores.')),
-    h('div', { class: 'fila' }, h('button', { class: 'chico', onclick: async () => { await salir(); empezar(); } }, 'Salir de la cuenta'), borrar)));
+    h('div', { class: 'fila' }, h('button', { class: 'chico', onclick: async () => { await salir(); menuAdmin(false); empezar(); } }, 'Salir de la cuenta'), borrar)));
 }
 
 const resumen = b => { const u = new Uint32Array(b.buffer, b.byteOffset, b.byteLength >> 2); let a = 0x811C9DC5, c = 7; for (let i = 0; i < u.length; i++) { a = Math.imul(a ^ u[i], 0x01000193); c = (Math.imul(c, 31) + u[i]) | 0; } return a + ':' + c; };

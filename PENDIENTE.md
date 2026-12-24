@@ -14,7 +14,6 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 3. Activar la copia de seguridad diaria (repositorio `pokemon-locke-copias`). Necesita el paso 2.
 4. Probar con la ROM de Sacred Gold del torneo y 2 o 3 personas: guardar, cerrar, retomar, restaurar, capturas y muertes. La lectura de este hack no está probada con la ROM real.
 5. Medir el rendimiento en 2 o 3 móviles reales con la ROM del torneo, y de paso que los botones en pantalla resulten cómodos, antes de decir que se puede jugar en móvil: velocidad, sonido y memoria (en iPhone el navegador cierra la página si se pasa). Si va justo: probar con varios hilos, que en GitHub Pages necesitan un service worker para las cabeceras, y espaciar la lectura de memoria.
-6. Decidir si la clasificación la verá mucho público. Si es así, ponerle caché antes: se consulta cada 30 s por pestaña y el plan gratuito de Supabase incluye 5 GB de tráfico al mes.
 
 ## Ideas
 
@@ -33,7 +32,9 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
   - Un encuentro gasta la ruta aunque se reinicie sin guardar o se restaure una partida anterior: si no, bastaría con reiniciar para repetirlo.
   - Comprobar con la ROM que los mapas con salvajes son los mismos en Sacred Gold.
   - Por decidir (Jose): qué otros avisos hay, por ejemplo al perder la captura de una ruta, y qué pasa con repetidos, variocolores, regalos y huevos.
+- **Avisos que se recogen solos** (Jose, 24/12/2026). El aviso de captura disponible, y los que se añadan, se muestra completo 10 segundos y después se recoge hasta dejar solo su icono, como recordatorio sin tapar el juego. Se tiene que poder cerrar en los dos estados, completo y recogido. Está en `docs/js/avisos.js`.
 - **Que el jugador no pueda sacar su save.** El cifrado de la partida en los envíos, en los dos sentidos, ya está (`docs/js/nucleo/cifrado.js`). La detección de partidas manipuladas en el servidor, también (`docs/js/nucleo/comparar.js`): falta comprobar con la ROM que el juego normal no da falsos avisos. El cifrado disuade, pero no lo impide del todo: el emulador corre en el navegador del jugador y necesita la partida descifrada (`README.md`, «Límites»). Detalle en `privado/save.md`, que no se sube.
+- **Eventos de cada juego.** Habrá torneos con Blanco/Negro y con Sacred Gold, así que el registro tiene que ser igual de completo en los dos. En Blanco/Negro faltan la ruta donde está el jugador, los objetos, las primeras Poké Balls, los nombres de líderes y rivales y el aviso al llegar a una ruta nueva.
 - **ROM randomizada por jugador.** Hecha (`README.md`, «ROM randomizada»), y probada con Pokémon Negro y una randomizada con Universal Pokemon Randomizer: parche de 0,5 MB, juega, guarda y continúa. Con Sacred Gold, comprobar:
   - que Sacred Gold randomizado se lea bien: capturas, rutas, entrenadores y objetos
   - cuánto pesa el parche: es un hack y puede salir otra cosa. Con 30 jugadores tienen que caber junto a las partidas en 1 GB, y por eso el máximo está en 17 MB (`MAX_PARCHE`)

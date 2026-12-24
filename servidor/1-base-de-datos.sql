@@ -135,11 +135,17 @@ end $$;
 grant usage on all sequences in schema public to service_role;
 -- Las escrituras solo las hace la función "locke" con la clave secreta del servidor.
 
--- ───────────── Lo único público ─────────────
+-- ───────────── Lo único público: el título y los ajustes que necesita la página de jugar ─────────────
 create or replace view public.publico_config as
   select titulo, vidas_iniciales, perfil, abierto from public.config;
 
-create or replace view public.publico_clasificacion as
+revoke all on public.publico_config from anon, authenticated;
+grant select on public.publico_config to anon, authenticated;
+
+-- ───────────── Clasificación: solo para administradores ─────────────
+-- security_invoker: se leen con los permisos de quien pregunta, así que valen las políticas de las tablas
+drop view if exists public.publico_clasificacion, public.publico_capturas;
+create or replace view public.clasificacion with (security_invoker = true) as
   select j.id, j.nick, j.vidas as vidas_max, d.n as muertes, greatest(j.vidas - d.n, 0) as vidas,
          j.medallas, j.medallas_max, j.tiempo, j.ultimo_guardado,
          (select count(*)::int from public.capturas c where c.jugador = j.id) as capturas,
@@ -150,15 +156,15 @@ create or replace view public.publico_clasificacion as
   cross join lateral (select count(*)::int as n from public.muertes m where m.jugador = j.id and not m.anulada) d
   where j.activo;
 
-create or replace view public.publico_capturas as
+create or replace view public.clasificacion_capturas with (security_invoker = true) as
   select c.id, c.jugador, c.especie, c.especie_nombre, c.especie_actual, c.nivel, c.naturaleza, c.habilidad,
          c.ruta, c.origen, c.variocolor, c.momento, (m.id is not null) as muerto
   from public.capturas c
   join public.jugadores j on j.id = c.jugador and j.activo
   left join public.muertes m on m.jugador = c.jugador and m.clave = c.clave and not m.anulada;
 
-revoke all on public.publico_config, public.publico_clasificacion, public.publico_capturas from anon, authenticated;
-grant select on public.publico_config, public.publico_clasificacion, public.publico_capturas to anon, authenticated;
+revoke all on public.clasificacion, public.clasificacion_capturas from anon, authenticated;
+grant select on public.clasificacion, public.clasificacion_capturas to authenticated;
 
 -- ───────────── Utilidades del servidor ─────────────
 -- Cierra las sesiones que llevan más de 3 minutos sin dar señales (corte de luz, pestaña matada…)
