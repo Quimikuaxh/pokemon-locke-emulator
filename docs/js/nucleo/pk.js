@@ -58,6 +58,7 @@ export function leerPokemon(b, o, gen, conEquipo) {
     clave: hex8(pid) + '-' + hex8(id),
     especie, pid, id, tid: id & 0xFFFF, sid: id >>> 16,
     objeto: v.getUint16(0x0A, true),
+    exp, ivs: iv & 0x3FFFFFFF, evs: c[0x18] + c[0x19] + c[0x1A] + c[0x1B] + c[0x1C] + c[0x1D],
     habilidad: c[0x15],
     naturaleza: gen === 5 ? Math.min(c[0x41], 24) : pid % 25,
     esHuevo: !!((iv >>> 30) & 1),

@@ -59,6 +59,7 @@ Entra en `admin.html`:
 - **Cierres**: si el jugador cierra la pestaña se apunta al momento. Si se va la luz, a los 3 minutos sin señal.
 - **Borrar la partida**: el jugador puede borrar la suya antes de empezar a jugar («Borrar mi partida»), y un administrador la de cualquiera desde su ficha («Borrar partida»). El juego empieza de cero y desaparecen sus medallas y capturas de la clasificación, pero las muertes, las rutas gastadas y el registro se quedan. No se puede deshacer desde la web, solo con la copia de seguridad diaria. Con el locke cerrado, los jugadores no pueden. «Empezar de cero», en la ficha, borra además las muertes y libera las rutas.
 - **Guardado a medias**: HeartGold y SoulSilver guardan en dos pasos. La web espera a que terminen los dos antes de enviar la partida y avisa si se intenta cerrar antes; si se enviara a medias, el juego la daría por corrupta.
+- **Partidas manipuladas**: al guardar, el servidor compara la partida con la anterior y con lo registrado. Si algo no cuadra, el registro lo marca con «OJO» y dice qué es. Es un aviso para que lo mire un administrador, no una prueba ni una sanción: la partida se guarda igual.
 - **Salir sin guardar**: si el jugador avanzó en el juego y se fue sin guardar, cuando vuelve a entrar sale «Salió sin guardar» en el registro, con el tiempo perdido y lo que había pasado. Es un aviso, no una sanción: también salta con un corte de luz. Con menos de 2 minutos sin guardar y sin nada registrado, no avisa.
 
 ## Juegos compatibles

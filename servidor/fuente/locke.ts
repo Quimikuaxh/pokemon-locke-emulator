@@ -3,6 +3,7 @@
 // deno-lint-ignore-file
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { analizarPartida, PERFILES } from '../../docs/js/nucleo/partida.js';
+import { comparar } from '../../docs/js/nucleo/comparar.js';
 import { aB64, cifrar, descifrar, entregarLlave, llaveDeSesion } from '../../docs/js/nucleo/cifrado.js';
 import { nombreEntrenador, cargoEntrenador, nombreMedalla } from '../../docs/js/nucleo/entrenadores.js';
 import { nombreEspecie, nombreHabilidad, nombreNaturaleza, nombreLugar, nombreObjeto } from '../../docs/js/nucleo/pk.js';
@@ -245,6 +246,20 @@ async function archivar(jug: any, sesion: string | null, gz: Uint8Array, sha: st
   }
 }
 
+/** Compara con la partida anterior. Si no se puede leer, no se avisa de nada: guardar es lo primero. */
+async function sospechas(jug: any, previa: any, a: any, perfil: string): Promise<Record<string, string[]>> {
+  try {
+    const antes: any = previa ? analizarPartida(await descomprimir(await bajar(previa.archivo)), perfil) : null;
+    if (antes && !antes.valida) return {};
+    const base = (await q(db.from('eventos').select('id').eq('jugador', jug.id).in('tipo', ['partida_guardada', 'partida_restaurada', 'partida_borrada', 'jugador_reiniciado']).order('id', { ascending: false }).limit(1)))[0];
+    const ev = await q(db.from('eventos').select('tipo, datos').eq('jugador', jug.id).in('tipo', ['objeto', 'medalla']).gt('id', base?.id ?? 0).order('id', { ascending: false }));
+    const objetos: Record<number, number> = {};
+    for (const e of ev) if (e.tipo === 'objeto') objetos[e.datos.objeto] = (objetos[e.datos.objeto] || 0) + e.datos.cantidad;
+    const medallas = ev.filter((e: any) => e.tipo === 'medalla').reduce((t: number, e: any) => t + Math.max(1, e.datos.nuevas?.length || 0), 0);
+    return comparar(antes, a, { objetos, medallas });
+  } catch (e) { console.error(e); return {}; }
+}
+
 async function guardar(jug: any, c: any) {
   const s = await sesionViva(jug, c);
   await registrar(jug, s, c.eventos);
@@ -261,11 +276,13 @@ async function guardar(jug: any, c: any) {
   if (previa && a.tiempo < previa.tiempo) avisos.push('tiempo_retrocede');
   // Dentro de una misma sesión, el juego no puede avanzar mucho más que el reloj real (salvo turbo ×3)
   const real = (Date.now() - Date.parse(previa && previa.momento > s.inicio ? previa.momento : s.inicio)) / 1000;
-  if (previa && a.tiempo - previa.tiempo > real * 3.5 + 120) avisos.push('tiempo_imposible');
+  if (a.tiempo - (previa?.tiempo ?? 0) > real * 3.5 + 120) avisos.push('tiempo_imposible');
   if (previa && previa.sesion !== s.id && a.medallas < previa.medallas) avisos.push('medallas_bajan');
+  const detalle = await sospechas(jug, previa, a, cfg.perfil);
+  avisos.push(...Object.keys(detalle));
   await archivar(jug, s.id, gz, sha, a, avisos);
   await sincronizar(jug, s.id, a);
-  await suceso(jug.id, s.id, 'partida_guardada', { tiempo: a.tiempo, medallas: a.medallas, equipo: a.equipo.map((m: any) => `${nombreEspecie(m.especie)} ${m.nivel}`), ruta: nombreLugar(a.lugar, a.gen), avisos });
+  await suceso(jug.id, s.id, 'partida_guardada', { tiempo: a.tiempo, medallas: a.medallas, equipo: a.equipo.map((m: any) => `${nombreEspecie(m.especie)} ${m.nivel}`), ruta: nombreLugar(a.lugar, a.gen), avisos, detalle });
   return { ok: true, ...(await vidasDe(jug)) };
 }
 

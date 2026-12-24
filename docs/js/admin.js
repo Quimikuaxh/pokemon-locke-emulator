@@ -45,7 +45,9 @@ async function hacer(accion, datos, bien, repintar = true) {
 
 /* ─────────── Registro ─────────── */
 const MOTIVO = { jugador: 'lo cerró el jugador', sin_senal: 'dejó de dar señal (corte, cierre brusco o equipo suspendido)', reemplazada: 'abrió el juego en otra pestaña o equipo', restauracion: 'se restauró una copia', desactivado: 'cuenta desactivada', reiniciado: 'jugador reiniciado', borrada: 'se borró su partida' };
-const AVISOS = { tiempo_retrocede: 'el tiempo de juego ha retrocedido', tiempo_imposible: 'el tiempo de juego ha subido más de lo posible', medallas_bajan: 'tiene menos medallas que antes', restaurada: 'copia restaurada' };
+const AVISOS = { tiempo_retrocede: 'el tiempo de juego ha retrocedido', tiempo_imposible: 'el tiempo de juego ha subido más de lo posible', medallas_bajan: 'tiene menos medallas que antes', restaurada: 'copia restaurada',
+  pokemon_cambiado: 'cambia algo que en un Pokémon no puede cambiar', pokemon_imposible: 'Pokémon con más entrenamiento del posible', niveles_rapidos: 'ha subido niveles demasiado deprisa', medalla_sin_ver: 'medalla que no se vio conseguir', objetos_sin_ver: 'objetos que no se vieron conseguir' };
+const avisoDe = (d, a) => (AVISOS[a] || a) + (d.detalle?.[a]?.length ? ` (${d.detalle[a].join(', ')})` : '');
 const RESULTADO = { debilitado: 'lo debilitó', escapado: 'huyó o se escapó', reinicio: 'reinició el juego en mitad del combate', cierre: 'cerró el juego en mitad del combate' };
 const FINAL = { ganado: 'Lo gana', perdido: 'Lo pierde', terminado: 'Acaba sin saberse el resultado', reinicio: 'Reinicia el juego en mitad del combate', cierre: 'Cierra el juego en mitad del combate' };
 const ORIGEN = { huevo: 'huevo', intercambio: 'intercambio', otro: 'regalo, inicial o encuentro no visto', salvaje: 'salvaje' };
@@ -59,7 +61,7 @@ const TIPOS = {
   sesion_cierre: ['Cierra el juego', d => `${duracion(d.duracion || 0)} de sesión; ${MOTIVO[d.motivo] || d.motivo}${d.sin_guardar ? '. La última partida no llegó a subirse' : ''}`, 'sesion'],
   sin_guardar: ['Salió sin guardar', d => `Perdió ${d.tiempo ? duracion(d.tiempo) + ' de juego' : 'lo último que hizo'}${hubo(d) ? ': ' + hubo(d) : ''}. Esa vez, ${MOTIVO[d.motivo] || d.motivo}`, 'aviso-f'],
   sesion_reanudada: ['Vuelve la señal', d => `Sin señal desde ${fecha(d.sin_senal_desde)}`, 'sesion'],
-  partida_guardada: ['Guarda la partida', d => `${tiempo(d.tiempo)} jugadas, ${plural(d.medallas, 'medalla', 'medallas')}${en(d)}. Equipo: ${(d.equipo || []).join(', ') || 'vacío'}${d.avisos?.length ? '. OJO: ' + d.avisos.map(a => AVISOS[a] || a).join('; ') : ''}`, d => d.avisos?.length ? 'aviso-f' : ''],
+  partida_guardada: ['Guarda la partida', d => `${tiempo(d.tiempo)} jugadas, ${plural(d.medallas, 'medalla', 'medallas')}${en(d)}. Equipo: ${(d.equipo || []).join(', ') || 'vacío'}${d.avisos?.length ? '. OJO: ' + d.avisos.map(a => avisoDe(d, a)).join('; ') : ''}`, d => d.avisos?.length ? 'aviso-f' : ''],
   salvaje: ['Aparece salvaje', d => `${ficha(d)}${en(d)} (${rasgos(d)})`],
   captura: ['Captura', d => `${ficha(d)}${en(d)} (${rasgos(d)})`, 'captura'],
   no_capturado: ['No lo captura', d => `${ficha(d)}${en(d)}: ${RESULTADO[d.resultado] || d.resultado}`],

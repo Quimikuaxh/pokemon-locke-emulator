@@ -89,6 +89,9 @@ function leerPokemon(b, o, gen, conEquipo) {
     tid: id & 65535,
     sid: id >>> 16,
     objeto: v.getUint16(10, true),
+    exp,
+    ivs: iv & 1073741823,
+    evs: c[24] + c[25] + c[26] + c[27] + c[28] + c[29],
     habilidad: c[21],
     naturaleza: gen === 5 ? Math.min(c[65], 24) : pid % 25,
     esHuevo: !!(iv >>> 30 & 1),
@@ -353,6 +356,44 @@ function analizarPartida(b, idForzado) {
   }
   if (!g.coherente) return { valida: false, motivo: "incoherente", perfil: id };
   return { valida: true, ...g, cajas };
+}
+
+// docs/js/nucleo/comparar.js
+var todos = (a) => new Map([...a.cajas, ...a.equipo].filter((m) => !m.esHuevo).map((m) => [m.clave, m]));
+var nombres = (l) => [...new Set(l)].slice(0, 6);
+function objetosDe(a) {
+  const r = new Map(Object.entries(a.mochila).map(([o, n]) => [+o, n]));
+  for (const m of [...a.equipo, ...a.cajas]) if (m.objeto) r.set(m.objeto, (r.get(m.objeto) || 0) + 1);
+  return r;
+}
+function comparar(antes, ahora, vistos) {
+  const r = {}, hoy = todos(ahora), ayer = antes ? todos(antes) : /* @__PURE__ */ new Map();
+  const cambiados = [...hoy.values()].filter((m) => {
+    const p = ayer.get(m.clave);
+    return p && (p.ivs !== m.ivs || p.lugar !== m.lugar || p.nivelCaptura !== m.nivelCaptura || m.exp < p.exp);
+  });
+  if (cambiados.length) r.pokemon_cambiado = nombres(cambiados.map((m) => nombreEspecie(m.especie)));
+  const pasados = [...hoy.values()].filter((m) => m.evs > 510);
+  if (pasados.length) r.pokemon_imposible = nombres(pasados.map((m) => nombreEspecie(m.especie)));
+  if (antes) {
+    const min = Math.max(0, ahora.tiempo - antes.tiempo) / 60;
+    const rapidos = ahora.equipo.filter((m) => {
+      const p = antes.equipo.find((x) => x.clave === m.clave), sube = p ? m.nivel - p.nivel : 0;
+      return sube > 10 && sube > min * 2;
+    });
+    if (rapidos.length) r.niveles_rapidos = nombres(rapidos.map((m) => nombreEspecie(m.especie)));
+  }
+  if (ahora.medallas - (antes ? antes.medallas : 0) > vistos.medallas) r.medalla_sin_ver = [];
+  if (antes && antes.mochila && ahora.mochila) {
+    const tenia = objetosDe(antes), sobran = [];
+    for (const [o, n] of objetosDe(ahora)) {
+      const de_mas = n - (tenia.get(o) || 0) - (vistos.objetos[o] || 0);
+      if (de_mas > 0) sobran.push([o, de_mas]);
+    }
+    const nuevos = [...hoy.keys()].filter((k) => !ayer.has(k)).length;
+    if (sobran.reduce((t, [, n]) => t + n, 0) > nuevos) r.objetos_sin_ver = sobran.sort((a, b) => b[1] - a[1]).slice(0, 6).map(([o, n]) => nombreObjeto(o) + (n > 1 ? " ×" + n : ""));
+  }
+  return r;
 }
 
 // docs/js/nucleo/cifrado.js
@@ -655,14 +696,14 @@ async function cerrar(jug, c) {
   return { ok: true };
 }
 async function sincronizar(jug, sesion, a, { restaurar = false } = {}) {
-  const todos = /* @__PURE__ */ new Map();
-  for (const m of [...a.equipo, ...a.cajas]) if (!m.esHuevo && !todos.has(m.clave)) todos.set(m.clave, m);
+  const todos2 = /* @__PURE__ */ new Map();
+  for (const m of [...a.equipo, ...a.cajas]) if (!m.esHuevo && !todos2.has(m.clave)) todos2.set(m.clave, m);
   const previas = new Map((await q(db.from("capturas").select("*").eq("jugador", jug.id))).map((x) => [x.clave, x]));
   if (restaurar) {
-    const sobran = [...previas.keys()].filter((k) => !todos.has(k));
+    const sobran = [...previas.keys()].filter((k) => !todos2.has(k));
     for (const t of trozos(sobran)) await q(db.from("capturas").delete().eq("jugador", jug.id).in("clave", t));
   }
-  const nuevas = [...todos.values()].filter((m) => !previas.has(m.clave));
+  const nuevas = [...todos2.values()].filter((m) => !previas.has(m.clave));
   const vistos = /* @__PURE__ */ new Set(), avisados = /* @__PURE__ */ new Set();
   if (nuevas.length) {
     const ev = [];
@@ -693,7 +734,7 @@ async function sincronizar(jug, sesion, a, { restaurar = false } = {}) {
       );
     }
   }
-  await Promise.all([...todos.values()].map((m) => {
+  await Promise.all([...todos2.values()].map((m) => {
     const p = previas.get(m.clave);
     if (!p) return null;
     const x = {}, esp = nombreEspecie(m.especie), hab = nombreHabilidad(m.habilidad);
@@ -724,6 +765,21 @@ async function archivar(jug, sesion, gz, sha, a, avisos) {
     await q(db.from("partidas").delete().in("id", viejas.map((v) => v.id)));
   }
 }
+async function sospechas(jug, previa, a, perfil) {
+  try {
+    const antes = previa ? analizarPartida(await descomprimir(await bajar(previa.archivo)), perfil) : null;
+    if (antes && !antes.valida) return {};
+    const base = (await q(db.from("eventos").select("id").eq("jugador", jug.id).in("tipo", ["partida_guardada", "partida_restaurada", "partida_borrada", "jugador_reiniciado"]).order("id", { ascending: false }).limit(1)))[0];
+    const ev = await q(db.from("eventos").select("tipo, datos").eq("jugador", jug.id).in("tipo", ["objeto", "medalla"]).gt("id", base?.id ?? 0).order("id", { ascending: false }));
+    const objetos = {};
+    for (const e of ev) if (e.tipo === "objeto") objetos[e.datos.objeto] = (objetos[e.datos.objeto] || 0) + e.datos.cantidad;
+    const medallas = ev.filter((e) => e.tipo === "medalla").reduce((t, e) => t + Math.max(1, e.datos.nuevas?.length || 0), 0);
+    return comparar(antes, a, { objetos, medallas });
+  } catch (e) {
+    console.error(e);
+    return {};
+  }
+}
 async function guardar(jug, c) {
   const s = await sesionViva(jug, c);
   await registrar(jug, s, c.eventos);
@@ -744,11 +800,13 @@ async function guardar(jug, c) {
   const avisos = [];
   if (previa && a.tiempo < previa.tiempo) avisos.push("tiempo_retrocede");
   const real = (Date.now() - Date.parse(previa && previa.momento > s.inicio ? previa.momento : s.inicio)) / 1e3;
-  if (previa && a.tiempo - previa.tiempo > real * 3.5 + 120) avisos.push("tiempo_imposible");
+  if (a.tiempo - (previa?.tiempo ?? 0) > real * 3.5 + 120) avisos.push("tiempo_imposible");
   if (previa && previa.sesion !== s.id && a.medallas < previa.medallas) avisos.push("medallas_bajan");
+  const detalle = await sospechas(jug, previa, a, cfg.perfil);
+  avisos.push(...Object.keys(detalle));
   await archivar(jug, s.id, gz, sha, a, avisos);
   await sincronizar(jug, s.id, a);
-  await suceso(jug.id, s.id, "partida_guardada", { tiempo: a.tiempo, medallas: a.medallas, equipo: a.equipo.map((m) => `${nombreEspecie(m.especie)} ${m.nivel}`), ruta: nombreLugar(a.lugar, a.gen), avisos });
+  await suceso(jug.id, s.id, "partida_guardada", { tiempo: a.tiempo, medallas: a.medallas, equipo: a.equipo.map((m) => `${nombreEspecie(m.especie)} ${m.nivel}`), ruta: nombreLugar(a.lugar, a.gen), avisos, detalle });
   return { ok: true, ...await vidasDe(jug) };
 }
 var codigo = () => {

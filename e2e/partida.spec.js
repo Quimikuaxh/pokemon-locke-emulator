@@ -193,3 +193,23 @@ test('de cada jugador solo se conservan las 3 últimas partidas', async ({ page 
   }, saves);
   expect(quedan).toEqual([300, 240, 180]);
 });
+
+test('una partida cambiada por fuera avisa a los administradores, y una normal no', async ({ page }) => {
+  await falso(page);
+  await entrar(page);
+  const mon = nivel => pokemon({ pid: 0x1234ABCD, especie: 155, lugar: 7, nivel, nivelCaptura: 5 });
+  const una = partida('hgss', { equipo: [mon(5)], tiempo: 30, mochila: { 4: 5 } });
+  const dos = partida('hgss', { equipo: [mon(6)], tiempo: 60, mochila: { 4: 4 } }, { copia: 1, contador: 2, previa: una });
+  const tres = partida('hgss', { equipo: [mon(50)], tiempo: 90, mochila: { 4: 4, 1: 99 } }, { copia: 0, contador: 3, previa: dos });
+  await espiarRed(page);
+  for (const [i, b] of [una, dos, tres].entries()) {
+    await poner(page, b);
+    await expect.poll(() => page.evaluate(() => red.filter(x => x.accion === 'guardar' && x.respuesta.ok).length), { timeout: 20_000 }).toBe(i + 1);
+  }
+  await page.goto('/admin.html');
+  const filas = page.getByRole('row', { name: /Guarda la partida/ });
+  await expect(filas).toHaveCount(3);
+  await expect(filas.nth(0)).toContainText('OJO: ha subido niveles demasiado deprisa (Cyndaquil); objetos que no se vieron conseguir (Master Ball ×99)');
+  for (const n of [1, 2]) await expect(filas.nth(n)).not.toContainText('OJO');
+  if (process.env.CAPTURAS) for (const [w, a, n] of [[1280, 800, 'esc'], [360, 740, 'mov']]) { await page.setViewportSize({ width: w, height: a }); await page.screenshot({ path: `${process.env.CAPTURAS}/m-${n}.png` }); }
+});

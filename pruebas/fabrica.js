@@ -2,13 +2,13 @@
 import { PERFILES, crc16, tamEquipo } from '../docs/js/nucleo/partida.js';
 const ORDEN = ['ABCD','ABDC','ACBD','ACDB','ADBC','ADCB','BACD','BADC','BCAD','BCDA','BDAC','BDCA','CABD','CADB','CBAD','CBDA','CDAB','CDBA','DABC','DACB','DBAC','DBCA','DCAB','DCBA'];
 const sig = s => (Math.imul(s, 0x41C64E6D) + 0x6073) >>> 0;
-export function pokemon({ pid, tid = 12345, sid = 54321, especie, lugar = 0, habilidad = 1, nivel = 5, objeto = 0, ps = 20, psMax = 20, gen = 4, naturaleza = 0, huevo = false }) {
+export function pokemon({ pid, tid = 12345, sid = 54321, especie, lugar = 0, habilidad = 1, nivel = 5, objeto = 0, ps = 20, psMax = 20, gen = 4, naturaleza = 0, huevo = false, ivs = 0x12345678 & 0x3FFFFFFF, evs = [], nivelCaptura = nivel }) {
   const c = new Uint8Array(gen === 5 ? 220 : 236), v = new DataView(c.buffer);
   v.setUint32(0, pid, true); v.setUint16(8, especie, true); v.setUint16(0x0A, objeto, true); v.setUint16(12, tid, true); v.setUint16(14, sid, true);
-  v.setUint32(0x10, nivel ** 3, true); c[0x15] = habilidad; c[0x17] = 7; v.setUint16(0x28, 33, true);
-  v.setUint32(0x38, 0x12345678 & 0x3FFFFFFF | (huevo ? 1 << 30 : 0), true);
+  v.setUint32(0x10, nivel ** 3, true); c.set(evs, 0x18); c[0x15] = habilidad; c[0x17] = 7; v.setUint16(0x28, 33, true);
+  v.setUint32(0x38, ivs | (huevo ? 1 << 30 : 0), true);
   if (gen === 5) c[0x41] = naturaleza; else v.setUint16(0x46, lugar, true);
-  v.setUint16(0x80, lugar, true); c[0x84] = nivel;
+  v.setUint16(0x80, lugar, true); c[0x84] = nivelCaptura;
   let suma = 0; for (let i = 8; i < 136; i += 2) suma = (suma + v.getUint16(i, true)) & 0xFFFF;
   v.setUint16(6, suma, true);
   const e = c.slice(), w = new DataView(e.buffer), o = ORDEN[((pid >>> 13) & 31) % 24];
