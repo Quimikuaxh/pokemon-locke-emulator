@@ -1,7 +1,8 @@
 import { sb, llamar, sesionActual, salir, todo } from './api.js';
 import { $, h, pie, hace, fecha, tiempo, duracion, plural, tabla, fila } from './util.js';
 import { entrada } from './acceso.js';
-import { huella, leerRom, recordarRom } from './almacen.js';
+import { huella, leerRom, recordarRom, olvidarRom } from './almacen.js';
+import { exportar, PARTES } from './exportar.js';
 import { cargarRandomizado, mb } from './randomizado.js';
 import { deB64 } from './nucleo/cifrado.js';
 import { iconoPokemon, iconoObjeto, iconoMedalla, iconoEntrenador } from './iconos.js';
@@ -85,14 +86,16 @@ const iconoDe = ({ tipo, datos: d }) => (d.pokemon ? iconoPokemon(d.especie, d.p
   : tipo === 'medalla' ? d.nuevas && iconoMedalla(d.nuevas[0]) : tipo === 'combate_fin' && d.entrenadores ? iconoEntrenador(d.entrenadores[0]) : null);
 const conIcono = (e, texto, d = e.datos) => h('div', { class: 'suceso' }, h('span', { class: 'hueco' }, iconoDe(e)),
   h('div', {}, texto, d.equipo?.length > 0 && h('div', { class: 'equipo-i' }, d.equipo.map(m => iconoPokemon(0, m.replace(/ \d+$/, ''))))));
+/** Lo que se lee de un suceso: [qué, detalle]. */
+const describir = e => { const t = TIPOS[e.tipo] || [e.tipo, d => JSON.stringify(d)]; return [typeof t[0] === 'function' ? t[0](e.datos) : t[0], t[1](e.datos)]; };
 const filtro = { jugador: '', grupo: 'todo' };
 
 function registro() {
   const tb = h('tbody', { role: 'rowgroup' }), mas = h('button', { onclick: () => pedir('viejos') }, 'Ver anteriores'), vacio = h('p', { class: 'suave', hidden: true }, 'No hay nada registrado con este filtro.');
   let arriba = 0, abajo = Infinity, en_curso = false;
   const nick = id => jugadores.find(j => j.id === id)?.nick || '-';
-  const cab = ['Cuándo', 'Jugador', 'Qué', 'Detalle'], suceso = e => { const t = TIPOS[e.tipo] || [e.tipo, d => JSON.stringify(d)], c = typeof t[2] === 'function' ? t[2](e.datos) : t[2] || '';
-    return fila(cab, [h('td', { class: 't num' }, fecha(e.momento)), h('strong', {}, nick(e.jugador)), typeof t[0] === 'function' ? t[0](e.datos) : t[0], conIcono(e, t[1](e.datos))], c); };
+  const cab = ['Cuándo', 'Jugador', 'Qué', 'Detalle'], suceso = e => { const t = TIPOS[e.tipo] || [], [que, detalle] = describir(e), c = typeof t[2] === 'function' ? t[2](e.datos) : t[2] || '';
+    return fila(cab, [h('td', { class: 't num' }, fecha(e.momento)), h('strong', {}, nick(e.jugador)), que, conIcono(e, detalle)], c); };
   async function pedir(que) {
     if (en_curso) return; en_curso = true;
     try {
@@ -209,5 +212,33 @@ function ajustes() {
     [['abierto', 'Los jugadores pueden entrar a jugar'], ['turbo', 'Permitir el botón de turbo (×3)'], ['bloquear_sin_vidas', 'No dejar jugar a quien se quede sin vidas']].map(([k, t]) => h('label', { class: 'marca' }, h('input', { type: 'checkbox', name: k, checked: cfg[k] }), h('span', {}, t))),
     h('button', { class: 'principal' }, 'Guardar ajustes')),
   h('form', { class: 'panel', onsubmit: e => { e.preventDefault(); const v = e.target.v.value; if (confirm(`Todos los jugadores pasarán a tener ${v} vidas totales. ¿Seguir?`)) hacer('admin_vidas_todos', { vidas: v }, 'Vidas actualizadas para todos.'); } },
-    h('h3', {}, 'Cambiar las vidas de todos a la vez'), h('div', { class: 'campos' }, h('label', {}, 'Vidas totales', h('input', { name: 'v', type: 'number', min: 0, max: 999, value: cfg.vidas_iniciales, required: true })), h('button', {}, 'Aplicar a todos'))));
+    h('h3', {}, 'Cambiar las vidas de todos a la vez'), h('div', { class: 'campos' }, h('label', {}, 'Vidas totales', h('input', { name: 'v', type: 'number', min: 0, max: 999, value: cfg.vidas_iniciales, required: true })), h('button', {}, 'Aplicar a todos'))),
+  panelExportar(), panelNuevo());
+}
+
+function panelExportar() {
+  const est = h('p', { class: 'suave', role: 'status' }), base = h('input', { type: 'file', accept: '.nds' }), campo = h('div', { class: 'campos', hidden: true }, h('label', {}, 'ROM del locke, para incluir las ROM randomizadas', base));
+  // Solo se pide si hay ROM randomizadas y este navegador no recuerda la del locke
+  Promise.all([sb.from('randomizados').select('base').limit(1), leerRom()]).then(([{ data }, rom]) => { campo.hidden = !data?.length || rom?.sha === data[0].base; });
+  const botones = [], bajar = cuales => async () => {
+    botones.forEach(b => b.disabled = true); est.className = 'suave';
+    try {
+      await cargar();
+      const r = await exportar(cuales, { titulo: cfg.titulo, lista: jugadores, describir, base: base.files[0], progreso: t => { est.textContent = t; } });
+      est.textContent = r.archivos ? 'Descarga lista.' : 'No hay nada que exportar.';
+      if (r.faltan.length) { est.className = 'aviso mal'; est.textContent += ` Falta la ROM randomizada de ${r.faltan.join(', ')}: su parche no está en el servidor o se hizo con otra ROM.`; }
+    } catch (e) { est.className = 'aviso mal'; est.textContent = e.message; } finally { botones.forEach(b => b.disabled = false); }
+  };
+  botones.push(h('button', { class: 'principal', onclick: bajar(Object.keys(PARTES)) }, 'Descargar todo'), ...Object.entries(PARTES).map(([k, t]) => h('button', { onclick: bajar([k]) }, t)));
+  return h('section', { class: 'panel' }, h('h3', {}, 'Exportar los datos'), h('p', { class: 'suave' }, 'Todo junto o por partes. Lleva los correos y las partidas de los jugadores: guárdalo en un sitio privado.'), campo, h('div', { class: 'fila' }, botones), est);
+}
+function panelNuevo() {
+  const nuevo = async () => {
+    const t = prompt(`Se borrarán para siempre los ${jugadores.length} jugadores con sus cuentas, partidas, ROM randomizadas y todo el registro. No se puede deshacer.\n\nSi quieres conservar algo, cancela y expórtalo antes.\n\nPara seguir, escribe el título del locke: ${cfg.titulo}`);
+    if (t === null) return;
+    const r = await hacer('admin_nuevo_locke', { confirmar: t.trim() }); if (!r) return;
+    await olvidarRom(); filtro.jugador = ''; avisar(`Todo limpio: ${plural(r.jugadores, 'jugador borrado', 'jugadores borrados')}. Elige la ROM del nuevo locke.`);
+  };
+  return h('section', { class: 'panel' }, h('h3', {}, 'Empezar otro locke'), h('p', { class: 'suave' }, 'Borra jugadores, partidas, ROM randomizadas y registro. Se conservan los administradores y los ajustes, menos la ROM, que hay que elegir de nuevo.'),
+    h('button', { class: 'peligro', onclick: nuevo }, 'Borrar todo y empezar otro'));
 }

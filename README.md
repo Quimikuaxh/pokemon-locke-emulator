@@ -68,7 +68,16 @@ Entra en `admin.html`:
 - Quien no tenga, juega con la ROM del locke tal cual. Si unos tienen y otros no, la lista de jugadores marca «Sin randomizar».
 - Con la partida empezada no se puede cambiar. Si hace falta, hay que borrarle antes la partida.
 - Si se cambia la ROM del locke, hay que volver a cargarlas todas.
-- **Guarda los archivos `.nds` randomizados**: la copia de seguridad no los incluye. Se descartó apuntar la semilla y los ajustes en la web: no los necesita, y guardar el archivo es más seguro que confiar en regenerarlo igual.
+- **Guarda los archivos `.nds` randomizados**: la copia de seguridad no los incluye. También salen al exportar los datos. Se descartó apuntar la semilla y los ajustes en la web: no los necesita, y guardar el archivo es más seguro que confiar en regenerarlo igual.
+
+### Al terminar: exportar y empezar otro locke
+La web se usa por ediciones: se juega un locke, se termina y el siguiente empieza de cero. Las dos cosas están al final de **Ajustes del locke**.
+- **Exportar los datos** (opcional): descarga un `.zip` con todo o solo con una parte.
+  - *Registro*: sucesos, capturas y muertes, en `.csv` para Excel
+  - *Partidas*: las `.sav` que se conservan de cada jugador
+  - *Jugadores*: nombre, correo, vidas, medallas y tiempo, en `.csv`
+  - *ROM randomizadas*: un parche `.bps` por jugador. Con la ROM del locke y un programa como Floating IPS sale su `.nds`. Enteras serían varios GB
+- **Empezar otro locke**: borra jugadores y sus cuentas, partidas, ROM randomizadas y registro. Se conservan los administradores (aunque también jugaran) y los ajustes, menos la ROM, que se elige de nuevo. No se puede deshacer y pide escribir el título del locke. Si se corta a medias, se repite. Las copias diarias tampoco sustituyen a la exportación: caducan a los 14 días.
 
 ## Cómo funciona el seguimiento
 - **Medallas y capturas públicas** salen de la partida guardada dentro del juego. Si alguien captura y reinicia sin guardar, la captura queda en el registro de administradores, pero no en la clasificación.

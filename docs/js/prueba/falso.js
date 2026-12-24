@@ -69,7 +69,7 @@ export function createClient() {
     storage: { from: () => ({ upload: async (k, b) => { await poner('a/' + k, new Uint8Array(b)); return { error: null }; }, download: async k => { const b = await leer('a/' + k); return b ? { data: new Blob([b]), error: null } : { data: null, error: { message: 'no existe' } }; },
       createSignedUploadUrl: async path => ({ data: { path, token: 'prueba' }, error: null }), uploadToSignedUrl: async (k, _, b) => { await poner('a/' + k, new Uint8Array(await new Blob([b]).arrayBuffer())); return { error: null }; },
       createSignedUrl: async k => { const b = await leer('a/' + k); return b ? { data: { signedUrl: URL.createObjectURL(new Blob([b])) + '#parche' }, error: null } : { data: null, error: { message: 'no existe' } }; },
-      list: async c => { const l = []; for (const k of await op('readonly', s => s.getAllKeys())) if (String(k).startsWith(`a/${c}/`)) l.push({ name: k.slice(c.length + 3), metadata: { size: (await leer(k)).length } }); return { data: l, error: null }; },
+      list: async c => { const l = []; if (!c) return { data: [...new Set((await op('readonly', s => s.getAllKeys())).filter(k => String(k).startsWith('a/')).map(k => k.split('/')[1]))].map(name => ({ name })), error: null }; for (const k of await op('readonly', s => s.getAllKeys())) if (String(k).startsWith(`a/${c}/`)) l.push({ name: k.slice(c.length + 3), metadata: { size: (await leer(k)).length } }); return { data: l, error: null }; },
       remove: async l => { for (const k of l) await quitar('a/' + k); return { error: null }; } }) },
     auth: {
       onAuthStateChange() {}, getSession: async () => ({ data: { session: { access_token: papel() } } }), getUser: async t => ({ data: { user: { id: t } }, error: null }),

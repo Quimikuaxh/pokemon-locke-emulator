@@ -304,6 +304,29 @@ async function expulsar(j: any, motivo: string) {
   const ab = await q(db.from('sesiones').update({ fin: new Date().toISOString(), motivo }).eq('jugador', j.id).is('fin', null).select('id, inicio'));
   for (const s of ab) await suceso(j.id, s.id, 'sesion_cierre', { motivo, duracion: Math.round((Date.now() - Date.parse(s.inicio)) / 1000) });
 }
+/** Deja la web lista para otro locke: fuera jugadores, cuentas, partidas, ROM randomizadas y registro. Si se corta, se repite y sigue por donde iba. */
+async function vaciarTodo() {
+  // Sin ROM no se puede entrar a jugar: nadie crea nada mientras se borra
+  await q(db.from('config').update({ rom_sha256: null, rom_nombre: null, perfil: null }).eq('id', 1));
+  // Se recorre el almacén, no las tablas, para no dejar restos de cargas a medias ni de cuentas borradas
+  const almacen = db.storage.from('partidas');
+  const listar = async (c: string) => { const { data, error } = await almacen.list(c, { limit: 1000 }); if (error) throw new Error(error.message); return data; };
+  for (;;) {
+    const carpetas = await listar(''); let borrados = 0;
+    for (const t of trozos(carpetas, 5)) await Promise.all(t.map(async (c: any) => {
+      const f = await listar(c.name); if (!f.length) return;
+      const { error } = await almacen.remove(f.map((x: any) => `${c.name}/${x.name}`)); if (error) throw new Error(error.message);
+      borrados += f.length;
+    }));
+    if (!borrados) break;
+  }
+  const admins = new Set((await q(db.from('admins').select('user_id'))).map((a: any) => a.user_id)), js = await q(db.from('jugadores').select('id'));
+  for (const t of trozos(js, 5)) await Promise.all(t.map(async (j: any) => {
+    if (admins.has(j.id)) return q(db.from('jugadores').delete().eq('id', j.id));   // conserva su cuenta de administrador
+    const { error } = await db.auth.admin.deleteUser(j.id); if (error) throw new Error(error.message);
+  }));
+  return js.length;
+}
 /** Borra los parches de un jugador, menos el que se diga. Se mira el almacén y no la tabla, por si alguna carga se quedó a medias. */
 async function quitarParches(id: string, salvo = '') {
   const { data, error } = await db.storage.from('partidas').list(id, { limit: 1000 });
@@ -461,6 +484,19 @@ const ADMIN: Record<string, (c: any) => Promise<unknown>> = {
     await q(db.from('randomizados').delete().eq('jugador', j.id)); await quitarParches(j.id);
     await suceso(j.id, null, 'randomizado', {});
     return { ok: true };
+  },
+  /** Enlace temporal para exportar el parche de un jugador. */
+  async admin_parche(c) {
+    const r = await q(db.from('randomizados').select('archivo').eq('jugador', uuid(c.jugador)).maybeSingle());
+    if (!r?.archivo) throw new Fallo(404, 'No tiene ROM randomizada');
+    const { data, error } = await db.storage.from('partidas').createSignedUrl(r.archivo, 600);
+    if (error) throw new Error(error.message);
+    return { url: data.signedUrl };
+  },
+  async admin_nuevo_locke(c) {
+    const cfg = await q(db.from('config').select('titulo').single());
+    if (c.confirmar !== cfg.titulo) throw new Fallo(400, 'El título escrito no coincide. No se ha borrado nada.');
+    return { jugadores: await vaciarTodo() };
   },
   async admin_borrar_partida(c) { return borrarPartida(await jugadorDe(c.jugador), 'administrador'); },
   async admin_reiniciar(c) {

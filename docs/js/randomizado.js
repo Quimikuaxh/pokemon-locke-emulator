@@ -5,13 +5,17 @@ import { nuevaClave, sellar, abrirSello, descifrar, aB64 } from './nucleo/cifrad
 import { aplicarParche } from './nucleo/parche.js';
 import { flujo } from './util.js';
 
-const sacarParche = (base, nueva) => new Promise((bien, mal) => {
+/** Hilo que trabaja sobre una ROM base. `pedir({ nueva })` saca su parche y `pedir({ parche })` lo pasa a .bps. */
+export function abrirHilo(base) {
   const hilo = new Worker(new URL('./nucleo/hilo-parche.js', import.meta.url), { type: 'module' });
-  const fin = f => x => { hilo.terminate(); f(x); };
-  hilo.onmessage = ({ data }) => data.error ? fin(mal)(new Error(data.error)) : fin(bien)(data.parche);
-  hilo.onerror = fin(() => mal(new Error('No se ha podido comparar las ROM. Puede faltar memoria: cierra otras pestañas.')));
-  hilo.postMessage({ base, nueva }, [base, nueva]);
-});
+  hilo.postMessage({ base }, [base]);
+  return { cerrar: () => hilo.terminate(), pedir: d => new Promise((bien, mal) => {
+    hilo.onmessage = ({ data }) => data.error ? mal(new Error(data.error)) : bien(data.r);
+    hilo.onerror = () => mal(new Error('No se han podido leer las ROM. Puede faltar memoria: cierra otras pestañas.'));
+    hilo.postMessage(d, d.nueva ? [d.nueva] : []);
+  }) };
+}
+async function sacarParche(base, nueva) { const hilo = abrirHilo(base); try { return await hilo.pedir({ nueva }); } finally { hilo.cerrar(); } }
 const codigo = b => new TextDecoder().decode(new Uint8Array(b, 12, 4));
 
 /** Administración: saca el parche de `nueva` y lo sube. `base`: archivo de la ROM del locke, o nada si este navegador ya la recuerda. */

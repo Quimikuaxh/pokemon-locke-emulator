@@ -1,3 +1,4 @@
+import { crc32 } from './zip.js';
 // Parche entre dos ROM: qué trozos de la nueva están en la base, y dónde, más los bytes que no están.
 // Encuentra también lo que ha cambiado de sitio: los randomizadores recolocan archivos dentro de la ROM, y comparando byte a byte
 // en la misma posición (como IPS) el parche saldría casi tan grande como el juego.
@@ -46,22 +47,45 @@ export function crearParche(base, nueva) {
   return r;
 }
 
-export function aplicarParche(base, parche) {
+/** Recorre las órdenes: a(bytes nuevos, dónde empieza en la base lo que se copia, cuánto). Devuelve el tamaño de la ROM nueva. */
+function recorrer(base, parche, a) {
   const mal = () => { throw new Error('El parche está dañado o no es de esta ROM'); };
   if (parche.length < CAB) mal();
   const v = new DataView(parche.buffer, parche.byteOffset, parche.byteLength), t = v.getUint32(8, true), fin = CAB + v.getUint32(12, true);
   if (v.getUint32(0, true) !== MARCA || v.getUint32(4, true) !== base.length || t > 0x20000000 || fin > parche.length) mal();
-  const r = new Uint8Array(t);
   let p = CAB, s = fin, o = 0, d = 0;
   const numero = () => { let x = 0, m = 1, b; do { if (p >= fin) mal(); b = parche[p++]; x += (b & 127) * m; m *= 128; } while (b > 127); return x; };
   while (p < fin) {
     const sueltos = numero(), largo = numero(), z = numero();
     d += z % 2 ? -(z + 1) / 2 : z / 2;
-    if (s + sueltos > parche.length || o + sueltos + largo > t) mal();
-    r.set(parche.subarray(s, s += sueltos), o); o += sueltos;
-    if (largo && (o + d < 0 || o + d + largo > base.length)) mal();
-    r.set(base.subarray(o + d, o + d + largo), o); o += largo;
+    const desde = o + sueltos + d;
+    if (s + sueltos > parche.length || o + sueltos + largo > t || largo && (desde < 0 || desde + largo > base.length)) mal();
+    a(parche.subarray(s, s + sueltos), desde, largo, o, t);
+    s += sueltos; o += sueltos + largo;
   }
   if (o !== t || s !== parche.length) mal();
+  return t;
+}
+
+export function aplicarParche(base, parche) {
+  let r = new Uint8Array(0);
+  recorrer(base, parche, (sueltos, desde, largo, o, t) => { if (!o) r = new Uint8Array(t); r.set(sueltos, o); r.set(base.subarray(desde, desde + largo), o + sueltos.length); });
   return r;
+}
+
+/** El mismo parche en formato .bps, para usarlo fuera de la web con los programas habituales. `crcBase`: para no repetir su cálculo. */
+export function aBps(base, parche, crcBase = crc32(base)) {
+  const r = [], cab = [], num = (l, v) => { for (;;) { const x = v % 128; v = Math.floor(v / 128); if (!v) { l.push(x | 128); return; } l.push(x); v--; } };
+  let copia = 0; const trozos = [], cierra = () => { if (r.length) { trozos.push(Uint8Array.from(r)); r.length = 0; } };
+  const t = recorrer(base, parche, (sueltos, desde, largo, o) => {
+    if (sueltos.length) { num(r, (sueltos.length - 1) * 4 + 1); cierra(); trozos.push(sueltos); }
+    if (!largo) return;
+    if (desde === o + sueltos.length) num(r, (largo - 1) * 4);
+    else { num(r, (largo - 1) * 4 + 2); const x = desde - copia; num(r, Math.abs(x) * 2 + (x < 0 ? 1 : 0)); copia = desde + largo; }
+  });
+  cierra(); cab.push(0x42, 0x50, 0x53, 0x31); num(cab, base.length); num(cab, t); num(cab, 0);
+  const f = new Uint8Array(cab.length + trozos.reduce((s, x) => s + x.length, 0) + 12), v = new DataView(f.buffer);
+  f.set(cab); let o = cab.length; for (const x of trozos) { f.set(x, o); o += x.length; }
+  v.setUint32(o, crcBase, true); v.setUint32(o + 4, crc32(aplicarParche(base, parche)), true); v.setUint32(o + 8, crc32(f.subarray(0, o + 8)), true);
+  return f;
 }
