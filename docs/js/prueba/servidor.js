@@ -752,7 +752,7 @@ async function sincronizar(jug, sesion, a, { restaurar = false } = {}) {
       if (ins.length) await suceso(jug.id, sesion, "muerte", { clave: m.clave, especie: m.especie, pokemon: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen), fuente: "partida" });
     }
   }
-  await q(db.from("jugadores").update({ medallas: a.medallas, medallas_max: a.medallasMax, tiempo: a.tiempo, ultimo_guardado: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", jug.id));
+  await q(db.from("jugadores").update({ medallas: a.medallas, medallas_max: a.medallasMax, insignias: a.insignias ?? null, tiempo: a.tiempo, ultimo_guardado: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", jug.id));
 }
 async function archivar(jug, sesion, gz, sha, a, avisos) {
   const id = crypto.randomUUID(), archivo = `${jug.id}/${id}.sav.gz`;
@@ -926,7 +926,7 @@ var ADMIN = {
     await expulsar(j, "reiniciado");
     await vaciarAlmacen(j.id);
     for (const t of ["partidas", "capturas", "muertes"]) await q(db.from(t).delete().eq("jugador", j.id));
-    await q(db.from("jugadores").update({ medallas: 0, tiempo: 0, ultimo_guardado: null }).eq("id", j.id));
+    await q(db.from("jugadores").update({ medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq("id", j.id));
     await suceso(j.id, null, "jugador_reiniciado");
     return { ok: true };
   },
@@ -944,7 +944,7 @@ async function borrarPartida(j, quien) {
   await expulsar(j, "borrada");
   await vaciarAlmacen(j.id);
   for (const t of ["partidas", "capturas"]) await q(db.from(t).delete().eq("jugador", j.id));
-  await q(db.from("jugadores").update({ medallas: 0, tiempo: 0, ultimo_guardado: null }).eq("id", j.id));
+  await q(db.from("jugadores").update({ medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq("id", j.id));
   await suceso(j.id, null, "partida_borrada", { quien, tiempo: p.tiempo, medallas: p.medallas });
   return { ok: true };
 }

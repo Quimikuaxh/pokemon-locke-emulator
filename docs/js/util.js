@@ -28,7 +28,12 @@ export function pie() {
   document.body.append(h('footer', { class: 'pie' }, h('strong', {}, 'Ignacio Pérez López'),
     h('p', {}, 'Es un proyecto de fans, no oficial y sin ánimo de lucro. Pokémon y sus nombres son marcas de Nintendo, Creatures Inc., GAME FREAK inc. y The Pokémon Company. Este sitio no está afiliado a ninguna de ellas.')));
 }
-export function medallas(n, max) {
-  return h('span', { class: 'medallas', role: 'img', 'aria-label': `${n} de ${max} medallas` },
-    Array.from({ length: max }, (_, i) => h('i', { class: i < n ? 'si' : '' })));
-}
+/** Tabla que en pantallas estrechas se convierte en fichas (CSS). Los `role` van escritos porque al cambiar `display` el navegador deja de tratarla como tabla.
+    filas: elementos hechos con `fila`, o un <tbody> ya montado. clase: 'fichas' (cada dato con su nombre) o la propia de esa tabla. */
+export const tabla = (cab, filas, clase = 'fichas') => h('div', { class: 'desliza' }, h('table', { class: clase, role: 'table' },
+  h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, cab.map(t => h('th', { scope: 'col', role: 'columnheader' }, t)))),
+  Array.isArray(filas) ? h('tbody', { role: 'rowgroup' }, filas) : filas));
+/** celdas: contenido de cada columna, o un <td> si necesita clase propia. */
+export const fila = (cab, celdas, clase = '') => h('tr', { class: clase, role: 'row' }, celdas.map((c, i) => {
+  const td = c instanceof HTMLTableCellElement ? c : h('td', {}, c); td.setAttribute('role', 'cell'); if (cab[i]) td.dataset.t = cab[i]; return td;
+}));

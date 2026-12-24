@@ -29,6 +29,7 @@ create table if not exists public.jugadores (
   ultimo_guardado timestamptz,
   creado timestamptz not null default now()
 );
+alter table public.jugadores add column if not exists insignias int;   -- qué medallas tiene: un bit por cada una (0-7 Johto, 8-15 Kanto). Nulo si el juego no lo dice
 create unique index if not exists jugadores_nick on public.jugadores (lower(nick));
 
 create table if not exists public.sesiones (
@@ -128,7 +129,8 @@ create or replace view public.publico_clasificacion as
          j.medallas, j.medallas_max, j.tiempo, j.ultimo_guardado,
          (select count(*)::int from public.capturas c where c.jugador = j.id) as capturas,
          exists (select 1 from public.sesiones s where s.jugador = j.id and s.fin is null
-                 and s.latido > now() - interval '3 minutes') as jugando
+                 and s.latido > now() - interval '3 minutes') as jugando,
+         j.insignias
   from public.jugadores j
   cross join lateral (select count(*)::int as n from public.muertes m where m.jugador = j.id and not m.anulada) d
   where j.activo;

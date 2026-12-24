@@ -231,7 +231,7 @@ async function sincronizar(jug: any, sesion: string | null, a: any, { restaurar 
       { onConflict: 'jugador,clave', ignoreDuplicates: true }).select('id'));
     if (ins.length) await suceso(jug.id, sesion, 'muerte', { clave: m.clave, especie: m.especie, pokemon: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen), fuente: 'partida' });
   }
-  await q(db.from('jugadores').update({ medallas: a.medallas, medallas_max: a.medallasMax, tiempo: a.tiempo, ultimo_guardado: new Date().toISOString() }).eq('id', jug.id));
+  await q(db.from('jugadores').update({ medallas: a.medallas, medallas_max: a.medallasMax, insignias: a.insignias ?? null, tiempo: a.tiempo, ultimo_guardado: new Date().toISOString() }).eq('id', jug.id));
 }
 
 async function archivar(jug: any, sesion: string | null, gz: Uint8Array, sha: string, a: any, avisos: string[]) {
@@ -376,7 +376,7 @@ const ADMIN: Record<string, (c: any) => Promise<unknown>> = {
     const j = await jugadorDe(c.jugador);
     await expulsar(j, 'reiniciado'); await vaciarAlmacen(j.id);
     for (const t of ['partidas', 'capturas', 'muertes']) await q(db.from(t).delete().eq('jugador', j.id));
-    await q(db.from('jugadores').update({ medallas: 0, tiempo: 0, ultimo_guardado: null }).eq('id', j.id));
+    await q(db.from('jugadores').update({ medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq('id', j.id));
     await suceso(j.id, null, 'jugador_reiniciado');
     return { ok: true };
   },
@@ -395,7 +395,7 @@ async function borrarPartida(j: any, quien: string) {
   if (!p) throw new Fallo(404, 'No hay ninguna partida guardada.');
   await expulsar(j, 'borrada'); await vaciarAlmacen(j.id);
   for (const t of ['partidas', 'capturas']) await q(db.from(t).delete().eq('jugador', j.id));
-  await q(db.from('jugadores').update({ medallas: 0, tiempo: 0, ultimo_guardado: null }).eq('id', j.id));
+  await q(db.from('jugadores').update({ medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq('id', j.id));
   await suceso(j.id, null, 'partida_borrada', { quien, tiempo: p.tiempo, medallas: p.medallas });
   return { ok: true };
 }

@@ -6,11 +6,25 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 
 ## Antes del torneo
 
-1. Desplegar en la cuenta de Supabase del locke y activar GitHub Pages (`README.md`).
-2. Activar la copia de seguridad diaria (repositorio `pokemon-locke-copias`). Necesita el paso 1.
-3. Probar con la ROM de Sacred Gold del torneo y 2 o 3 personas: guardar, cerrar, retomar, restaurar, capturas y muertes. La lectura de este hack no está probada con la ROM real.
-4. Medir el rendimiento en 2 o 3 móviles reales con la ROM del torneo, y de paso que los botones en pantalla resulten cómodos, antes de decir que se puede jugar en móvil: velocidad, sonido y memoria (en iPhone el navegador cierra la página si se pasa). Si va justo: probar con varios hilos, que en GitHub Pages necesitan un service worker para las cabeceras, y espaciar la lectura de memoria.
-5. Decidir si la clasificación la verá mucho público. Si es así, ponerle caché antes: se consulta cada 30 s por pestaña y el plan gratuito de Supabase incluye 5 GB de tráfico al mes.
+1. Entrada con Google (abajo, «Cuentas con Google»). Va antes de desplegar: cambia cómo se crean las cuentas.
+2. Desplegar en la cuenta de Supabase del locke (`README.md`).
+3. Activar la copia de seguridad diaria (repositorio `pokemon-locke-copias`). Necesita el paso 2.
+4. Probar con la ROM de Sacred Gold del torneo y 2 o 3 personas: guardar, cerrar, retomar, restaurar, capturas y muertes. La lectura de este hack no está probada con la ROM real.
+5. Medir el rendimiento en 2 o 3 móviles reales con la ROM del torneo, y de paso que los botones en pantalla resulten cómodos, antes de decir que se puede jugar en móvil: velocidad, sonido y memoria (en iPhone el navegador cierra la página si se pasa). Si va justo: probar con varios hilos, que en GitHub Pages necesitan un service worker para las cabeceras, y espaciar la lectura de memoria.
+6. Decidir si la clasificación la verá mucho público. Si es así, ponerle caché antes: se consulta cada 30 s por pestaña y el plan gratuito de Supabase incluye 5 GB de tráfico al mes.
+
+## Cuentas con Google
+
+Decidido (Jose, 24/12/2026): los jugadores entran con su cuenta de Google, como en `daily-pwt`. Sustituye al nombre y código de ahora.
+
+- Solo entra quien los administradores hayan dado de alta antes, por su correo. Esos son los jugadores del locke; con cualquier otra cuenta de Google no se crea nada ni se puede jugar.
+- La comprobación la hace el servidor con el correo verificado por Google. La página solo enseña el mensaje.
+- Los correos son datos personales: solo los ven los administradores, y no salen en ninguna vista `publico_*`.
+- En la ficha de cada jugador, los administradores cargan también su ROM randomizada. Se guarda como parche sobre la ROM base, no entera (abajo, «Que el jugador no tenga la ROM randomizada»).
+- Usar el botón oficial de Google con `signInWithIdToken`, como `daily-pwt` (su DEC-70). El cliente de Google es uno propio del locke, no el de `daily-pwt`: lo crea Jose, y también se usa en la cuenta de Supabase del locke.
+- `pokemon-locke-copias` restaura hoy las cuentas con código: hay que cambiarlo a la vez.
+- Los administradores entran también con Google.
+- El nombre público de cada jugador lo pone el administrador al darlo de alta.
 
 ## Ideas
 

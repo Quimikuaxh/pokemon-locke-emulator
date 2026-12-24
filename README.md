@@ -73,6 +73,7 @@ Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco
 
 ## Para programar
 - Ideas y pendientes: `PENDIENTE.md`. Normas de trabajo: `CLAUDE.md`.
+- Estilo: tema oscuro único, con los colores en las variables de `:root` de `docs/css/estilo.css` (no escribir colores sueltos si ya hay variable). Las tablas se hacen con `tabla` y `fila` de `docs/js/util.js`, que en móvil las convierten en fichas.
 - `npm test`: pruebas del lector de partidas y del rastreador.
 - `npm run test:e2e`: pruebas de la web en Chromium, WebKit y móvil (unos 2-3 min; la primera vez, `npm run test:e2e:instalar`). Van siempre en modo prueba, aunque `config.js` tenga los datos reales, y con un juego propio (`pruebas/juego-de-prueba.js`), sin ROM comerciales. `npm run test:e2e:humo` lanza solo lo básico, que es lo que corre GitHub en cada subida.
 - Para probar la página a mano sin ROM: `node pruebas/juego-de-prueba.js prueba.nds` y elegir ese archivo en modo prueba. `__xd.avisar({ titulo: 'Hola' })` en la consola enseña una ventanita.
