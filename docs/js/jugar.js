@@ -1,7 +1,8 @@
 import { sb, llamar, despedir, sesionActual, salir } from './api.js';
-import { $, h, pie, hace, plural } from './util.js';
+import { $, h, pie, hace, plural, flujo } from './util.js';
 import { entrada } from './acceso.js';
 import { leerRom, recordarRom, olvidarRom, huella } from './almacen.js';
+import { montarRom } from './randomizado.js';
 import { arrancar } from './emulador.js';
 import { Rastreador } from './nucleo/rastreador.js';
 import { analizarPartida } from './nucleo/partida.js';
@@ -28,13 +29,18 @@ async function elegirRom(aviso) {
     err.hidden = true; botones.forEach(b => b.disabled = true);
     try {
       progreso.textContent = 'Comprobando la ROM…';
-      const buf = await archivo.arrayBuffer();
+      let buf = await archivo.arrayBuffer();
       sha ||= await huella(buf);
       progreso.textContent = 'Conectando…';
       const par = await crearPar(), p = await llamar('iniciar', { rom: sha, navegador: navigator.userAgent, publica: par.publica });
       const llave = await recibirLlave(par.privada, p.entrega, p.sesion);
       if (!guardada || guardada.sha !== sha) await recordarRom({ archivo: new Blob([buf]), nombre: archivo.name || 'ROM', sha });
-      await jugar(new Uint8Array(buf), p, llave);
+      let rom;
+      try { rom = await montarRom(new Uint8Array(buf), p.randomizado, llave, p.sesion, t => { progreso.textContent = t; }); }
+      catch (e) { despedir('cerrar', { sesion: p.sesion }); throw e; }
+      buf = null;                                // con las dos en memoria, un móvil puede quedarse corto
+      const sitio = [rom]; rom = null;
+      await jugar(sitio, p, llave);
     } catch (e) {
       console.error(e);
       if (e.codigo === 'rom' && guardada) await olvidarRom();
@@ -61,11 +67,10 @@ async function elegirRom(aviso) {
     h('div', { class: 'fila' }, h('button', { class: 'chico', onclick: async () => { await salir(); empezar(); } }, 'Salir de la cuenta'), borrar)));
 }
 
-async function flujo(b, tipo) { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(tipo)).arrayBuffer()); }
 const resumen = b => { const u = new Uint32Array(b.buffer, b.byteOffset, b.byteLength >> 2); let a = 0x811C9DC5, c = 7; for (let i = 0; i < u.length; i++) { a = Math.imul(a ^ u[i], 0x01000193); c = (Math.imul(c, 31) + u[i]) | 0; } return a + ':' + c; };
 const uid = () => crypto.randomUUID();
 
-async function jugar(rom, p, llave) {
+async function jugar(sitio, p, llave) {
   document.body.classList.add('jugando');
   // En móviles y tabletas: botones en pantalla y los ajustes en un desplegable, para dejar sitio al juego
   const tactil = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('tactil', tactil);
@@ -105,9 +110,9 @@ async function jugar(rom, p, llave) {
 
   const inicial = p.partida ? await flujo(await descifrar(llave, p.partida, p.sesion, 'bajar'), new DecompressionStream('gzip')) : null;
   let juego;
-  try { juego = await arrancar({ contenedor: caja, rom, partida: inicial, turbo: p.turbo }); }
+  try { juego = await arrancar({ contenedor: caja, rom: sitio.pop(), partida: inicial, turbo: p.turbo }); }
   catch (e) { telon.replaceChildren(h('div', {}, 'No se ha podido arrancar el juego: ' + e.message)); despedir('cerrar', { sesion: p.sesion }); throw e; }
-  rom = null; telon.remove();
+  telon.remove();
   volumen.value = Math.round(juego.volumen() * 20) * 5; pintarVolumen(); ajustes.disabled = false;
 
   /* ── Sucesos ── */

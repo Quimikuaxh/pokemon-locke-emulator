@@ -415,12 +415,13 @@ var derivar = async (base, sesion, uso, extraible, usos) => S.deriveKey(
   usos
 );
 var gcm = (iv, sesion, uso) => ({ name: "AES-GCM", iv, additionalData: texto(uso + " " + sesion) });
-var juntar = (iv, c) => {
+var unir = (iv, c) => {
   const r = new Uint8Array(12 + c.byteLength);
   r.set(iv);
   r.set(new Uint8Array(c), 12);
-  return aB64(r);
+  return r;
 };
+var juntar = (iv, c) => aB64(unir(iv, c));
 var nuevoIv = () => crypto.getRandomValues(new Uint8Array(12));
 async function crearPar() {
   const p = await S.generateKey(CURVA, false, ["deriveBits"]);
@@ -498,6 +499,7 @@ var db = createClient(
   { auth: { persistSession: false, autoRefreshToken: false } }
 );
 var MAX_PARTIDAS = 3;
+var MAX_PARCHE = 17e6;
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -597,10 +599,19 @@ async function iniciar(jug, c) {
   if (!cfg.abierto) throw new Fallo(403, "El locke está cerrado por los administradores.");
   if (!cfg.rom_sha256 || !cfg.perfil) throw new Fallo(403, "Los administradores todavía no han elegido la ROM del locke.");
   if (c.rom !== cfg.rom_sha256) throw new Fallo(403, `Esa ROM no es la del locke${cfg.rom_nombre ? ` (se juega con «${cfg.rom_nombre}»)` : ""}.`, "rom");
+  const ran = await q(db.from("randomizados").select("*").eq("jugador", jug.id).maybeSingle());
+  if (ran && !ran.archivo) throw new Fallo(403, "Falta cargar tu ROM randomizada. Avisa a un administrador.");
+  if (ran && ran.base !== cfg.rom_sha256) throw new Fallo(403, "Tu ROM randomizada se hizo con otra ROM del locke. Avisa a un administrador.");
   const v = await vidasDe(jug);
   if (cfg.bloquear_sin_vidas && v.vidas <= 0) throw new Fallo(403, "Te has quedado sin vidas.");
   const previa = await ultimaPartida(jug.id);
   const gz = previa ? await bajar(previa.archivo) : null;
+  let url = "";
+  if (ran) {
+    const { data, error } = await db.storage.from("partidas").createSignedUrl(ran.archivo, 600);
+    if (error) throw new Error("No se ha podido leer el randomizado: " + error.message);
+    url = data.signedUrl;
+  }
   await avisarSinGuardar(jug, previa);
   const ahora = (/* @__PURE__ */ new Date()).toISOString();
   const abiertas = await q(db.from("sesiones").update({ fin: ahora, motivo: "reemplazada" }).eq("jugador", jug.id).is("fin", null).select("id, inicio"));
@@ -625,6 +636,7 @@ async function iniciar(jug, c) {
     medallas: previa ? jug.medallas : null,
     balls: balls[0]?.tipo === "poke_balls",
     rutas: [...new Set(rutas.map((x) => x.ruta))],
+    randomizado: ran && { id: ran.id, url, sha256: ran.sha256, clave: await cifrar(llave, deB64(ran.clave), ses.id, "randomizado") },
     propios: caps.map((x) => x.clave),
     muertos: mue.map((x) => x.clave),
     nick: jug.nick,
@@ -817,6 +829,23 @@ async function expulsar(j, motivo) {
   const ab = await q(db.from("sesiones").update({ fin: (/* @__PURE__ */ new Date()).toISOString(), motivo }).eq("jugador", j.id).is("fin", null).select("id, inicio"));
   for (const s of ab) await suceso(j.id, s.id, "sesion_cierre", { motivo, duracion: Math.round((Date.now() - Date.parse(s.inicio)) / 1e3) });
 }
+async function quitarParches(id, salvo = "") {
+  const { data, error } = await db.storage.from("partidas").list(id, { limit: 1e3 });
+  if (error) throw new Error(error.message);
+  const sobran = data.filter((f) => f.name.endsWith(".parche") && `${id}/${f.name}` !== salvo).map((f) => `${id}/${f.name}`);
+  if (sobran.length) {
+    const r = await db.storage.from("partidas").remove(sobran);
+    if (r.error) throw new Error(r.error.message);
+  }
+}
+async function sinEmpezar(id) {
+  if (await ultimaPartida(id)) throw new Fallo(409, "Este jugador ya tiene una partida guardada. Para cambiar su ROM hay que borrársela antes.");
+}
+async function randomizadoDe(id, sha) {
+  const r = await q(db.from("randomizados").select("archivo, sha256").eq("jugador", id).maybeSingle());
+  if (!r || r.sha256 !== sha) await sinEmpezar(id);
+  return r;
+}
 async function vaciarAlmacen(id) {
   const f = await q(db.from("partidas").select("archivo").eq("jugador", id));
   if (f.length) {
@@ -941,6 +970,45 @@ var ADMIN = {
     await suceso(j.id, null, "partida_restaurada", { de: p.momento, tiempo: a.tiempo, medallas: a.medallas });
     return { ok: true };
   },
+  /** Primer paso: dónde subir el parche. Va directo al almacén porque no cabe en una llamada a la función. */
+  async admin_randomizado_subir(c) {
+    const j = await jugadorDe(c.jugador), actual = await randomizadoDe(j.id, c.sha256);
+    await quitarParches(j.id, actual?.archivo || "");
+    const id = crypto.randomUUID(), { data, error } = await db.storage.from("partidas").createSignedUploadUrl(`${j.id}/${id}.parche`);
+    if (error) throw new Error(error.message);
+    return { id, ruta: data.path, token: data.token, max: MAX_PARCHE };
+  },
+  /** Segundo paso, con el parche ya subido. */
+  async admin_randomizado(c) {
+    const j = await jugadorDe(c.jugador), id = uuid(c.id), archivo = `${j.id}/${id}.parche`, actual = await randomizadoDe(j.id, c.sha256);
+    const cfg = await q(db.from("config").select("rom_sha256").single());
+    if (!cfg.rom_sha256 || c.base !== cfg.rom_sha256) throw new Fallo(400, "La ROM base no es la del locke");
+    if (!/^[0-9a-f]{64}$/.test(c.sha256) || !/^[A-Za-z0-9+/]{43}=$/.test(c.clave)) throw new Fallo(400, "Datos del randomizado no válidos");
+    const { data, error } = await db.storage.from("partidas").list(j.id, { limit: 1e3 });
+    if (error) throw new Error(error.message);
+    const bytes = data.find((f) => f.name === id + ".parche")?.metadata?.size;
+    if (!bytes) throw new Fallo(400, "El randomizado no ha llegado al servidor. Vuelve a intentarlo.");
+    if (bytes > MAX_PARCHE) {
+      await quitarParches(j.id, actual?.archivo || "");
+      throw new Fallo(413, "El randomizado es demasiado grande");
+    }
+    const nombre = String(c.nombre || "ROM").trim().slice(0, 120);
+    await expulsar(j, "randomizado");
+    await q(db.from("randomizados").delete().eq("jugador", j.id));
+    await q(db.from("randomizados").insert({ jugador: j.id, id, archivo, clave: c.clave, base: c.base, sha256: c.sha256, bytes, nombre }));
+    await quitarParches(j.id, archivo);
+    await suceso(j.id, null, "randomizado", { nombre });
+    return { ok: true };
+  },
+  async admin_quitar_randomizado(c) {
+    const j = await jugadorDe(c.jugador);
+    await sinEmpezar(j.id);
+    await expulsar(j, "randomizado");
+    await q(db.from("randomizados").delete().eq("jugador", j.id));
+    await quitarParches(j.id);
+    await suceso(j.id, null, "randomizado", {});
+    return { ok: true };
+  },
   async admin_borrar_partida(c) {
     return borrarPartida(await jugadorDe(c.jugador), "administrador");
   },
@@ -956,6 +1024,7 @@ var ADMIN = {
   async admin_borrar(c) {
     const j = await jugadorDe(c.jugador);
     await vaciarAlmacen(j.id);
+    await quitarParches(j.id);
     if (await esAdmin(j.id)) {
       await q(db.from("jugadores").delete().eq("id", j.id));
       return { ok: true };

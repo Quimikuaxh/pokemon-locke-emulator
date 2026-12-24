@@ -48,7 +48,7 @@ Web para jugar un locke comunitario de Pokémon (Nintendo DS) desde el navegador
 - **Ficheros generados**: `servidor/2-funcion-locke.ts` y `docs/js/prueba/servidor.js` salen de `servidor/fuente/locke.ts` y `docs/js/nucleo/`. No se editan a mano; se regeneran al tocar esas fuentes, y la función hay que volver a desplegarla en Supabase.
 - **`docs/emulador/` y `docs/vendor/`** son código de terceros: los ajustes del emulador van en `docs/js/emulador.js`.
 - **La ROM se identifica por su huella exacta**: otra versión o parche de Sacred Gold no entra.
-- **`pokemon-locke-copias` depende del esquema**: al cambiar tablas, el cubo `partidas`, `jugadores.correo` o la función `cuenta_de`, hay que actualizar allí `copiar.mjs` y `restaurar.mjs`.
+- **`pokemon-locke-copias` depende del esquema**: al cambiar tablas, el cubo `partidas`, `jugadores.correo`, la tabla `randomizados` o la función `cuenta_de`, hay que actualizar allí `copiar.mjs` y `restaurar.mjs`.
 
 ## Cierre de cualquier cambio
 

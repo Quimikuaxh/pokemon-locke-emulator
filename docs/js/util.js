@@ -37,3 +37,5 @@ export const tabla = (cab, filas, clase = 'fichas') => h('div', { class: 'desliz
 export const fila = (cab, celdas, clase = '') => h('tr', { class: clase, role: 'row' }, celdas.map((c, i) => {
   const td = c instanceof HTMLTableCellElement ? c : h('td', {}, c); td.setAttribute('role', 'cell'); if (cab[i]) td.dataset.t = cab[i]; return td;
 }));
+/** Pasa unos bytes por un CompressionStream o DecompressionStream. */
+export async function flujo(b, tipo) { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(tipo)).arrayBuffer()); }

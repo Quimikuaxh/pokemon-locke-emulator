@@ -1,7 +1,8 @@
 import { sb, llamar, sesionActual, salir, todo } from './api.js';
 import { $, h, pie, hace, fecha, tiempo, duracion, plural, tabla, fila } from './util.js';
 import { entrada } from './acceso.js';
-import { huella } from './almacen.js';
+import { huella, leerRom, recordarRom } from './almacen.js';
+import { cargarRandomizado, mb } from './randomizado.js';
 import { deB64 } from './nucleo/cifrado.js';
 import { iconoPokemon, iconoObjeto, iconoMedalla, iconoEntrenador } from './iconos.js';
 import { PERFILES, perfilPorCodigo } from './nucleo/partida.js';
@@ -23,9 +24,9 @@ async function empezar() {
 const acceso = aviso => app.replaceChildren(entrada({ titulo: 'Administración', texto: 'Solo para administradores del locke.', alEntrar: empezar, aviso }));
 
 async function cargar() {
-  const [c, js, pub] = await Promise.all([sb.from('config').select('*').single(), todo(() => sb.from('jugadores').select('*').order('nick')), todo(() => sb.from('publico_clasificacion').select('*').order('nick'))]);
+  const [c, js, pub, ran] = await Promise.all([sb.from('config').select('*').single(), todo(() => sb.from('jugadores').select('*').order('nick')), todo(() => sb.from('publico_clasificacion').select('*').order('nick')), todo(() => sb.from('randomizados').select('jugador').order('jugador'))]);
   cfg = c.data; const m = new Map(pub.map(x => [x.id, x]));
-  jugadores = js.map(j => ({ ...j, p: m.get(j.id) }));
+  jugadores = js.map(j => ({ ...j, p: m.get(j.id), sinRan: ran.length > 0 && !ran.some(r => r.jugador === j.id) }));   // si unos llevan randomizado y otro no, suele ser un olvido
 }
 function marco() {
   clearInterval(reloj);
@@ -44,7 +45,7 @@ async function hacer(accion, datos, bien, repintar = true) {
 }
 
 /* ─────────── Registro ─────────── */
-const MOTIVO = { jugador: 'lo cerró el jugador', sin_senal: 'dejó de dar señal (corte, cierre brusco o equipo suspendido)', reemplazada: 'abrió el juego en otra pestaña o equipo', restauracion: 'se restauró una copia', desactivado: 'cuenta desactivada', reiniciado: 'jugador reiniciado', borrada: 'se borró su partida', correo: 'se cambió su correo' };
+const MOTIVO = { jugador: 'lo cerró el jugador', sin_senal: 'dejó de dar señal (corte, cierre brusco o equipo suspendido)', reemplazada: 'abrió el juego en otra pestaña o equipo', restauracion: 'se restauró una copia', desactivado: 'cuenta desactivada', reiniciado: 'jugador reiniciado', borrada: 'se borró su partida', randomizado: 'se cambió su ROM', correo: 'se cambió su correo' };
 const AVISOS = { tiempo_retrocede: 'el tiempo de juego ha retrocedido', tiempo_imposible: 'el tiempo de juego ha subido más de lo posible', medallas_bajan: 'tiene menos medallas que antes', restaurada: 'copia restaurada',
   pokemon_cambiado: 'cambia algo que en un Pokémon no puede cambiar', pokemon_imposible: 'Pokémon con más entrenamiento del posible', niveles_rapidos: 'ha subido niveles demasiado deprisa', medalla_sin_ver: 'medalla que no se vio conseguir', objetos_sin_ver: 'objetos que no se vieron conseguir' };
 const avisoDe = (d, a) => (AVISOS[a] || a) + (d.detalle?.[a]?.length ? ` (${d.detalle[a].join(', ')})` : '');
@@ -76,7 +77,7 @@ const TIPOS = {
   reinicio: ['Reinicia la consola', d => d.tiempo_ahora === null || d.tiempo_ahora === undefined ? 'Volvió a la pantalla de título' : `Volvió atrás ${duracion(Math.max(0, d.tiempo_antes - d.tiempo_ahora))} de juego sin guardar`, 'sesion'],
   vidas_cambiadas: ['Vidas cambiadas', d => `De ${d.antes} a ${d.ahora}`], muerte_anulada: ['Muerte anulada', d => d.pokemon], muerte_restaurada: ['Muerte restaurada', d => d.pokemon],
   partida_borrada: ['Borra la partida', d => `${d.quien === 'jugador' ? 'La borró el propio jugador' : 'La borró un administrador'}. Tenía ${tiempo(d.tiempo)} jugadas y ${plural(d.medallas, 'medalla', 'medallas')}`, 'aviso-f'],
-  partida_restaurada: ['Copia restaurada', d => `La del ${fecha(d.de)} (${tiempo(d.tiempo)} jugadas)`, 'sesion'], jugador_reiniciado: ['Jugador reiniciado', () => 'Partidas, capturas y muertes borradas', 'sesion']
+  partida_restaurada: ['Copia restaurada', d => `La del ${fecha(d.de)} (${tiempo(d.tiempo)} jugadas)`, 'sesion'], randomizado: [d => d.nombre ? 'ROM randomizada cargada' : 'ROM randomizada quitada', d => d.nombre || 'Juega con la ROM del locke', 'sesion'], jugador_reiniciado: ['Jugador reiniciado', () => 'Partidas, capturas y muertes borradas', 'sesion']
 };
 const GRUPOS = { todo: ['Todo', null], sesiones: ['Sesiones y guardados', ['sesion_inicio', 'sesion_cierre', 'sin_guardar', 'sesion_reanudada', 'partida_guardada', 'partida_borrada', 'reinicio']], encuentros: ['Salvajes y capturas', ['inicial', 'salvaje', 'captura', 'no_capturado', 'obtenido', 'poke_balls']], combates: ['Combates y medallas', ['combate', 'combate_fin', 'medalla']], objetos: ['Objetos', ['objeto', 'poke_balls']], muertes: ['Muertes', ['muerte', 'muerte_anulada', 'muerte_restaurada']] };
 /** El detalle con su icono delante; el hueco se deja siempre para que los textos queden en columna. El equipo guardado va como 'Nombre nivel'. */
@@ -132,17 +133,41 @@ function verJugadores() {
         h('label', {}, 'Correo de Google', h('input', { name: 'correo', type: 'email', required: true, maxLength: 254, autocomplete: 'off', spellcheck: false })),
         h('label', {}, 'Vidas', h('input', { name: 'vidas', type: 'number', min: 0, max: 999, value: cfg.vidas_iniciales })), h('button', { class: 'principal' }, 'Dar de alta'))),
     h('section', { class: 'panel' }, h('h2', {}, plural(jugadores.length, 'jugador', 'jugadores')),
-      jugadores.length ? tabla(JUG, jugadores.map(j => fila(JUG, [[h('strong', {}, j.nick), !j.activo && h('span', { class: 'eti rojo' }, 'Desactivado'), j.p?.jugando && h('span', { class: 'eti verde' }, 'Jugando')].filter(Boolean),
+      jugadores.length ? tabla(JUG, jugadores.map(j => fila(JUG, [[h('strong', {}, j.nick), !j.activo && h('span', { class: 'eti rojo' }, 'Desactivado'), j.sinRan && h('span', { class: 'eti oro' }, 'Sin randomizar'), j.p?.jugando && h('span', { class: 'eti verde' }, 'Jugando')].filter(Boolean),
         num(j.p?.vidas ?? '-'), editorVidas(j), num(j.p?.muertes ?? '-'), num(j.medallas), num(tiempo(j.tiempo)), hace(j.ultimo_guardado),
         h('button', { class: 'chico', 'aria-label': 'Ver ficha de ' + j.nick, onclick: () => { detalle = j.id; marco(); } }, 'Ver ficha')]))) : h('p', { class: 'suave' }, 'Todavía no hay nadie dado de alta.')));
 }
 const editorVidas = j => h('form', { class: 'fila', onsubmit: e => { e.preventDefault(); hacer('admin_vidas', { jugador: j.id, vidas: e.target.v.value }, `Vidas de ${j.nick} actualizadas.`); } },
   h('input', { name: 'v', type: 'number', min: 0, max: 999, value: j.vidas, style: 'width:5rem;min-height:32px;padding:.2rem .5rem', 'aria-label': 'Vidas de ' + j.nick }), h('button', { class: 'chico' }, 'Poner'));
 
+/** ran: su fila de `randomizados`. empezada: ya tiene partida. recordada: este navegador tiene la ROM del locke. */
+function panelRandomizado(j, ran, empezada, recordada) {
+  const est = h('p', { class: 'suave', role: 'status' }), boton = h('button', { class: 'principal' }, ran ? 'Cambiar por esta' : 'Cargar');
+  const enviar = async e => {
+    e.preventDefault(); const f = e.target; boton.disabled = true; est.className = 'suave';
+    try {
+      await cargarRandomizado({ jugador: j.id, sha: cfg.rom_sha256, nueva: f.nueva.files[0], base: f.base?.files[0], progreso: t => { est.textContent = t; } });
+      await cargar(); marco(); avisar(`${j.nick} ya tiene su ROM randomizada.`);
+    } catch (x) { est.className = 'aviso mal'; est.textContent = x.message; boton.disabled = false; }
+  };
+  const archivo = (t, name) => h('label', {}, t, h('input', { type: 'file', name, accept: '.nds', required: true }));
+  const falta = ran && !ran.archivo;
+  return h('section', { class: 'panel' }, h('h2', {}, 'ROM randomizada'),
+    ran ? [h('p', { class: 'correo' }, ran.nombre, h('span', { class: 'eti ' + (falta ? 'rojo' : 'verde') }, falta ? 'Falta cargarla otra vez' : 'Cargada')), h('p', { class: 'suave' }, `Parche de ${mb(ran.bytes)}, del ${fecha(ran.momento)}.`)]
+      : h('p', {}, 'No tiene: juega con la ROM del locke tal cual.'),
+    ran && ran.base !== cfg.rom_sha256 && h('div', { class: 'aviso mal' }, 'Se hizo con otra ROM del locke. No podrá jugar hasta que cargues una nueva.'),
+    !cfg.rom_sha256 ? h('p', { class: 'suave' }, 'Antes hay que elegir la ROM del locke en «Ajustes del locke».')
+      : empezada && !falta ? h('p', { class: 'suave' }, 'Con la partida empezada no se puede cambiar. Para hacerlo, borra antes su partida.')
+      : h('form', { onsubmit: enviar }, h('p', { class: 'suave' }, falta && empezada ? 'Tiene que ser exactamente la misma que tenía.' : 'Elige la ROM ya randomizada, hecha a partir de la del locke. No se sube: solo se guardan los cambios. Conserva el archivo por si hay que volver a cargarla.'),
+        h('div', { class: 'campos' }, archivo('ROM randomizada', 'nueva'), !recordada && archivo('ROM del locke, sin randomizar', 'base')),
+        h('div', { class: 'fila' }, boton, ran && !empezada && h('button', { type: 'button', class: 'peligro', onclick: () => { if (confirm(`${j.nick} jugará con la ROM del locke sin randomizar. ¿Quitársela?`)) hacer('admin_quitar_randomizado', { jugador: j.id }, 'ROM randomizada quitada.'); } }, 'Quitar')), est));
+}
+
 async function verDetalle() {
   const id = detalle, j = jugadores.find(x => x.id === id); if (!j) { detalle = null; return verJugadores(); }
   cuerpo.replaceChildren(h('p', {}, 'Cargando…'));
-  const [mu, pa] = await Promise.all([todo(() => sb.from('muertes').select('*').eq('jugador', id).order('id')), todo(() => sb.from('partidas').select('*').eq('jugador', id).order('orden', { ascending: false }))]);
+  const [mu, pa, ran, rom] = await Promise.all([todo(() => sb.from('muertes').select('*').eq('jugador', id).order('id')), todo(() => sb.from('partidas').select('*').eq('jugador', id).order('orden', { ascending: false })),
+    sb.from('randomizados').select('*').eq('jugador', id).maybeSingle().then(r => r.data), leerRom()]);
   if (detalle !== id) return;
   const bajar = async p => { try { const { datos } = await llamar('admin_descargar', { partida: p.id }); const b = await new Response(new Blob([deB64(datos)]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();
     const a = h('a', { href: URL.createObjectURL(b), download: `${j.nick}-${p.momento.slice(0, 16).replace(/[:T]/g, '-')}.sav` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } catch (e) { avisar(e.message, true); } };
@@ -156,6 +181,7 @@ async function verDetalle() {
         pa.length > 0 && h('button', { class: 'peligro', onclick: () => { if (confirm(`Se borrarán para siempre las partidas guardadas de ${j.nick} y empezará el juego de nuevo. Sus muertes seguirán contando. ¿Seguir?`)) hacer('admin_borrar_partida', { jugador: id }, 'Partida borrada.'); } }, 'Borrar partida'),
         h('button', { class: 'peligro', onclick: () => { if (confirm(`Se borrarán para siempre las partidas, capturas y muertes de ${j.nick}, y empezará de cero. ¿Seguir?`)) hacer('admin_reiniciar', { jugador: id }, 'Jugador reiniciado.'); } }, 'Empezar de cero'),
         h('button', { class: 'peligro', onclick: async () => { if (prompt(`Se borrará para siempre a ${j.nick} con todo su registro. Escribe su nombre para confirmar.`) === j.nick) { detalle = null; hacer('admin_borrar', { jugador: id }, 'Jugador borrado.'); } } }, 'Borrar jugador'))),
+    panelRandomizado(j, ran, pa.length > 0, rom?.sha === cfg.rom_sha256),
     h('section', { class: 'panel' }, h('h2', {}, 'Muertes'), mu.length ? tabla(MUE, mu.map(m => fila(MUE, [[h('span', { class: 'poke' }, `${m.especie_nombre} Nv. ${m.nivel ?? '?'}`), m.anulada && h('span', { class: 'eti' }, 'Anulada: no quita vida')].filter(Boolean), m.ruta || '-', num(fecha(m.momento)),
       h('button', { class: 'chico', onclick: () => hacer('admin_muerte', { muerte: m.id, anulada: !m.anulada }) }, m.anulada ? 'Volver a contar' : 'Anular')], m.anulada ? 'muerto' : ''))) : h('p', { class: 'suave' }, 'Ninguna por ahora.')),
     h('section', { class: 'panel' }, h('h2', {}, 'Partidas guardadas'), h('p', { class: 'suave' }, 'Se conservan las 3 últimas. Si restauras una, el jugador seguirá desde ella la próxima vez que entre.'),
@@ -166,14 +192,15 @@ async function verDetalle() {
 /* ─────────── Ajustes ─────────── */
 function ajustes() {
   const est = h('p', { class: 'suave', role: 'status' }), sel = h('select', { name: 'perfil' }, h('option', { value: '' }, 'Elige el juego'), Object.entries(PERFILES).map(([k, p]) => h('option', { value: k, selected: cfg.perfil === k }, p.nombre)));
-  let rom = null;
+  let rom = null, archivo;
   const elegir = async e => { const f = e.target.files[0]; if (!f) return; est.textContent = 'Calculando la huella de la ROM…';
-    try { const b = await f.arrayBuffer(), c = new TextDecoder().decode(new Uint8Array(b, 12, 4)); rom = { rom_sha256: await huella(b), rom_nombre: f.name }; const p = perfilPorCodigo(c); if (p) sel.value = p;
+    try { const b = await f.arrayBuffer(), c = new TextDecoder().decode(new Uint8Array(b, 12, 4)); rom = { rom_sha256: await huella(b), rom_nombre: f.name }; archivo = f; const p = perfilPorCodigo(c); if (p) sel.value = p;
       est.textContent = p ? `ROM leída (código ${c}, ${PERFILES[p].nombre}). Pulsa «Guardar ajustes» para usarla.` : `No reconozco el código «${c}». Elige a mano en qué juego está basada.`; } catch (x) { est.textContent = 'No se ha podido leer: ' + x.message; } };
   cuerpo.replaceChildren(h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); const f = e.target;
     if (rom && !sel.value) return avisar('Elige en qué juego está basada la ROM.', true);
     if (rom && cfg.rom_sha256 && rom.rom_sha256 !== cfg.rom_sha256 && jugadores.some(j => j.ultimo_guardado) && !confirm('Ya hay partidas empezadas con la ROM anterior y todos tendrán que usar la nueva. ¿Cambiarla?')) return;
-    const r = await hacer('admin_config', { titulo: f.titulo.value, vidas_iniciales: f.vidas_iniciales.value, ...(sel.value && { perfil: sel.value }), turbo: f.turbo.checked, bloquear_sin_vidas: f.bloquear_sin_vidas.checked, abierto: f.abierto.checked, ...rom }, 'Ajustes guardados.'); if (r) $('#titulo').textContent = cfg.titulo; } },
+    const r = await hacer('admin_config', { titulo: f.titulo.value, vidas_iniciales: f.vidas_iniciales.value, ...(sel.value && { perfil: sel.value }), turbo: f.turbo.checked, bloquear_sin_vidas: f.bloquear_sin_vidas.checked, abierto: f.abierto.checked, ...rom }, 'Ajustes guardados.'); if (r) $('#titulo').textContent = cfg.titulo;
+    if (r && rom) await recordarRom({ archivo: new Blob([archivo]), nombre: archivo.name, sha: rom.rom_sha256 }); } },   // para no volver a pedirla al cargar randomizados
     h('h2', {}, 'Ajustes del locke'),
     h('div', { class: 'campos' }, h('label', {}, 'Título', h('input', { name: 'titulo', value: cfg.titulo, maxLength: 60, required: true })), h('label', {}, 'Vidas de los jugadores nuevos', h('input', { name: 'vidas_iniciales', type: 'number', min: 0, max: 999, value: cfg.vidas_iniciales, required: true }))),
     h('h3', {}, 'ROM del locke'), h('p', {}, cfg.rom_nombre ? ['Ahora se juega con ', h('strong', {}, cfg.rom_nombre), '.'] : 'Aún no hay ninguna elegida.', ' El archivo no se sube: solo se guarda su huella para comprobar que todos usan la misma.'),

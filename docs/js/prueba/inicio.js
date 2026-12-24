@@ -1,12 +1,12 @@
 // Modo prueba: se activa solo cuando js/config.js está vacío. La misma función del servidor corre en el navegador.
 import { createClient, transaccion, borrarTodo } from './falso.js';
 import { perfilPorCodigo } from '../nucleo/partida.js';
-import { olvidarRom } from '../almacen.js';
+import { olvidarRom, olvidarParche } from '../almacen.js';
 import { h } from '../util.js';
 
 document.body.dataset.papel = /admin(\.html)?$/.test(location.pathname) ? 'admin' : 'jugador';
 document.querySelector('.cab').after(h('div', { class: 'franja' }, 'Modo prueba: todo se guarda solo en este navegador. ', h('a', { href: 'admin.html' }, 'Ver la administración'), ' ',
-  h('button', { class: 'chico', onclick: async () => { if (confirm('Se borrarán la partida, el registro y la ROM recordada de esta prueba. ¿Seguir?')) { await borrarTodo(); await olvidarRom(); location.reload(); } } }, 'Empezar de cero')));
+  h('button', { class: 'chico', onclick: async () => { if (confirm('Se borrarán la partida, el registro y la ROM recordada de esta prueba. ¿Seguir?')) { await borrarTodo(); await olvidarRom(); await olvidarParche(); location.reload(); } } }, 'Empezar de cero')));
 
 window.supabase = { createClient };
 let atender, rom;

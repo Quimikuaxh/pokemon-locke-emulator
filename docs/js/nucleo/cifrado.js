@@ -12,7 +12,8 @@ const derivar = async (base, sesion, uso, extraible, usos) => S.deriveKey({ name
   await S.importKey('raw', base, 'HKDF', false, ['deriveKey']), AES, extraible, usos);
 // El contexto (sesión y sentido) va autenticado: lo cifrado para una cosa no vale para otra
 const gcm = (iv, sesion, uso) => ({ name: 'AES-GCM', iv, additionalData: texto(uso + ' ' + sesion) });
-const juntar = (iv, c) => { const r = new Uint8Array(12 + c.byteLength); r.set(iv); r.set(new Uint8Array(c), 12); return aB64(r); };
+const unir = (iv, c) => { const r = new Uint8Array(12 + c.byteLength); r.set(iv); r.set(new Uint8Array(c), 12); return r; };
+const juntar = (iv, c) => aB64(unir(iv, c));
 const nuevoIv = () => crypto.getRandomValues(new Uint8Array(12));
 
 /** Par de claves de un solo uso. `publica` se envía al otro lado. */
@@ -42,3 +43,9 @@ export async function recibirLlave(privada, entrega, sesion) {
 export async function cifrar(llave, datos, sesion, sentido) { const iv = nuevoIv(); return juntar(iv, await S.encrypt(gcm(iv, sesion, sentido), llave, datos)); }
 /** Falla si se ha tocado algo o si no era para esa sesión y ese sentido. */
 export async function descifrar(llave, cifrado, sesion, sentido) { const b = deB64(cifrado); return new Uint8Array(await S.decrypt(gcm(b.subarray(0, 12), sesion, sentido), llave, b.subarray(12))); }
+
+// El randomizado de cada jugador se guarda ya cifrado en el almacén, con su propia clave: así puede bajarse directo y quedarse en el navegador.
+const conClave = (clave, uso) => S.importKey('raw', deB64(clave), 'AES-GCM', false, [uso]);
+export const nuevaClave = () => aB64(crypto.getRandomValues(new Uint8Array(32)));
+export async function sellar(clave, datos, id) { const iv = nuevoIv(); return unir(iv, await S.encrypt(gcm(iv, id, 'randomizado'), await conClave(clave, 'encrypt'), datos)); }
+export async function abrirSello(clave, b, id) { return new Uint8Array(await S.decrypt(gcm(b.subarray(0, 12), id, 'randomizado'), await conClave(clave, 'decrypt'), b.subarray(12))); }

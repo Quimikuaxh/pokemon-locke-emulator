@@ -60,6 +60,15 @@ Guarda con **Commit changes**. Cuando desaparezca la franja de «Modo prueba», 
 Entra en `admin.html`:
 1. **Ajustes del locke**: elige el archivo `.nds` y las vidas. El archivo no se sube; solo se guarda su huella.
 2. **Jugadores**: da de alta a cada uno con su nombre, que es el que sale en la clasificación, y su correo de Google. El correo solo lo ven los administradores. Si te equivocas, cámbialo desde su ficha: el anterior deja de servir.
+3. Si se juega con randomizado, en la ficha de cada jugador, **ROM randomizada**: elige la suya, hecha a partir de la ROM del locke.
+
+### ROM randomizada
+- Cada jugador puede tener una distinta. Todos eligen en su navegador la misma ROM del locke, sin randomizar, y la web la convierte en la suya al arrancar.
+- La ROM no se sube: el navegador del administrador la compara con la del locke y sube solo los cambios (el parche), cifrados. En el navegador del jugador quedan la ROM del locke y el parche, también cifrado, pero nunca la ROM randomizada.
+- Quien no tenga, juega con la ROM del locke tal cual. Si unos tienen y otros no, la lista de jugadores marca «Sin randomizar».
+- Con la partida empezada no se puede cambiar. Si hace falta, hay que borrarle antes la partida.
+- Si se cambia la ROM del locke, hay que volver a cargarlas todas.
+- **Guarda los archivos `.nds` randomizados**: la copia de seguridad no los incluye. Se descartó apuntar la semilla y los ajustes en la web: no los necesita, y guardar el archivo es más seguro que confiar en regenerarlo igual.
 
 ## Cómo funciona el seguimiento
 - **Medallas y capturas públicas** salen de la partida guardada dentro del juego. Si alguien captura y reinicia sin guardar, la captura queda en el registro de administradores, pero no en la clasificación.

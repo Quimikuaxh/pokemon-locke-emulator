@@ -102,6 +102,19 @@ create table if not exists public.muertes (
   unique (jugador, clave)
 );
 
+-- La ROM randomizada de cada jugador, como parche cifrado sobre la ROM del locke. Quien no tenga fila juega con la ROM tal cual
+create table if not exists public.randomizados (
+  jugador uuid primary key references public.jugadores on delete cascade,
+  id uuid not null,
+  archivo text,                        -- nulo tras restaurar una copia de seguridad: hay que volver a cargarlo
+  clave text,                          -- con la que está cifrado el archivo
+  base text not null check (base ~ '^[0-9a-f]{64}$'),       -- huella de la ROM sobre la que se aplica
+  sha256 text not null check (sha256 ~ '^[0-9a-f]{64}$'),   -- huella de la ROM randomizada
+  nombre text not null,
+  bytes int not null,
+  momento timestamptz not null default now()
+);
+
 -- ───────────── Permisos: por defecto nadie ve nada ─────────────
 create or replace function public.es_admin() returns boolean
 language sql stable security definer set search_path = '' as
@@ -110,7 +123,7 @@ $$ select exists (select 1 from public.admins where user_id = auth.uid()) $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['config','admins','jugadores','sesiones','eventos','partidas','capturas','muertes'] loop
+  foreach t in array array['config','admins','jugadores','sesiones','eventos','partidas','capturas','muertes','randomizados'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant select on public.%I to authenticated', t);

@@ -34,15 +34,10 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
   - Comprobar con la ROM que los mapas con salvajes son los mismos en Sacred Gold.
   - Por decidir (Jose): qué otros avisos hay, por ejemplo al perder la captura de una ruta, y qué pasa con repetidos, variocolores, regalos y huevos.
 - **Que el jugador no pueda sacar su save.** El cifrado de la partida en los envíos, en los dos sentidos, ya está (`docs/js/nucleo/cifrado.js`). La detección de partidas manipuladas en el servidor, también (`docs/js/nucleo/comparar.js`): falta comprobar con la ROM que el juego normal no da falsos avisos. El cifrado disuade, pero no lo impide del todo: el emulador corre en el navegador del jugador y necesita la partida descifrada (`README.md`, «Límites»). Detalle en `privado/save.md`, que no se sube.
-- **Que el jugador no tenga la ROM randomizada.** Cada uno carga su ROM base y la web le aplica en memoria el randomizado, guardado como parche en un almacén privado del servidor. Se descarta guardar la ROM entera: sería distribuir el juego, y pesa mucho más. Como con el save, dificulta sacarla, pero no lo impide del todo. Previsto (Jose, 23/12/2026, sin cerrar): un randomizado distinto por jugador. Eso implica:
-  - los administradores cargan en la ficha de cada jugador su ROM randomizada, y la web saca el parche y sube solo eso (Jose, 24/12/2026)
-  - el panel de administración asigna a cada jugador su parche, y la huella que se comprueba es la de la ROM base, común a todos
-  - por cada jugador se guardan la semilla, la configuración y la versión del randomizador, visibles solo para administradores: con eso y la misma ROM base se regenera su ROM. La copia de seguridad (`pokemon-locke-copias`) incluye esos datos en vez de los parches, que ocupan más. Por comprobar: que dos generaciones con la misma semilla den un archivo idéntico
-  - la web usa el parche, no la semilla: randomizar en el navegador o en el servidor obligaría a portar el randomizador, y la semilla en manos del jugador le bastaría para generar su ROM en local
-  - el parche no se cambia con la partida empezada
-  - el parche se aplica en memoria en cada arranque y la ROM resultante no se guarda nunca en el navegador. En el navegador quedan solo la ROM base y un parche: el nuevo sustituye al anterior, para que no se acumulen. Para no descargarlo cada vez, se guarda cifrado en el navegador y el servidor da la clave al iniciar sesión de juego
-
-  Por comprobar antes de programarlo: que Sacred Gold randomizado se lea bien, y cuánto pesa cada parche. Con 30 jugadores tienen que caber junto a los saves en 1 GB (unos 17 MB por parche como mucho). Medir también el tiempo de arranque y la memoria, sobre todo en móvil.
+- **ROM randomizada por jugador.** Hecha (`README.md`, «ROM randomizada»), pero solo probada con un juego de prueba. Comprobar con la ROM base y una randomizada:
+  - que Sacred Gold randomizado se lea bien: capturas, rutas, entrenadores y objetos
+  - cuánto pesa el parche. Con 30 jugadores tienen que caber junto a las partidas en 1 GB, y por eso el máximo está en 17 MB (`MAX_PARCHE`)
+  - el tiempo de arranque y la memoria, sobre todo en móvil: durante un momento están en memoria la ROM base y la randomizada
 
 - **Ruleta de premios y wondertrade** (Jose, 23/12/2026; más adelante, detalle por definir). Se podrán usar tras ciertos puntos de la partida, se verán en la web, y la propia web meterá el premio o el Pokémon en el save, como con PKHeX. A tener en cuenta:
   - lo hace el servidor sobre la última partida guardada, nunca el navegador, y queda en el registro
