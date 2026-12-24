@@ -70,6 +70,27 @@ test('ventanitas: se quitan solas, se cierran y no pasan de tres', async ({ page
   expect(await enElJuego(page)).toBe(true);
 });
 
+test('un recordatorio se recoge hasta su icono, se vuelve a desplegar y se cierra en los dos estados', async ({ page }) => {
+  await jugar(page);
+  const poner = () => page.evaluate(() => __xd.avisar({ titulo: 'Ruta 29: puedes capturar', texto: 'Solo cuenta el primer salvaje.', recordatorio: true, dura: 3000 }));
+  const caja = page.locator('.ventanita'), texto = page.getByText('Ruta 29: puedes capturar'), icono = page.getByRole('button', { name: /^Aviso: Ruta 29/ }), cerrar = page.getByRole('button', { name: 'Cerrar el aviso: Ruta 29' });
+  const foto = async n => { if (process.env.CAPTURAS) for (const [v, width, height] of [['esc', 1280, 800], ['mov', 360, 740], ['tum', 667, 331]]) { await page.setViewportSize({ width, height }); await page.locator('.consola').screenshot({ path: `${process.env.CAPTURAS}/${n}-${v}.png` }); } };
+  await poner();
+  await expect(texto).toBeVisible();
+  await expect(texto).toBeHidden(); await expect(caja).toBeVisible(); await expect(icono).toHaveAttribute('aria-expanded', 'false');
+  await foto('rec');
+  await icono.click();
+  await expect(texto).toBeVisible(); expect(await enElJuego(page)).toBe(true);
+  await foto('des');
+  await page.mouse.move(1, 1);
+  await expect(texto).toBeHidden();
+  await cerrar.click();
+  await expect(caja).toHaveCount(0); expect(await enElJuego(page)).toBe(true);
+  await poner();
+  await cerrar.click();
+  await expect(caja).toHaveCount(0);
+});
+
 test('las ventanitas se ven a pantalla completa', async ({ page, browserName }) => {
   test.skip(browserName === 'webkit', 'WebKit de Playwright no abre la pantalla completa');
   await jugar(page);

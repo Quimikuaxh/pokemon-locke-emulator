@@ -85,6 +85,9 @@ test('avisa al entrar en una ruta donde aún se puede capturar, y no después de
   await poner(R29, true);
   await page.waitForTimeout(4000);   // dos lecturas de memoria para darlo por cierto
   await expect.poll(() => page.evaluate(() => __xd.estado().cola), { timeout: 20_000 }).toBe(0);
+  await expect(aviso).toBeVisible();   // el recordatorio sigue mientras dura el encuentro
+  await poner(R30);
+  await expect(aviso).toHaveCount(0);
 
   await entrar();
   await poner(R29);

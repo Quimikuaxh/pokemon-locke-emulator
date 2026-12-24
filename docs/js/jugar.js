@@ -121,14 +121,19 @@ async function jugar(sitio, p, llave) {
 
   /* ── Sucesos ── */
   let cola = [], enviando = false, ultimoEnvio = Date.now();
+  let contaba = null, quitarRuta = () => {};
   const rastro = new Rastreador({ propios: p.propios, muertos: p.muertos, medallas: p.medallas, balls: p.balls, rutas: p.rutas, alLlegar: rutaNueva, emitir: (tipo, datos) => {
     cola.push({ uid: uid(), tipo, datos, momento: new Date().toISOString() });
+    // El recordatorio de la ruta sobra en cuanto se resuelve el encuentro que contaba
+    if (tipo === 'salvaje' && datos.primero) contaba = datos.clave;
+    else if (contaba && datos.clave === contaba && (tipo === 'captura' || tipo === 'no_capturado')) { contaba = null; quitarRuta(); }
     if (tipo === 'muerte') vidas.textContent = Math.max(0, +vidas.textContent - 1);
   } });
 
   const jugado = () => rastro.ultimo?.tiempo ?? null;   // para saber en el servidor si se cierra sin guardar
   function rutaNueva(ruta) {
-    avisar({ titulo: `${ruta}: puedes capturar`, texto: 'Solo cuenta el primer salvaje.', ball: true, dura: 12000 });
+    quitarRuta();   // solo se recuerda la última ruta
+    quitarRuta = avisar({ titulo: `${ruta}: puedes capturar`, texto: 'Solo cuenta el primer salvaje.', recordatorio: true });
   }
   const fallo = e => {
     if (fin) return;
