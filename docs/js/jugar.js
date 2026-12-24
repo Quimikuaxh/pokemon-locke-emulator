@@ -144,7 +144,7 @@ async function jugar(sitio, p, llave) {
   }
 
   /* ── Memoria de la consola ── */
-  const hilo = new Worker(new URL('./nucleo/trabajador.js', import.meta.url), { type: 'module' });
+  const hilo = new Worker(import.meta.resolve('./generado/trabajador.js'), { type: 'module' });
   let ocupado = false, bufer = null;
   hilo.onmessage = ({ data }) => { ocupado = false; bufer = data.ram; if (data.error) console.error(data.error); else if (!fin) rastro.leer(data.r); };
   hilo.onerror = e => { ocupado = false; console.error(e.message); };

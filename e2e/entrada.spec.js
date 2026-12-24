@@ -9,7 +9,7 @@ const CREDENCIAL = `${b64({ alg: 'RS256' })}.${b64({ email: 'ñu@gmail.com' })}.
 /** respuesta: lo que contesta Supabase a la credencial. Devuelve lo que se le ha enviado. */
 async function conServidor(page, respuesta, tablas = {}) {
   const enviado = [];
-  await page.route('**/js/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "export const SUPABASE_URL = 'https://locke.supabase.co', CLAVE_PUBLICA = 'sb_publishable_prueba', CLIENTE_GOOGLE = 'cliente-de-prueba';" }));
+  await page.route('**/js/config.js*', r => r.fulfill({ contentType: 'text/javascript', body: "export const SUPABASE_URL = 'https://locke.supabase.co', CLAVE_PUBLICA = 'sb_publishable_prueba', CLIENTE_GOOGLE = 'cliente-de-prueba';" }));
   await page.route('https://accounts.google.com/gsi/client', r => r.fulfill({ contentType: 'text/javascript', body: `
     let o; window.google = { accounts: { id: { initialize(x) { o = x; window.pedido = { cliente: x.client_id, nonce: x.nonce }; },
       renderButton(s) { const b = document.createElement('button'); b.textContent = 'Iniciar sesión con Google'; b.onclick = () => o.callback({ credential: '${CREDENCIAL}' }); s.append(b); } } } };` }));

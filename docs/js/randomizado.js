@@ -7,7 +7,7 @@ import { flujo } from './util.js';
 
 /** Hilo que trabaja sobre una ROM base. `pedir({ nueva })` saca su parche y `pedir({ parche })` lo pasa a .bps. */
 export function abrirHilo(base) {
-  const hilo = new Worker(new URL('./nucleo/hilo-parche.js', import.meta.url), { type: 'module' });
+  const hilo = new Worker(import.meta.resolve('./generado/hilo-parche.js'), { type: 'module' });
   hilo.postMessage({ base }, [base]);
   return { cerrar: () => hilo.terminate(), pedir: d => new Promise((bien, mal) => {
     hilo.onmessage = ({ data }) => data.error ? mal(new Error(data.error)) : bien(data.r);

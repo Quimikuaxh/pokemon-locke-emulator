@@ -13,7 +13,7 @@ const espiarRed = page => page.evaluate(() => {
   window.fetch = async (u, o) => { const r = await f(u, o); if (o?.body) red.push({ ...JSON.parse(o.body), respuesta: await r.clone().json() }); return r; };
 });
 /** Emulador de mentira: así se comprueba la página sin depender de que un juego guarde. `guardar(save)` hace de guardado del juego. */
-const falso = page => page.route('**/js/emulador.js', r => r.fulfill({ contentType: 'text/javascript', body: `
+const falso = page => page.route('**/js/emulador.js*', r => r.fulfill({ contentType: 'text/javascript', body: `
   export async function arrancar({ partida }) {
     let save = partida; window.falso = { recibida: partida, guardar: s => { save = s; } };
     return { emu: { paused: false }, ram: () => window.falso.ram?.slice() ?? null, partida: () => save, pausar() {}, volumen: () => 0.5, abrirControles() {}, enfocar() {}, pulsar() {} };
