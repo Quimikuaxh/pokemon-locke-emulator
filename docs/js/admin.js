@@ -89,7 +89,7 @@ const filtro = { jugador: '', grupo: 'todo' };
 function registro() {
   const tb = h('tbody', { role: 'rowgroup' }), mas = h('button', { onclick: () => pedir('viejos') }, 'Ver anteriores'), vacio = h('p', { class: 'suave', hidden: true }, 'No hay nada registrado con este filtro.');
   let arriba = 0, abajo = Infinity, en_curso = false;
-  const nick = id => jugadores.find(j => j.id === id)?.nick || '—';
+  const nick = id => jugadores.find(j => j.id === id)?.nick || '-';
   const cab = ['Cuándo', 'Jugador', 'Qué', 'Detalle'], suceso = e => { const t = TIPOS[e.tipo] || [e.tipo, d => JSON.stringify(d)], c = typeof t[2] === 'function' ? t[2](e.datos) : t[2] || '';
     return fila(cab, [h('td', { class: 't num' }, fecha(e.momento)), h('strong', {}, nick(e.jugador)), typeof t[0] === 'function' ? t[0](e.datos) : t[0], conIcono(e, t[1](e.datos))], c); };
   async function pedir(que) {
@@ -133,7 +133,7 @@ function verJugadores() {
         h('label', {}, 'Vidas', h('input', { name: 'vidas', type: 'number', min: 0, max: 999, value: cfg.vidas_iniciales })), h('button', { class: 'principal' }, 'Dar de alta'))),
     h('section', { class: 'panel' }, h('h2', {}, plural(jugadores.length, 'jugador', 'jugadores')),
       jugadores.length ? tabla(JUG, jugadores.map(j => fila(JUG, [[h('strong', {}, j.nick), !j.activo && h('span', { class: 'eti rojo' }, 'Desactivado'), j.p?.jugando && h('span', { class: 'eti verde' }, 'Jugando')].filter(Boolean),
-        num(j.p?.vidas ?? '—'), editorVidas(j), num(j.p?.muertes ?? '—'), num(j.medallas), num(tiempo(j.tiempo)), hace(j.ultimo_guardado),
+        num(j.p?.vidas ?? '-'), editorVidas(j), num(j.p?.muertes ?? '-'), num(j.medallas), num(tiempo(j.tiempo)), hace(j.ultimo_guardado),
         h('button', { class: 'chico', 'aria-label': 'Ver ficha de ' + j.nick, onclick: () => { detalle = j.id; marco(); } }, 'Ver ficha')]))) : h('p', { class: 'suave' }, 'Todavía no hay nadie dado de alta.')));
 }
 const editorVidas = j => h('form', { class: 'fila', onsubmit: e => { e.preventDefault(); hacer('admin_vidas', { jugador: j.id, vidas: e.target.v.value }, `Vidas de ${j.nick} actualizadas.`); } },
@@ -156,10 +156,10 @@ async function verDetalle() {
         pa.length > 0 && h('button', { class: 'peligro', onclick: () => { if (confirm(`Se borrarán para siempre las partidas guardadas de ${j.nick} y empezará el juego de nuevo. Sus muertes seguirán contando. ¿Seguir?`)) hacer('admin_borrar_partida', { jugador: id }, 'Partida borrada.'); } }, 'Borrar partida'),
         h('button', { class: 'peligro', onclick: () => { if (confirm(`Se borrarán para siempre las partidas, capturas y muertes de ${j.nick}, y empezará de cero. ¿Seguir?`)) hacer('admin_reiniciar', { jugador: id }, 'Jugador reiniciado.'); } }, 'Empezar de cero'),
         h('button', { class: 'peligro', onclick: async () => { if (prompt(`Se borrará para siempre a ${j.nick} con todo su registro. Escribe su nombre para confirmar.`) === j.nick) { detalle = null; hacer('admin_borrar', { jugador: id }, 'Jugador borrado.'); } } }, 'Borrar jugador'))),
-    h('section', { class: 'panel' }, h('h2', {}, 'Muertes'), mu.length ? tabla(MUE, mu.map(m => fila(MUE, [[h('span', { class: 'poke' }, `${m.especie_nombre} Nv. ${m.nivel ?? '?'}`), m.anulada && h('span', { class: 'eti' }, 'Anulada: no quita vida')].filter(Boolean), m.ruta || '—', num(fecha(m.momento)),
+    h('section', { class: 'panel' }, h('h2', {}, 'Muertes'), mu.length ? tabla(MUE, mu.map(m => fila(MUE, [[h('span', { class: 'poke' }, `${m.especie_nombre} Nv. ${m.nivel ?? '?'}`), m.anulada && h('span', { class: 'eti' }, 'Anulada: no quita vida')].filter(Boolean), m.ruta || '-', num(fecha(m.momento)),
       h('button', { class: 'chico', onclick: () => hacer('admin_muerte', { muerte: m.id, anulada: !m.anulada }) }, m.anulada ? 'Volver a contar' : 'Anular')], m.anulada ? 'muerto' : ''))) : h('p', { class: 'suave' }, 'Ninguna por ahora.')),
     h('section', { class: 'panel' }, h('h2', {}, 'Partidas guardadas'), h('p', { class: 'suave' }, 'Se conservan las 3 últimas. Si restauras una, el jugador seguirá desde ella la próxima vez que entre.'),
-      pa.length ? tabla(PAR, pa.map((p, i) => fila(PAR, [h('td', { class: 'num' }, fecha(p.momento), i === 0 && h('span', { class: 'eti verde' }, 'Actual')), num(tiempo(p.tiempo)), num(p.medallas), p.avisos.map(a => AVISOS[a] || a).join('; ') || '—',
+      pa.length ? tabla(PAR, pa.map((p, i) => fila(PAR, [h('td', { class: 'num' }, fecha(p.momento), i === 0 && h('span', { class: 'eti verde' }, 'Actual')), num(tiempo(p.tiempo)), num(p.medallas), p.avisos.map(a => AVISOS[a] || a).join('; ') || '-',
         h('div', { class: 'fila' }, h('button', { class: 'chico', onclick: () => bajar(p) }, 'Descargar .sav'), i > 0 && h('button', { class: 'chico', onclick: () => { if (confirm(`${j.nick} volverá a la partida del ${fecha(p.momento)}. Si está jugando, se le cerrará el juego. ¿Restaurar?`)) hacer('admin_restaurar', { partida: p.id }, 'Copia restaurada.'); } }, 'Restaurar'))]))) : h('p', { class: 'suave' }, 'Todavía no ha guardado.')));
 }
 

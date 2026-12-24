@@ -83,5 +83,5 @@ function porRutas() {
   const nick = new Map(clasif.map(j => [j.id, j.nick])), g = new Map();
   for (const c of rutas) { if (!g.has(c.ruta)) g.set(c.ruta, []); g.get(c.ruta).push(c); }
   return [...g].sort((a, b) => a[0].localeCompare(b[0], 'es', { numeric: true }))
-    .map(([r, f]) => h('section', { class: 'panel' }, h('h2', {}, r), lista(f, c => nick.get(c.jugador) || '—', 'Jugador')));
+    .map(([r, f]) => h('section', { class: 'panel' }, h('h2', {}, r), lista(f, c => nick.get(c.jugador) || '-', 'Jugador')));
 }

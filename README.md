@@ -82,14 +82,14 @@ Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco
 
 ## Para programar
 - Ideas y pendientes: `PENDIENTE.md`. Normas de trabajo: `CLAUDE.md`.
-- Estilo: tema oscuro único, con los colores en las variables de `:root` de `docs/css/estilo.css` (no escribir colores sueltos si ya hay variable). Las tablas se hacen con `tabla` y `fila` de `docs/js/util.js`, que en móvil las convierten en fichas.
+- Estilo: tema oscuro único, con los colores en las variables de `:root` de `docs/css/estilo.css` (no escribir colores sueltos si ya hay variable). Una sola fuente, de un solo grosor: se destaca con tamaño y color, no con negrita; los tamaños, con `--mini`, `--grande` y `--enorme`. Las tablas se hacen con `tabla` y `fila` de `docs/js/util.js`, que en móvil las convierten en fichas.
 - `npm test`: pruebas del lector de partidas y del rastreador.
 - `npm run test:e2e`: pruebas de la web en Chromium, WebKit y móvil (unos 2-3 min; la primera vez, `npm run test:e2e:instalar`). Van siempre en modo prueba, aunque `config.js` tenga los datos reales, y con un juego propio (`pruebas/juego-de-prueba.js`), sin ROM comerciales. `npm run test:e2e:humo` lanza solo lo básico, que es lo que corre GitHub en cada subida.
 - Para probar la página a mano sin ROM: `node pruebas/juego-de-prueba.js prueba.nds` y elegir ese archivo en modo prueba. `__xd.avisar({ titulo: 'Hola' })` en la consola enseña una ventanita.
 - `npm install && npm run construir`: regenera `servidor/2-funcion-locke.ts` y `docs/js/prueba/servidor.js` después de tocar `servidor/fuente` o `docs/js/nucleo`. La web y la función se publican a la vez: si solo se actualiza una, no se puede entrar a jugar.
 
 ## Licencia y créditos
-GPL-3.0. Emulación: EmulatorJS 4.2.3 y melonDS. Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Tipografía Barlow (OFL). Iconos de Pokémon y retratos de entrenadores: Pokémon Showdown. Iconos de objetos y medallas: PokeAPI.
+GPL-3.0. Emulación: EmulatorJS 4.2.3 y melonDS. Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Tipografía: réplica de la de Diamante y Perla, de hexparrot/pokemon-assets (MIT). Iconos de Pokémon y retratos de entrenadores: Pokémon Showdown. Iconos de objetos y medallas: PokeAPI.
 
 ---
 **Ignacio Pérez López**
