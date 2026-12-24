@@ -1,6 +1,6 @@
 import { sb, llamar, sesionActual, salir, todo } from './api.js';
 import { $, h, pie, hace, fecha, tiempo, duracion, plural, tabla, fila } from './util.js';
-import { formulario } from './acceso.js';
+import { entrada } from './acceso.js';
 import { huella } from './almacen.js';
 import { deB64 } from './nucleo/cifrado.js';
 import { iconoPokemon, iconoObjeto, iconoMedalla, iconoEntrenador } from './iconos.js';
@@ -20,7 +20,7 @@ async function empezar() {
   cfg = data; $('#titulo').textContent = cfg.titulo; document.title = cfg.titulo + ' · Administración';
   await cargar(); marco();
 }
-const acceso = aviso => app.replaceChildren(formulario({ titulo: 'Administración', texto: 'Solo para administradores del locke.', usuario: 'Correo', clave: 'Contraseña', alEntrar: empezar, aviso }));
+const acceso = aviso => app.replaceChildren(entrada({ titulo: 'Administración', texto: 'Solo para administradores del locke.', alEntrar: empezar, aviso }));
 
 async function cargar() {
   const [c, js, pub] = await Promise.all([sb.from('config').select('*').single(), todo(() => sb.from('jugadores').select('*').order('nick')), todo(() => sb.from('publico_clasificacion').select('*').order('nick'))]);
@@ -44,7 +44,7 @@ async function hacer(accion, datos, bien, repintar = true) {
 }
 
 /* ─────────── Registro ─────────── */
-const MOTIVO = { jugador: 'lo cerró el jugador', sin_senal: 'dejó de dar señal (corte, cierre brusco o equipo suspendido)', reemplazada: 'abrió el juego en otra pestaña o equipo', restauracion: 'se restauró una copia', desactivado: 'cuenta desactivada', reiniciado: 'jugador reiniciado', borrada: 'se borró su partida' };
+const MOTIVO = { jugador: 'lo cerró el jugador', sin_senal: 'dejó de dar señal (corte, cierre brusco o equipo suspendido)', reemplazada: 'abrió el juego en otra pestaña o equipo', restauracion: 'se restauró una copia', desactivado: 'cuenta desactivada', reiniciado: 'jugador reiniciado', borrada: 'se borró su partida', correo: 'se cambió su correo' };
 const AVISOS = { tiempo_retrocede: 'el tiempo de juego ha retrocedido', tiempo_imposible: 'el tiempo de juego ha subido más de lo posible', medallas_bajan: 'tiene menos medallas que antes', restaurada: 'copia restaurada',
   pokemon_cambiado: 'cambia algo que en un Pokémon no puede cambiar', pokemon_imposible: 'Pokémon con más entrenamiento del posible', niveles_rapidos: 'ha subido niveles demasiado deprisa', medalla_sin_ver: 'medalla que no se vio conseguir', objetos_sin_ver: 'objetos que no se vieron conseguir' };
 const avisoDe = (d, a) => (AVISOS[a] || a) + (d.detalle?.[a]?.length ? ` (${d.detalle[a].join(', ')})` : '');
@@ -117,18 +117,20 @@ function registro() {
 }
 
 /* ─────────── Jugadores ─────────── */
-const mostrarCodigo = r => { const d = h('div', { class: 'aviso bien' }, h('p', {}, 'Código de ', h('strong', {}, r.nick), ' (apúntalo, no se vuelve a mostrar):'), h('p', { class: 'codigo' }, r.codigo),
-  h('div', { class: 'fila' }, h('button', { class: 'chico', onclick: async e => { await navigator.clipboard.writeText(`Usuario: ${r.nick}\nCódigo: ${r.codigo}\n${new URL('jugar.html', location.href)}`); e.target.textContent = 'Copiado'; } }, 'Copiar datos de acceso'), h('button', { class: 'chico', onclick: () => d.remove() }, 'Ya lo tengo'))); cuerpo.before(d); };
+const enlace = () => new URL('jugar.html', location.href).href;
+const mostrarAlta = r => { const d = h('div', { class: 'aviso bien', role: 'status' }, h('p', {}, h('strong', {}, r.nick), ' ya puede entrar con la cuenta de Google ', h('strong', {}, r.correo), '.'),
+  h('div', { class: 'fila' }, h('button', { class: 'chico', onclick: async e => { await navigator.clipboard.writeText(`Para jugar, entra en ${enlace()} con tu cuenta de Google ${r.correo}`); e.target.textContent = 'Copiado'; } }, 'Copiar mensaje para enviarle'), h('button', { class: 'chico', onclick: () => d.remove() }, 'Cerrar'))); cuerpo.before(d); };
 
 const num = x => h('td', { class: 'num' }, x);
 const JUG = ['Jugador', 'Quedan', 'Vidas totales', 'Muertes', 'Medallas', 'Tiempo', 'Último guardado', ''], MUE = ['Pokémon', 'Ruta', 'Cuándo', ''], PAR = ['Cuándo', 'Tiempo de juego', 'Medallas', 'Avisos', ''];
 function verJugadores() {
   if (detalle) return verDetalle();
   cuerpo.replaceChildren(
-    h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); const f = e.target, r = await hacer('admin_crear_jugador', { nick: f.nick.value, vidas: f.vidas.value }); if (r) mostrarCodigo(r); } },
+    h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); const f = e.target, r = await hacer('admin_crear_jugador', { nick: f.nick.value, correo: f.correo.value, vidas: f.vidas.value }); if (r) mostrarAlta(r); } },
       h('h2', {}, 'Dar de alta a un jugador'),
-      h('div', { class: 'campos' }, h('label', {}, 'Nombre', h('input', { name: 'nick', required: true, maxLength: 20, pattern: '[A-Za-z0-9_\\-]{2,20}', title: 'De 2 a 20 letras sin acentos, números, guiones o guiones bajos' })),
-        h('label', {}, 'Vidas', h('input', { name: 'vidas', type: 'number', min: 0, max: 999, value: cfg.vidas_iniciales })), h('button', { class: 'principal' }, 'Crear y ver su código'))),
+      h('div', { class: 'campos' }, h('label', {}, 'Nombre', h('input', { name: 'nick', required: true, maxLength: 20, minLength: 2, autocomplete: 'off' })),
+        h('label', {}, 'Correo de Google', h('input', { name: 'correo', type: 'email', required: true, maxLength: 254, autocomplete: 'off', spellcheck: false })),
+        h('label', {}, 'Vidas', h('input', { name: 'vidas', type: 'number', min: 0, max: 999, value: cfg.vidas_iniciales })), h('button', { class: 'principal' }, 'Dar de alta'))),
     h('section', { class: 'panel' }, h('h2', {}, plural(jugadores.length, 'jugador', 'jugadores')),
       jugadores.length ? tabla(JUG, jugadores.map(j => fila(JUG, [[h('strong', {}, j.nick), !j.activo && h('span', { class: 'eti rojo' }, 'Desactivado'), j.p?.jugando && h('span', { class: 'eti verde' }, 'Jugando')].filter(Boolean),
         num(j.p?.vidas ?? '—'), editorVidas(j), num(j.p?.muertes ?? '—'), num(j.medallas), num(tiempo(j.tiempo)), hace(j.ultimo_guardado),
@@ -146,10 +148,10 @@ async function verDetalle() {
     const a = h('a', { href: URL.createObjectURL(b), download: `${j.nick}-${p.momento.slice(0, 16).replace(/[:T]/g, '-')}.sav` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } catch (e) { avisar(e.message, true); } };
   cuerpo.replaceChildren(
     h('p', {}, h('button', { class: 'chico', onclick: () => { detalle = null; marco(); } }, 'Volver a jugadores')),
-    h('section', { class: 'panel' }, h('h2', {}, j.nick), h('p', { class: 'suave' }, `${plural(j.medallas, 'medalla', 'medallas')}, ${tiempo(j.tiempo)} jugadas, último guardado ${hace(j.ultimo_guardado)}.`),
+    h('section', { class: 'panel' }, h('h2', {}, j.nick), h('p', { class: 'suave' }, `${plural(j.medallas, 'medalla', 'medallas')}, ${tiempo(j.tiempo)} jugadas, último guardado ${hace(j.ultimo_guardado)}.`), h('p', { class: 'suave correo' }, 'Entra con ' + (j.correo || 'un correo sin poner')),
       h('div', { class: 'fila' },
         h('button', { onclick: () => { filtro.jugador = id; filtro.grupo = 'todo'; vista = 'registro'; marco(); } }, 'Ver su registro'),
-        h('button', { onclick: async () => { if (confirm(`El código actual de ${j.nick} dejará de servir. ¿Crear uno nuevo?`)) { const r = await hacer('admin_nuevo_codigo', { jugador: id }); if (r) mostrarCodigo(r); } } }, 'Nuevo código'),
+        h('button', { onclick: async () => { const correo = prompt(`Correo de Google con el que entrará ${j.nick}. El anterior dejará de servir y, si está jugando, se le cerrará el juego.`, j.correo || ''); if (correo && correo.trim() !== j.correo) { const r = await hacer('admin_correo', { jugador: id, correo }); if (r) mostrarAlta(r); } } }, 'Cambiar correo'),
         h('button', { onclick: () => hacer('admin_activar', { jugador: id, activo: !j.activo }, j.activo ? 'Jugador desactivado.' : 'Jugador activado.') }, j.activo ? 'Desactivar' : 'Activar'),
         pa.length > 0 && h('button', { class: 'peligro', onclick: () => { if (confirm(`Se borrarán para siempre las partidas guardadas de ${j.nick} y empezará el juego de nuevo. Sus muertes seguirán contando. ¿Seguir?`)) hacer('admin_borrar_partida', { jugador: id }, 'Partida borrada.'); } }, 'Borrar partida'),
         h('button', { class: 'peligro', onclick: () => { if (confirm(`Se borrarán para siempre las partidas, capturas y muertes de ${j.nick}, y empezará de cero. ¿Seguir?`)) hacer('admin_reiniciar', { jugador: id }, 'Jugador reiniciado.'); } }, 'Empezar de cero'),

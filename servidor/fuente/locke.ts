@@ -14,7 +14,6 @@ const SECRETA = secretas.default || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const db: any = createClient(Deno.env.get('SUPABASE_URL')!, SECRETA,
   { auth: { persistSession: false, autoRefreshToken: false } });
 
-const DOMINIO = 'jugadores.xdeseros.local';
 const MAX_PARTIDAS = 3;            // copias que se conservan por jugador
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -288,7 +287,6 @@ async function guardar(jug: any, c: any) {
 
 /* ─────────────── Administración ─────────────── */
 
-const codigo = () => { const L = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint32Array(12)); return [...r].map((x, i) => (i && i % 4 === 0 ? '-' : '') + L[x % L.length]).join(''); };
 const jugadorDe = async (id: unknown) => { const j = await q(db.from('jugadores').select('*').eq('id', uuid(id)).maybeSingle()); if (!j) throw new Fallo(404, 'Ese jugador no existe'); return j; };
 async function expulsar(j: any, motivo: string) {
   const ab = await q(db.from('sesiones').update({ fin: new Date().toISOString(), motivo }).eq('jugador', j.id).is('fin', null).select('id, inicio'));
@@ -297,6 +295,24 @@ async function expulsar(j: any, motivo: string) {
 async function vaciarAlmacen(id: string) {
   const f = await q(db.from('partidas').select('archivo').eq('jugador', id));
   if (f.length) { const { error } = await db.storage.from('partidas').remove(f.map((x: any) => x.archivo)); if (error) throw new Error(error.message); }
+}
+
+const esAdmin = async (id: string) => !!await q(db.from('admins').select('user_id').eq('user_id', id).maybeSingle());
+const nombreDe = (v: unknown) => {
+  const n = String(v || '').normalize('NFC').trim().replace(/\s+/g, ' ');
+  if (!/^[\p{L}\p{N} _.-]{2,20}$/u.test(n)) throw new Fallo(400, 'El nombre debe tener de 2 a 20 letras, números, espacios, puntos o guiones');
+  return n;
+};
+const correoDe = (v: unknown) => {
+  const c = String(v || '').trim().toLowerCase();
+  if (c.length > 254 || !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(c)) throw new Fallo(400, 'El correo no es válido');
+  return c;
+};
+async function sinRepetir(nick: string | null, correo: string) {
+  const js = await q(db.from('jugadores').select('nick, correo'));
+  if (nick && js.some((j: any) => j.nick.toLowerCase() === nick.toLowerCase())) throw new Fallo(400, 'Ya hay un jugador con ese nombre');
+  const otro = js.find((j: any) => j.correo === correo);
+  if (otro) throw new Fallo(400, `Ese correo ya es de ${otro.nick}`);
 }
 
 const ADMIN: Record<string, (c: any) => Promise<unknown>> = {
@@ -312,22 +328,34 @@ const ADMIN: Record<string, (c: any) => Promise<unknown>> = {
     return { ok: true };
   },
   async admin_crear_jugador(c) {
-    const nick = String(c.nick || '').trim();
-    if (!/^[A-Za-z0-9_-]{2,20}$/.test(nick)) throw new Fallo(400, 'El nombre debe tener de 2 a 20 letras sin acentos, números, guiones o guiones bajos');
+    const nick = nombreDe(c.nick), correo = correoDe(c.correo);
     const cfg = await q(db.from('config').select('vidas_iniciales').single());
     const vidas = c.vidas === undefined || c.vidas === '' ? cfg.vidas_iniciales : entero(c.vidas, 0, 999);
-    const clave = codigo();
-    const { data, error } = await db.auth.admin.createUser({ email: `${nick.toLowerCase()}@${DOMINIO}`, password: clave, email_confirm: true });
-    if (error) throw new Fallo(400, /already|exists/i.test(error.message) ? 'Ya hay un jugador con ese nombre' : error.message);
-    try { await q(db.from('jugadores').insert({ id: data.user.id, nick, vidas })); }
-    catch (e) { await db.auth.admin.deleteUser(data.user.id); throw e; }
-    return { nick, codigo: clave };
+    await sinRepetir(nick, correo);
+    // Puede tener ya cuenta si es administrador: juega con la misma
+    let id = await q(db.rpc('cuenta_de', { correo })); const nueva = !id;
+    if (nueva) {
+      // Sin contraseña: solo se entra con Google, que se une a esta cuenta por el correo
+      const { data, error } = await db.auth.admin.createUser({ email: correo, email_confirm: true });
+      if (error) throw new Error(error.message);
+      id = data.user.id;
+    }
+    try { await q(db.from('jugadores').insert({ id, nick, correo, vidas })); }
+    catch (e) { if (nueva) await db.auth.admin.deleteUser(id); throw e; }
+    return { nick, correo };
   },
-  async admin_nuevo_codigo(c) {
-    const j = await jugadorDe(c.jugador), clave = codigo();
-    const { error } = await db.auth.admin.updateUserById(j.id, { password: clave });
+  async admin_correo(c) {
+    const j = await jugadorDe(c.jugador), correo = correoDe(c.correo);
+    if (correo === j.correo) return { nick: j.nick, correo };
+    if (await esAdmin(j.id)) throw new Fallo(400, 'También es administrador: su correo se cambia en Supabase.');
+    await sinRepetir(null, correo);
+    if (await q(db.rpc('cuenta_de', { correo }))) throw new Fallo(400, 'Ese correo ya es de otra cuenta');
+    await expulsar(j, 'correo');
+    const { error } = await db.auth.admin.updateUserById(j.id, { email: correo, email_confirm: true });
     if (error) throw new Error(error.message);
-    return { nick: j.nick, codigo: clave };
+    await q(db.rpc('olvidar_google', { cuenta: j.id }));
+    await q(db.from('jugadores').update({ correo }).eq('id', j.id));
+    return { nick: j.nick, correo };
   },
   async admin_vidas(c) {
     const j = await jugadorDe(c.jugador), v = entero(c.vidas, 0, 999);
@@ -383,6 +411,7 @@ const ADMIN: Record<string, (c: any) => Promise<unknown>> = {
   async admin_borrar(c) {
     const j = await jugadorDe(c.jugador);
     await vaciarAlmacen(j.id);
+    if (await esAdmin(j.id)) { await q(db.from('jugadores').delete().eq('id', j.id)); return { ok: true }; }   // conserva su cuenta de administrador
     const { error } = await db.auth.admin.deleteUser(j.id);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -415,13 +444,12 @@ export async function atender(req: Request): Promise<Response> {
     if (error || !data?.user) throw new Fallo(401, 'Tu sesión ha caducado. Vuelve a entrar.', 'entrar');
     const c = await req.json(), uid = data.user.id;
     if (ADMIN[c.accion]) {
-      const ad = await q(db.from('admins').select('user_id').eq('user_id', uid).maybeSingle());
-      if (!ad) throw new Fallo(403, 'Solo para administradores');
+      if (!await esAdmin(uid)) throw new Fallo(403, 'Solo para administradores');
       return responder(await ADMIN[c.accion](c));
     }
     if (JUGADOR[c.accion]) {
       const j = await q(db.from('jugadores').select('*').eq('id', uid).maybeSingle());
-      if (!j) throw new Fallo(403, 'Esta cuenta no es de ningún jugador');
+      if (!j) throw new Fallo(403, 'Esa cuenta de Google no está dada de alta como jugador. Pídeselo a un administrador.', 'entrar');
       if (!j.activo) throw new Fallo(403, 'Tu cuenta está desactivada', 'sesion');
       return responder(await JUGADOR[c.accion](j, c));
     }

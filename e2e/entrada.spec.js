@@ -1,0 +1,57 @@
+// Entrada con Google. Google y Supabase son simulados: se comprueba lo que hace la página con sus respuestas.
+import { createHash } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
+import { test, expect } from './apoyo.js';
+
+const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+const CREDENCIAL = `${b64({ alg: 'RS256' })}.${b64({ email: 'ñu@gmail.com' })}.firma`;
+
+/** respuesta: lo que contesta Supabase a la credencial. Devuelve lo que se le ha enviado. */
+async function conServidor(page, respuesta) {
+  const enviado = [];
+  await page.route('**/js/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "export const SUPABASE_URL = 'https://locke.supabase.co', CLAVE_PUBLICA = 'sb_publishable_prueba', CLIENTE_GOOGLE = 'cliente-de-prueba';" }));
+  await page.route('https://accounts.google.com/gsi/client', r => r.fulfill({ contentType: 'text/javascript', body: `
+    let o; window.google = { accounts: { id: { initialize(x) { o = x; window.pedido = { cliente: x.client_id, nonce: x.nonce }; },
+      renderButton(s) { const b = document.createElement('button'); b.textContent = 'Iniciar sesión con Google'; b.onclick = () => o.callback({ credential: '${CREDENCIAL}' }); s.append(b); } } } };` }));
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+  await page.route('https://locke.supabase.co/**', async r => {
+    const u = new URL(r.request().url()); if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 200, headers: cors });
+    if (u.pathname !== '/auth/v1/token') return r.fulfill({ status: 200, headers: cors, json: [] });
+    enviado.push({ tipo: u.searchParams.get('grant_type'), ...r.request().postDataJSON(), pedido: await page.evaluate(() => window.pedido) });
+    return r.fulfill({ headers: cors, ...respuesta });
+  });
+  return enviado;
+}
+const boton = page => page.getByRole('button', { name: 'Iniciar sesión con Google' });
+
+test('con un correo dado de alta se entra a jugar @humo', async ({ page }) => {
+  const enviado = await conServidor(page, { status: 200, json: { access_token: `${b64({})}.${b64({ exp: 4e9 })}.x`, token_type: 'bearer', expires_in: 3600, expires_at: 4e9, refresh_token: 'r', user: { id: 'u', email: 'ñu@gmail.com' } } });
+  await page.goto('/jugar.html');
+  await boton(page).click();
+  await expect(page.getByRole('heading', { name: 'Elige la ROM del locke' })).toBeVisible();
+  expect(enviado).toHaveLength(1);
+  expect(enviado[0]).toMatchObject({ tipo: 'id_token', provider: 'google', id_token: CREDENCIAL, pedido: { cliente: 'cliente-de-prueba' } });
+  // A Google va la huella del nonce y a Supabase el original
+  expect(createHash('sha256').update(enviado[0].nonce).digest('hex')).toBe(enviado[0].pedido.nonce);
+});
+
+test('con un correo sin dar de alta no se entra, se dice cuál es y se puede probar con otro', async ({ page }) => {
+  const enviado = await conServidor(page, { status: 422, json: { code: 422, error_code: 'signup_disabled', msg: 'Signups not allowed for this instance' } });
+  for (const ruta of ['/jugar.html', '/admin.html']) {
+    await page.goto(ruta); enviado.length = 0;
+    await boton(page).click();
+    await expect(page.getByRole('alert')).toHaveText('La cuenta ñu@gmail.com no está dada de alta. Entra con el correo que diste a los administradores.');
+    await boton(page).click();
+    await expect.poll(() => enviado.length).toBe(2);
+    expect(enviado[0].nonce).not.toBe(enviado[1].nonce);
+    expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
+  }
+  if (process.env.CAPTURAS) await page.screenshot({ path: process.env.CAPTURAS + '/entrada.png' });
+});
+
+test('si no carga Google, se explica', async ({ page }) => {
+  await conServidor(page, {});
+  await page.route('https://accounts.google.com/gsi/client', r => r.abort());
+  await page.goto('/jugar.html');
+  await expect(page.getByRole('alert')).toContainText('No se ha podido cargar la entrada de Google');
+});

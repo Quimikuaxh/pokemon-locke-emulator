@@ -5,7 +5,7 @@ export { expect };
 export const test = base.extend({
   page: async ({ page }, usar) => {
     // Aunque config.js tenga los datos reales, las pruebas nunca hablan con el servidor de verdad
-    await page.route('**/js/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "export const SUPABASE_URL = '', CLAVE_PUBLICA = '';" }));
+    await page.route('**/js/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "export const SUPABASE_URL = '', CLAVE_PUBLICA = '', CLIENTE_GOOGLE = '';" }));
     await page.route(/supabase\.co/, r => r.abort());
     await usar(page);
   }

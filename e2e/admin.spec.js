@@ -78,3 +78,21 @@ test('los sucesos del juego llegan al registro con los nombres que pone el servi
   await expect(page.getByRole('row', { name: /Combate/ })).toHaveCount(0);
   await expect(page.getByRole('row', { name: /Poción/ })).toBeVisible();
 });
+
+test('dar de alta con el correo de Google, sin repetirlo, y cambiarlo', async ({ page }) => {
+  await page.goto('/admin.html');
+  await page.getByRole('tab', { name: 'Jugadores' }).click();
+  const alta = async (nombre, correo) => { await page.getByLabel('Nombre').fill(nombre); await page.getByLabel('Correo de Google').fill(correo); await page.getByRole('button', { name: 'Dar de alta' }).click(); };
+  await alta('Lucía P.', 'Lucia@Gmail.com');
+  await expect(page.getByText('Lucía P. ya puede entrar con la cuenta de Google lucia@gmail.com.')).toBeVisible();
+  await alta('lucía p.', 'otra@gmail.com');
+  await expect(page.getByText('Ya hay un jugador con ese nombre')).toBeVisible();
+  await alta('Marta', 'lucia@gmail.com');
+  await expect(page.getByText('Ese correo ya es de Lucía P.')).toBeVisible();
+  await page.getByRole('button', { name: 'Ver ficha de Lucía P.' }).click();
+  page.on('dialog', d => d.accept('nueva@gmail.com'));
+  await page.getByRole('button', { name: 'Cambiar correo' }).click();
+  await expect(page.getByText('Entra con nueva@gmail.com')).toBeVisible();
+  // El correo no sale en lo público
+  expect(await page.evaluate(async () => { const { sb } = await import('/js/api.js'); return JSON.stringify((await sb.from('publico_clasificacion').select('*')).data); })).not.toContain('@');
+});

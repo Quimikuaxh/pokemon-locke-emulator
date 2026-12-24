@@ -6,7 +6,7 @@ export const ADMIN = '00000000-0000-4000-8000-000000000001', JUGADOR = '00000000
 const TABLAS = ['config', 'admins', 'jugadores', 'sesiones', 'eventos', 'partidas', 'capturas', 'muertes'];
 const inicial = () => ({ sec: 0, ...Object.fromEntries(TABLAS.map(t => [t, []])),
   config: [{ id: 1, titulo: 'XDESEROS', vidas_iniciales: 10, perfil: null, rom_nombre: null, rom_sha256: null, turbo: true, bloquear_sin_vidas: false, abierto: true }],
-  admins: [{ user_id: ADMIN }], jugadores: [{ id: JUGADOR, nick: 'Nacho', activo: true, vidas: 10, medallas: 0, medallas_max: 8, tiempo: 0, ultimo_guardado: null }] });
+  admins: [{ user_id: ADMIN }], jugadores: [{ id: JUGADOR, nick: 'Nacho', correo: 'nacho@prueba.local', activo: true, vidas: 10, medallas: 0, medallas_max: 8, tiempo: 0, ultimo_guardado: null }] });
 const cerrojo = f => navigator.locks ? navigator.locks.request('xdeseros-prueba', f) : (cola = cola.then(f, f)); let cola = Promise.resolve();
 export const borrarTodo = () => op('readwrite', s => s.clear());
 export const transaccion = f => cerrojo(async () => { const d = await leer('db') || inicial(); const antes = JSON.stringify(d), r = f(d); if (JSON.stringify(d) !== antes) await poner('db', d); return r; });
@@ -20,7 +20,7 @@ const DEF = {
 const viva = (d, j) => d.muertes.filter(m => m.jugador === j && !m.anulada);
 const VISTAS = {
   publico_config: d => d.config,
-  publico_clasificacion: d => d.jugadores.filter(j => j.activo).map(j => { const n = viva(d, j.id).length; return { ...j, vidas_max: j.vidas, muertes: n, vidas: Math.max(j.vidas - n, 0), capturas: d.capturas.filter(c => c.jugador === j.id).length,
+  publico_clasificacion: d => d.jugadores.filter(j => j.activo).map(({ correo, ...j }) => { const n = viva(d, j.id).length; return { ...j, vidas_max: j.vidas, muertes: n, vidas: Math.max(j.vidas - n, 0), capturas: d.capturas.filter(c => c.jugador === j.id).length,
     jugando: d.sesiones.some(s => s.jugador === j.id && !s.fin && Date.now() - Date.parse(s.latido) < 18e4) }; }),
   publico_capturas: d => d.capturas.map(c => ({ ...c, muerto: viva(d, c.jugador).some(m => m.clave === c.clave) }))
 };
@@ -64,13 +64,13 @@ const papel = () => document.body.dataset.papel === 'admin' ? ADMIN : JUGADOR;
 export function createClient() {
   return {
     from: t => new Consulta(t),
-    rpc: () => transaccion(d => { for (const s of d.sesiones) if (!s.fin && Date.now() - Date.parse(s.latido) > 18e4) { s.fin = s.latido; s.motivo = 'sin_senal';
+    rpc: (n, { correo } = {}) => transaccion(d => { if (n === 'cuenta_de') return d.jugadores.find(j => j.correo === correo)?.id ?? null; if (n !== 'cerrar_caducadas') return null; for (const s of d.sesiones) if (!s.fin && Date.now() - Date.parse(s.latido) > 18e4) { s.fin = s.latido; s.motivo = 'sin_senal';
       d.eventos.push({ ...DEF.eventos(d), jugador: s.jugador, sesion: s.id, tipo: 'sesion_cierre', momento: s.latido, datos: { motivo: 'sin_senal', duracion: Math.round((Date.parse(s.latido) - Date.parse(s.inicio)) / 1000) } }); } return null; }).then(data => ({ data, error: null })),
     storage: { from: () => ({ upload: async (k, b) => { await poner('a/' + k, new Uint8Array(b)); return { error: null }; }, download: async k => { const b = await leer('a/' + k); return b ? { data: new Blob([b]), error: null } : { data: null, error: { message: 'no existe' } }; },
       remove: async l => { for (const k of l) await quitar('a/' + k); return { error: null }; } }) },
     auth: {
       onAuthStateChange() {}, getSession: async () => ({ data: { session: { access_token: papel() } } }), getUser: async t => ({ data: { user: { id: t } }, error: null }),
-      signOut: async () => ({}), signInWithPassword: async () => ({ data: { session: { access_token: papel() } }, error: null }),
+      signOut: async () => ({}), signInWithIdToken: async () => ({ data: { session: { access_token: papel() } }, error: null }),
       admin: { createUser: async () => ({ data: { user: { id: uid() } }, error: null }), updateUserById: async () => ({ error: null }),
         deleteUser: id => transaccion(d => { d.jugadores = d.jugadores.filter(j => j.id !== id); for (const t of ['sesiones', 'eventos', 'partidas', 'capturas', 'muertes']) d[t] = d[t].filter(x => x.jugador !== id); }).then(() => ({ error: null })) }
     }

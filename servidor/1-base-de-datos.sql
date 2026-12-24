@@ -21,6 +21,7 @@ create table if not exists public.admins (
 create table if not exists public.jugadores (
   id uuid primary key references auth.users on delete cascade,
   nick text not null,
+  correo text not null,                -- cuenta de Google con la que entra. Solo lo ven los administradores
   activo boolean not null default true,
   vidas int not null check (vidas between 0 and 999),
   medallas int not null default 0,
@@ -31,6 +32,7 @@ create table if not exists public.jugadores (
 );
 alter table public.jugadores add column if not exists insignias int;   -- qué medallas tiene: un bit por cada una (0-7 Johto, 8-15 Kanto). Nulo si el juego no lo dice
 create unique index if not exists jugadores_nick on public.jugadores (lower(nick));
+create unique index if not exists jugadores_correo on public.jugadores (lower(correo));
 
 create table if not exists public.sesiones (
   id uuid primary key default gen_random_uuid(),
@@ -169,8 +171,20 @@ begin
   return 'Hecho: ' || correo || ' ya es administrador.';
 end $$;
 
-revoke all on function public.cerrar_caducadas(), public.hacer_admin(text) from public, anon, authenticated;
-grant execute on function public.cerrar_caducadas() to service_role;
+-- Cuenta que ya existe con ese correo: un administrador que también juega
+create or replace function public.cuenta_de(correo text) returns uuid
+language sql stable security definer set search_path = '' as
+$$ select id from auth.users where lower(email) = lower(correo) $$;
+
+-- Al cambiarle el correo a un jugador, la cuenta de Google anterior deja de servir y se cierran sus sesiones
+create or replace function public.olvidar_google(cuenta uuid) returns void
+language sql security definer set search_path = '' as $$
+  delete from auth.identities where user_id = cuenta and provider = 'google';
+  delete from auth.sessions where user_id = cuenta;
+$$;
+
+revoke all on function public.cerrar_caducadas(), public.hacer_admin(text), public.cuenta_de(text), public.olvidar_google(uuid) from public, anon, authenticated;
+grant execute on function public.cerrar_caducadas(), public.cuenta_de(text), public.olvidar_google(uuid) to service_role;
 revoke all on function public.es_admin() from public, anon;
 grant execute on function public.es_admin() to authenticated, service_role;
 

@@ -1,6 +1,6 @@
 import { sb, llamar, despedir, sesionActual, salir } from './api.js';
 import { $, h, pie, hace, plural } from './util.js';
-import { formulario } from './acceso.js';
+import { entrada } from './acceso.js';
 import { leerRom, recordarRom, olvidarRom, huella } from './almacen.js';
 import { arrancar } from './emulador.js';
 import { Rastreador } from './nucleo/rastreador.js';
@@ -15,7 +15,7 @@ empezar();
 
 async function empezar(aviso) {
   sb.from('publico_config').select('titulo').maybeSingle().then(({ data }) => { if (data) { $('#titulo').textContent = data.titulo; document.title = data.titulo + ' · Jugar'; } });
-  if (!await sesionActual()) return app.replaceChildren(formulario({ titulo: 'Entrar a jugar', texto: 'Usa el nombre y el código que te han dado los administradores.', usuario: 'Nombre de jugador', clave: 'Código', alEntrar: () => elegirRom(), aviso }));
+  if (!await sesionActual()) return app.replaceChildren(entrada({ titulo: 'Entrar a jugar', texto: 'Entra con la cuenta de Google cuyo correo diste a los administradores.', alEntrar: () => elegirRom(), aviso }));
   elegirRom(aviso);
 }
 

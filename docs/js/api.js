@@ -1,4 +1,5 @@
 import { SUPABASE_URL, CLAVE_PUBLICA } from './config.js';
+import { correoDe } from './google.js';
 
 // Sin datos de Supabase la web funciona en modo prueba, sin servidor
 if (!SUPABASE_URL || !CLAVE_PUBLICA) await import('./prueba/inicio.js');
@@ -9,11 +10,13 @@ export class ErrorApi extends Error { constructor(m, codigo, estado) { super(m);
 let ficha = null;
 sb.auth.onAuthStateChange((_, s) => { ficha = s?.access_token || null; });
 
-export async function entrar(usuario, clave) {
-  const u = usuario.trim();
-  const email = u.includes('@') ? u : u.toLowerCase() + '@jugadores.xdeseros.local';
-  const { data, error } = await sb.auth.signInWithPassword({ email, password: clave.trim() });
-  if (error) throw new ErrorApi(/invalid/i.test(error.message) ? 'El nombre o el código no son correctos.' : 'No se ha podido entrar: ' + error.message);
+/** Entra con la credencial del botón de Google. Solo pasan los correos dados de alta: a los demás Supabase no les crea cuenta. */
+export async function entrar({ token, nonce }) {
+  const { data, error } = await sb.auth.signInWithIdToken({ provider: 'google', token, nonce });
+  if (error) {
+    const correo = correoDe(token);
+    throw new ErrorApi(error.code === 'signup_disabled' || /signups? not allowed/i.test(error.message) ? `${correo ? `La cuenta ${correo}` : 'Esa cuenta'} no está dada de alta. Entra con el correo que diste a los administradores.` : 'No se ha podido entrar: ' + error.message);
+  }
   ficha = data.session.access_token;
 }
 export async function sesionActual() { const { data } = await sb.auth.getSession(); ficha = data.session?.access_token || null; return data.session; }

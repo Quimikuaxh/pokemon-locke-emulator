@@ -165,7 +165,8 @@ body.tactil .ajustes>button:last-child:nth-child(even){grid-column:1/-1}
 .suceso{display:flex;align-items:center;gap:.25rem;min-width:22rem}.suceso .hueco{flex:none;width:40px;height:30px;align-self:flex-start}/* Los dibujos van bajos y con aire a la izquierda dentro de su casilla de 40×30: se corrige para que cuadren con el texto */
 .suceso .poke-i{position:relative;top:-2px}.suceso .hueco,.equipo-i{margin-left:-8px}.equipo-i{display:flex}
 .reg td:nth-child(3){white-space:nowrap}
-.codigo{font:600 1.4rem ui-monospace,monospace;letter-spacing:.06em;user-select:all}
+.correo{overflow-wrap:anywhere}
+/* Sin esto, el marco del botón de Google sale con un recuadro blanco sobre el tema oscuro */.google{color-scheme:light;min-height:44px;margin-top:1rem}
 /* Tablas en pantallas estrechas: cada fila pasa a ser una ficha, para no tener que desplazarlas de lado */
 @media(max-width:800px){
 :is(.fichas,.capturas,.reg),:is(.fichas,.capturas,.reg) tbody{display:block}

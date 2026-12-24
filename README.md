@@ -5,7 +5,7 @@ Web para jugar un locke de Pokémon (Nintendo DS) desde el navegador, con las pa
 | Página | Para quién |
 |---|---|
 | `index.html` | Clasificación pública: vidas, medallas y capturas por ruta |
-| `jugar.html` | Jugadores, con su nombre y su código |
+| `jugar.html` | Jugadores, con su cuenta de Google |
 | `admin.html` | Administradores: registro, jugadores, vidas, partidas y ajustes |
 
 En móviles y tabletas, la página de juego pone los botones de la consola en pantalla (en ordenador se juega con teclado o mando) y agrupa volumen, controles, turbo y cierre en «Ajustes». Todavía no se ha medido el rendimiento en móviles reales.
@@ -29,28 +29,37 @@ En este punto ya funciona en **modo prueba**: cada visitante juega solo en su na
 1. En **Edge Functions**, crea una función desde el editor.
 2. Llámala exactamente `locke`, borra el ejemplo, pega entero `servidor/2-funcion-locke.ts` y despliega. No hay que configurar claves.
 
+### Entrada con Google
+Jugadores y administradores entran con su cuenta de Google. Solo pasan los correos dados de alta.
+1. En https://console.cloud.google.com crea un proyecto para el locke. En **Google Auth Platform**, rellena la marca y el público **Externo**, y pulsa **Publicar aplicación** (sin publicar, solo entran los correos que pongas como usuarios de prueba).
+2. En **Clientes**, crea uno de tipo **Aplicación web** y pon en **Orígenes autorizados de JavaScript** `https://quimikuaxh.github.io`. No hace falta ninguna URI de redirección. Apunta el identificador y el secreto.
+3. En Supabase, en **Authentication > Sign In / Providers**:
+   - activa **Google** con ese identificador y ese secreto
+   - desactiva **Email**: nadie entra con contraseña
+   - desactiva **Allow new users to sign up**: así una cuenta de Google que no esté dada de alta no crea nada
+
 ### Administradores
-1. En **Authentication > Users**, añade un usuario con tu correo y una contraseña, marcado como confirmado.
-2. En **SQL Editor** ejecuta, con tu correo:
+1. En **Authentication > Users**, añade un usuario con el correo de Google del administrador, marcado como confirmado. Pide una contraseña: pon una larga cualquiera, no se usa.
+2. En **SQL Editor** ejecuta, con ese correo:
    ```sql
    select public.hacer_admin('tu@correo.com');
    ```
-3. Repite con cada administrador.
-4. Recomendable: en los ajustes de **Authentication**, desactiva el registro de usuarios nuevos. Las cuentas de los jugadores las crea el panel.
+3. Repite con cada administrador. Si alguno también juega, dalo de alta además como jugador con el mismo correo.
 
 ### Conectar la web
 En GitHub, abre `docs/js/config.js`, pulsa el lápiz y rellena:
 - `SUPABASE_URL`: la dirección del proyecto (`https://….supabase.co`)
 - `CLAVE_PUBLICA`: la clave **publicable** (`sb_publishable_…`)
+- `CLIENTE_GOOGLE`: el identificador del cliente de Google (`….apps.googleusercontent.com`)
 
-Estos dos datos pueden estar en un repositorio público. La clave **secreta** (`sb_secret_…`) no debe estar en ningún archivo.
+Estos tres datos pueden estar en un repositorio público. La clave **secreta** de Supabase (`sb_secret_…`) y el secreto de Google no deben estar en ningún archivo.
 
 Guarda con **Commit changes**. Cuando desaparezca la franja de «Modo prueba», la web ya usa el servidor.
 
 ### Preparar el locke
 Entra en `admin.html`:
 1. **Ajustes del locke**: elige el archivo `.nds` y las vidas. El archivo no se sube; solo se guarda su huella.
-2. **Jugadores**: da de alta a cada uno y pásale su código.
+2. **Jugadores**: da de alta a cada uno con su nombre, que es el que sale en la clasificación, y su correo de Google. El correo solo lo ven los administradores. Si te equivocas, cámbialo desde su ficha: el anterior deja de servir.
 
 ## Cómo funciona el seguimiento
 - **Medallas y capturas públicas** salen de la partida guardada dentro del juego. Si alguien captura y reinicia sin guardar, la captura queda en el registro de administradores, pero no en la clasificación.
