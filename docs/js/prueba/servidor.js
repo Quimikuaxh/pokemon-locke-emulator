@@ -701,13 +701,13 @@ async function iniciar(jug, c) {
   const ses = await q(db.from("sesiones").insert({ jugador: jug.id }).select().single());
   await suceso(jug.id, ses.id, "sesion_inicio", { navegador: String(c.navegador || "").slice(0, 200), partida: previa ? "continua" : "nueva", tiempo: previa?.tiempo ?? 0 });
   const [caps, mue, balls, desde] = await Promise.all([
-    q(db.from("capturas").select("clave").eq("jugador", jug.id)),
-    q(db.from("muertes").select("clave").eq("jugador", jug.id)),
+    q(db.from("capturas").select("clave, especie").eq("jugador", jug.id)),
+    q(db.from("muertes").select("clave, especie_nombre").eq("jugador", jug.id)),
     // Si después se borró la partida o se reinició al jugador, vuelve a empezar sin Poké Balls
     q(db.from("eventos").select("tipo").eq("jugador", jug.id).in("tipo", ["poke_balls", "partida_borrada", "jugador_reiniciado"]).order("id", { ascending: false }).limit(1)),
     q(db.from("eventos").select("id").eq("jugador", jug.id).eq("tipo", "jugador_reiniciado").order("id", { ascending: false }).limit(1))
   ]);
-  const rutas = await q(db.from("eventos").select("ruta:datos->>ruta").eq("jugador", jug.id).eq("tipo", "salvaje").eq("datos->>primero", "true").gt("id", desde[0]?.id ?? 0));
+  const rutas = await q(db.from("eventos").select("ruta:datos->>ruta").eq("jugador", jug.id).in("tipo", ["salvaje", "captura"]).eq("datos->>primero", "true").gt("id", desde[0]?.id ?? 0));
   const llave = await llaveDeSesion(SECRETA, ses.id);
   return {
     sesion: ses.id,
@@ -719,6 +719,7 @@ async function iniciar(jug, c) {
     balls: balls[0]?.tipo === "poke_balls",
     rutas: [...new Set(rutas.map((x) => x.ruta))],
     randomizado: ran && { id: ran.id, url, sha256: ran.sha256, clave: await cifrar(llave, deB64(ran.clave), ses.id, "randomizado") },
+    especies: [.../* @__PURE__ */ new Set([...caps.map((x) => x.especie), ...mue.map((x) => ESPECIES.indexOf(x.especie_nombre))])].filter((n) => n > 0),
     propios: caps.map((x) => x.clave),
     muertos: mue.map((x) => x.clave),
     nick: jug.nick,
@@ -749,7 +750,9 @@ async function registrar(jug, ses, lista) {
         ruta,
         ...d.variocolor === true && { variocolor: true }
       };
-      if (e.tipo === "salvaje" && d.primero === true && ruta) datos.primero = true;
+      if ((e.tipo === "salvaje" || e.tipo === "captura") && ruta) {
+        for (const k of ["primero", "repetido", "fuera"]) if (d[k] === true) datos[k] = true;
+      }
       if (e.tipo === "no_capturado") datos.resultado = ["debilitado", "escapado", "reinicio", "cierre"].includes(d.resultado) ? d.resultado : "escapado";
     } else if (e.tipo === "medalla") {
       const nuevas = (Array.isArray(d.nuevas) ? d.nuevas : []).filter((n) => num(n, 23) !== null).slice(0, 16);

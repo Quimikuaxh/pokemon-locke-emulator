@@ -96,6 +96,24 @@ test('en Negro/Blanco el registro dice la ruta, el objeto, la medalla y contra q
   if (process.env.CAPTURAS) for (const [n, w, a] of [['esc', 1280, 760], ['mov', 390, 844]]) { await page.setViewportSize({ width: w, height: a }); await page.screenshot({ path: `${process.env.CAPTURAS}/bw-${n}.png`, fullPage: true }); }
 });
 
+test('las reglas de captura: el repetido gasta la ruta solo si se captura, y se marca la captura que no contaba', async ({ page }) => {
+  await jugar(page);
+  const rutas = await page.evaluate(async () => {
+    const { llamar, sb } = await import('/js/api.js'), { crearPar } = await import('/js/nucleo/cifrado.js'), rom = (await sb.from('config').select('*').single()).data.rom_sha256;
+    const entrar = async () => llamar('iniciar', { rom, publica: (await crearPar()).publica }), p = await entrar();
+    const e = (tipo, n, especie, marcas) => ({ uid: crypto.randomUUID(), tipo, datos: { clave: '0000000' + n + '-00000002', especie, nivel: 5, naturaleza: 3, habilidad: 1, gen: 4, ...marcas }, momento: new Date().toISOString() });
+    await llamar('latido', { sesion: p.sesion, eventos: [e('salvaje', 1, 16, { lugar: 177, repetido: true })] });
+    const antes = (await entrar()).rutas, p2 = await entrar();
+    await llamar('latido', { sesion: p2.sesion, eventos: [e('captura', 1, 16, { lugar: 177, primero: true }), e('salvaje', 2, 19, { lugar: 178, primero: true }), e('captura', 3, 161, { lugar: 178, fuera: true })] });
+    return [antes, (await entrar()).rutas.length];
+  });
+  expect(rutas).toEqual([[], 2]);
+  await page.goto('/admin.html');
+  for (const t of [/Aparece salvaje.*Pidgey.*Ya tiene su línea evolutiva/, /Aparece salvaje.*Rattata.*Es el que cuenta en la ruta/, /Captura.*Sentret.*OJO: la captura de esta ruta ya estaba gastada/]) await expect(page.getByRole('row', { name: t })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Captura.*Pidgey/ })).not.toContainText('OJO');
+  if (process.env.CAPTURAS) for (const [n, w, a] of [['esc', 1280, 760], ['mov', 390, 844]]) { await page.setViewportSize({ width: w, height: a }); await page.screenshot({ path: `${process.env.CAPTURAS}/reg-${n}.png`, fullPage: true }); }
+});
+
 test('dar de alta con el correo de Google, sin repetirlo, y cambiarlo', async ({ page }) => {
   await page.goto('/admin.html');
   await page.getByRole('tab', { name: 'Jugadores' }).click();

@@ -99,6 +99,19 @@ test('rutas: solo el primer salvaje con Poké Balls gasta la ruta, también si s
   j.est.tiempo = 5; j.est.x++; j.paso(3); j.paso(8, [salvaje(3)]); assert.deepEqual(primeros(), [false]); assert.deepEqual(j.rutas(), []);
 });
 
+test('rutas: un repetido no gasta la ruta salvo que se capture; el variocolor siempre vale', () => {
+  const j = viaje({ balls: true, especies: [18] }); j.est.mapa = R29; j.paso(3); assert.deepEqual(j.rutas(), ['Ruta 29']);   // ya tuvo un Pidgeot
+  const marcas = () => j.suc.splice(0).filter(x => ['salvaje', 'captura'].includes(x[0])).map(([t, d]) => t + ['primero', 'repetido', 'fuera'].filter(k => d[k]).map(k => ':' + k).join(''));
+  const ver = (pid, o, atrapa) => { const s = salvaje(pid, o); j.paso(8, [s]); if (atrapa) j.paso(4, [salvaje(pid, { ...o, lugar: 177 })]); j.est.x++; j.paso(3); return marcas(); };
+  assert.deepEqual(ver(1), ['salvaje:repetido']);
+  assert.deepEqual(ver(2, { especie: 19 }), ['salvaje:primero']);                    // Rattata: el primero que cuenta
+  assert.deepEqual(ver(3, { especie: 161 }, true), ['salvaje', 'captura:fuera']);
+  const brilla = 12345 ^ 54321;                                                       // pid que hace variocolor a los del jugador
+  assert.deepEqual(ver(brilla, { especie: 163 }, true), ['salvaje', 'captura']);
+  j.est.mapa = R30; j.paso(3); assert.deepEqual(ver(4, { especie: 17 }, true), ['salvaje:repetido', 'captura:primero']);
+  assert.deepEqual(ver(5, { especie: 165 }), ['salvaje']);
+});
+
 test('medallas: se sabe cuál es la nueva, también en Kanto', () => {
   const j = juego({ medallas: 1, balls: true }); j.est.medallas = 1; j.paso(2); assert.deepEqual(j.suc, []);
   j.est.medallas = 0b100001; j.paso(1); assert.deepEqual([j.suc[0][1].total, j.suc[0][1].nuevas], [2, [5]]);

@@ -85,6 +85,13 @@ La web se usa por ediciones: se juega un locke, se termina y el siguiente empiez
 - **Las medallas y capturas de la clasificación** salen de la partida guardada dentro del juego. Si alguien captura y reinicia sin guardar, la captura queda en el registro de administradores, pero no en la clasificación.
 - **Muertes**: se cuentan en directo cuando un miembro del equipo llega a 0 PS, aunque después no se guarde. Cada Pokémon quita como mucho una vida. En la ficha del jugador se puede anular una muerte.
 - **Salvajes**: se apuntan al empezar el combate y, al acabar, si se capturó, se debilitó o se escapó.
+- **Qué captura vale**: la web lo anota para los administradores, no impide capturar.
+  - *Primer salvaje de la ruta*, desde que se tienen Poké Balls. Si no se captura, la ruta queda gastada.
+  - *Repetidos*: si ya se ha tenido alguno de su línea evolutiva, vivo o muerto, no cuenta como primero y la ruta sigue libre. Si aun así se captura, la gasta.
+  - *Variocolores*: se pueden capturar siempre. Si es el primero de la ruta, la gasta.
+  - *Regalos y huevos*: valen, no gastan la ruta y no tienen aviso.
+  - Cualquier otra captura sale en el registro con «OJO: la captura de esta ruta ya estaba gastada».
+  - Las líneas evolutivas son las originales: si una ROM randomizada cambia las evoluciones, no se tiene en cuenta.
 - **Cierres**: si el jugador cierra la pestaña se apunta al momento. Si se va la luz, a los 3 minutos sin señal.
 - **Borrar la partida**: el jugador puede borrar la suya antes de empezar a jugar («Borrar mi partida»), y un administrador la de cualquiera desde su ficha («Borrar partida»). El juego empieza de cero y desaparecen sus medallas y capturas de la clasificación, pero las muertes, las rutas gastadas y el registro se quedan. No se puede deshacer desde la web, solo con la copia de seguridad diaria. Con el locke cerrado, los jugadores no pueden. «Empezar de cero», en la ficha, borra además las muertes y libera las rutas.
 - **Guardado a medias**: HeartGold y SoulSilver guardan en dos pasos. La web espera a que terminen los dos antes de enviar la partida y avisa si se intenta cerrar antes; si se enviara a medias, el juego la daría por corrupta.
@@ -109,10 +116,11 @@ Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco
 - `npm run test:e2e`: pruebas de la web en Chromium, WebKit y móvil (unos 2-3 min; la primera vez, `npm run test:e2e:instalar`). Van siempre en modo prueba, aunque `config.js` tenga los datos reales, y con un juego propio (`pruebas/juego-de-prueba.js`), sin ROM comerciales. `npm run test:e2e:humo` lanza solo lo básico, que es lo que corre GitHub en cada subida.
 - Para probar la página a mano sin ROM: `node pruebas/juego-de-prueba.js prueba.nds` y elegir ese archivo en modo prueba. `__xd.avisar({ titulo: 'Hola' })` en la consola enseña una ventanita.
 - `python3 herramientas/generar-datos-bw.py ROM.nds`: regenera `docs/js/nucleo/datos-bw.js` (rutas, zonas con salvajes y objetos) con una ROM española de Negro o Blanco sin randomizar, y escribe por pantalla los números de los entrenadores importantes, que van a mano en `docs/js/nucleo/entrenadores.js`.
+- `node herramientas/generar-lineas.mjs CARPETA`: regenera `docs/js/nucleo/lineas.js` (líneas evolutivas) con el paquete `@pkmn/dex` de una carpeta que lo tenga instalado.
 - `npm install && npm run construir`: regenera los ficheros generados. Hay que lanzarlo **después de tocar cualquier script o estilo de `docs/`**, porque también pone en las páginas la versión de cada archivo (`?v=…`). Sin ella, tras publicar, el navegador puede mezclar archivos viejos y nuevos durante 10 minutos y dejar la página en «Cargando…». `npm test` falla si las versiones no están al día. La web y la función se publican a la vez: si solo se actualiza una, no se puede entrar a jugar.
 
 ## Licencia y créditos
-GPL-3.0. Emulación: EmulatorJS 4.2.3 y DeSmuME (GPL-2.0). Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Tipografía: réplica de la de Diamante y Perla, de hexparrot/pokemon-assets (MIT). Iconos de Pokémon y retratos de entrenadores: Pokémon Showdown. Iconos de objetos y medallas: PokeAPI.
+GPL-3.0. Emulación: EmulatorJS 4.2.3 y DeSmuME (GPL-2.0). Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Líneas evolutivas: @pkmn/dex (MIT). Tipografía: réplica de la de Diamante y Perla, de hexparrot/pokemon-assets (MIT). Iconos de Pokémon y retratos de entrenadores: Pokémon Showdown. Iconos de objetos y medallas: PokeAPI.
 
 ---
 **Ignacio Pérez López**

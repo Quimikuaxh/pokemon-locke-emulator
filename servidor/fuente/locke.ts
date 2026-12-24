@@ -6,6 +6,7 @@ import { analizarPartida, PERFILES } from '../../docs/js/nucleo/partida.js';
 import { comparar } from '../../docs/js/nucleo/comparar.js';
 import { aB64, cifrar, deB64, descifrar, entregarLlave, llaveDeSesion } from '../../docs/js/nucleo/cifrado.js';
 import { nombreEntrenador, cargoEntrenador, nombreMedalla } from '../../docs/js/nucleo/entrenadores.js';
+import { ESPECIES } from '../../docs/js/nucleo/datos.js';
 import { nombreEspecie, nombreHabilidad, nombreNaturaleza, nombreLugar, nombreObjeto } from '../../docs/js/nucleo/pk.js';
 
 declare const Deno: any;
@@ -128,18 +129,19 @@ async function iniciar(jug: any, c: any) {
   await suceso(jug.id, ses.id, 'sesion_inicio', { navegador: String(c.navegador || '').slice(0, 200), partida: previa ? 'continua' : 'nueva', tiempo: previa?.tiempo ?? 0 });
 
   const [caps, mue, balls, desde] = await Promise.all([
-    q(db.from('capturas').select('clave').eq('jugador', jug.id)),
-    q(db.from('muertes').select('clave').eq('jugador', jug.id)),
+    q(db.from('capturas').select('clave, especie').eq('jugador', jug.id)),
+    q(db.from('muertes').select('clave, especie_nombre').eq('jugador', jug.id)),
     // Si después se borró la partida o se reinició al jugador, vuelve a empezar sin Poké Balls
     q(db.from('eventos').select('tipo').eq('jugador', jug.id).in('tipo', ['poke_balls', 'partida_borrada', 'jugador_reiniciado']).order('id', { ascending: false }).limit(1)),
     q(db.from('eventos').select('id').eq('jugador', jug.id).eq('tipo', 'jugador_reiniciado').order('id', { ascending: false }).limit(1))
   ]);
-  // Rutas donde ya ha salido el primer salvaje que cuenta para la captura. Siguen gastadas aunque borre la partida
-  const rutas = await q(db.from('eventos').select('ruta:datos->>ruta').eq('jugador', jug.id).eq('tipo', 'salvaje').eq('datos->>primero', 'true').gt('id', desde[0]?.id ?? 0));
+  // Rutas donde ya ha salido el primer salvaje que cuenta para la captura, o donde se ha capturado un repetido. Siguen gastadas aunque borre la partida
+  const rutas = await q(db.from('eventos').select('ruta:datos->>ruta').eq('jugador', jug.id).in('tipo', ['salvaje', 'captura']).eq('datos->>primero', 'true').gt('id', desde[0]?.id ?? 0));
   // La partida solo sale cifrada, con una llave que cambia en cada sesión
   const llave = await llaveDeSesion(SECRETA, ses.id);
   return { sesion: ses.id, entrega: await entregarLlave(llave, c.publica, ses.id), partida: gz && await cifrar(llave, gz, ses.id, 'bajar'), perfil: cfg.perfil, turbo: cfg.turbo, medallas: previa ? jug.medallas : null, balls: balls[0]?.tipo === 'poke_balls', rutas: [...new Set(rutas.map((x: any) => x.ruta))],
     randomizado: ran && { id: ran.id, url, sha256: ran.sha256, clave: await cifrar(llave, deB64(ran.clave), ses.id, 'randomizado') },
+    especies: [...new Set([...caps.map((x: any) => x.especie), ...mue.map((x: any) => ESPECIES.indexOf(x.especie_nombre))])].filter(n => n > 0),
     propios: caps.map((x: any) => x.clave), muertos: mue.map((x: any) => x.clave), nick: jug.nick, ...v };
 }
 
@@ -162,7 +164,7 @@ async function registrar(jug: any, ses: any, lista: any) {
       datos = { clave: d.clave, especie: num(d.especie, 2000), pokemon: nombreEspecie(num(d.especie, 2000) ?? 0), nivel: num(d.nivel, 100),
         naturaleza: nombreNaturaleza(num(d.naturaleza, 24) ?? 99), habilidad: nombreHabilidad(num(d.habilidad, 400) ?? 0), ruta,
         ...(d.variocolor === true && { variocolor: true }) };
-      if (e.tipo === 'salvaje' && d.primero === true && ruta) datos.primero = true;
+      if ((e.tipo === 'salvaje' || e.tipo === 'captura') && ruta) for (const k of ['primero', 'repetido', 'fuera']) if (d[k] === true) datos[k] = true;
       if (e.tipo === 'no_capturado') datos.resultado = ['debilitado', 'escapado', 'reinicio', 'cierre'].includes(d.resultado) ? d.resultado : 'escapado';
     } else if (e.tipo === 'medalla') {
       const nuevas = (Array.isArray(d.nuevas) ? d.nuevas : []).filter((n: any) => num(n, 23) !== null).slice(0, 16);

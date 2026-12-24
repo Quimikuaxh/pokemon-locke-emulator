@@ -1,4 +1,5 @@
 // Convierte lecturas sucesivas de memoria en sucesos: inicial, salvajes, capturas, muertes, combates, objetos, medallas, reinicios.
+import { lineaDe } from './lineas.js';
 import { esBall, nombreLugar } from './pk.js';
 import { importante } from './entrenadores.js';
 const CONFIRMAR = 2;     // lecturas seguidas para dar algo por cierto
@@ -16,9 +17,10 @@ const ocultaVida = g => g.gen === 5;
 const experiencia = g => new Map(g.equipo.map(m => [m.clave, m.exp]));
 
 export class Rastreador {
-  constructor({ propios = [], muertos = [], medallas = null, balls = false, rutas = [], emitir, alLlegar = () => {} }) {
+  constructor({ propios = [], especies = [], muertos = [], medallas = null, balls = false, rutas = [], emitir, alLlegar = () => {} }) {
     this.propios = new Set(propios);
     this.muertos = new Set(muertos);
+    this.lineas = new Set(especies.map(lineaDe));   // líneas evolutivas que ya ha tenido, también de los muertos: no gastan ruta salvo que las capture
     this.medallas = medallas;
     this.gen = 4;
     this.emitir = (tipo, datos) => emitir(tipo, this.gen === 5 ? { gen: 5, ...datos } : datos);   // los números de rutas y entrenadores dependen de la generación
@@ -27,7 +29,7 @@ export class Rastreador {
     this.posibles = new Map();
     this.caidos = new Map();
     this.balls = balls;              // ya ha tenido Poké Balls alguna vez
-    this.gastadas = new Set(rutas);  // rutas donde ya salió el primer salvaje teniendo Poké Balls: ese era el que contaba
+    this.gastadas = new Set(rutas);  // rutas donde ya salió el salvaje que contaba, teniendo Poké Balls
     this.anunciadas = new Set();
     this.alLlegar = alLlegar;
     this.sitio = { ruta: null, veces: 0 };
@@ -63,7 +65,7 @@ export class Rastreador {
     this.#objetos(general);
     this.#salvajes(equipo, mons, general);
     this.#rutas(general);
-    for (const m of general.equipo) if (!m.esHuevo && m.lugar) this.propios.add(m.clave);
+    for (const m of general.equipo) if (!m.esHuevo && m.lugar) { this.propios.add(m.clave); this.lineas.add(lineaDe(m.especie)); }
     this.ultimo = general;
   }
 
@@ -178,8 +180,12 @@ export class Rastreador {
       if (!a || m.ps < a.ps) vistos.set(m.clave, m);
     }
     const capturar = (k, s) => {
-      this.propios.add(k);
-      this.emitir('captura', { ...ficha(atrapados.get(k)), nivel: s.m.nivel, lugar: s.lugar });
+      this.propios.add(k); this.lineas.add(lineaDe(s.m.especie));
+      // Un repetido no gasta la ruta al salir, pero sí al capturarlo. Fuera de eso y de los variocolores, no contaba
+      const ruta = nombreLugar(s.lugar, g.gen), primero = !s.primero && s.repetido && !this.gastadas.has(ruta);
+      if (primero) this.gastadas.add(ruta);
+      const fuera = s.cuenta && !s.primero && !primero && !s.m.variocolor;
+      this.emitir('captura', { ...ficha(atrapados.get(k)), nivel: s.m.nivel, lugar: s.lugar, ...(primero && { primero }), ...(fuera && { fuera }) });
     };
 
     let nuevo = false;
@@ -189,11 +195,12 @@ export class Rastreador {
       this.posibles.set(k, n);
       if (n < CONFIRMAR || m.ps === 0) continue;
       this.posibles.delete(k);
-      this.salvajes.set(k, { m, lugar: g.lugar, pos: g.pos, ausente: 0, cero: 0, edad: 0, nuevo: true, exp: experiencia(g) });
+      const ruta = nombreLugar(g.lugar, g.gen), cuenta = this.balls && !!ruta, libre = cuenta && !this.gastadas.has(ruta);
+      const repetido = libre && this.lineas.has(lineaDe(m.especie)), primero = libre && !repetido;
+      this.salvajes.set(k, { m, cuenta, repetido, primero, lugar: g.lugar, pos: g.pos, ausente: 0, cero: 0, edad: 0, nuevo: true, exp: experiencia(g) });
       nuevo = true;
-      const ruta = nombreLugar(g.lugar, g.gen), primero = this.balls && !!ruta && !this.gastadas.has(ruta);
       if (primero) this.gastadas.add(ruta);
-      this.emitir('salvaje', { ...ficha(m), lugar: g.lugar, ...(primero && { primero }) });
+      this.emitir('salvaje', { ...ficha(m), lugar: g.lugar, ...(primero && { primero }), ...(repetido && { repetido }) });
     }
     for (const k of this.posibles.keys()) if (!vistos.has(k)) this.posibles.delete(k);
 
@@ -230,7 +237,7 @@ export class Rastreador {
     this.#acabar('reinicio');
     this.posibles.clear(); this.caidos.clear(); this.dudosos.clear();
     this.bolsa = this.porVer = this.vencidos = null;
-    if (this.empezando && this.propios.size <= 1) this.propios.clear();   // puede elegir otro inicial
+    if (this.empezando && this.propios.size <= 1) { this.propios.clear(); this.lineas.clear(); }   // puede elegir otro inicial
     this.medallas = g ? g.medallas : null;
     this.ultimo = null;
   }
