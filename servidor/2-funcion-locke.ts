@@ -248,6 +248,7 @@ function leerGeneral(b, base, id) {
     g.tid = u16(b, t + 16);
     g.sid = u16(b, t + 18);
     g.medallas = bits(b[t + 26]) + (id === "hgss" ? bits(b[t + 31]) : 0);
+    if (id === "hgss") g.insignias = b[t + 26] | b[t + 31] << 8;
     g.horas = u16(b, t + 34);
     g.min = b[t + 36];
     g.seg = b[t + 37];
@@ -286,8 +287,23 @@ function activo(b, fin) {
   const r = cmp(u32(b, o), u32(b, o + 262144));
   return r !== 2 ? r : cmp(u32(b, o + 4), u32(b, o + 262148)) === 1 ? 1 : 0;
 }
+var bloqueOk = (b, o, tam, pie) => u32(b, o + tam - 12) === tam && crc16(b, o, o + tam - pie) === u16(b, o + tam - 2);
+function copiaHgss(b, P) {
+  const c = [0, 262144].map((d) => ({
+    d,
+    gen: bloqueOk(b, d, P.general, P.pie),
+    alm: bloqueOk(b, d + P.alm, P.almTam, P.pie),
+    nGen: u32(b, d + P.general - 16),
+    nAlm: u32(b, d + P.alm + P.almTam - 16)
+  }));
+  const gen = c.filter((x) => x.gen), alm = c.filter((x) => x.alm);
+  if (!gen.length && !alm.length) return -1;
+  const sigue = (x, y) => x === 0 && y === 4294967295 || x > y && !(x === 4294967295 && y === 0);
+  const u = gen.length === 2 && sigue(gen[1].nGen, gen[0].nGen) ? gen[1] : gen[0];
+  return u && u.alm && u.nGen === u.nAlm && gen.length >= alm.length ? u.d : -2;
+}
 function elegir(b, ini, tam, pie) {
-  const ok = (d) => u32(b, d + ini + tam - 12) === tam && crc16(b, d + ini, d + ini + tam - pie) === u16(b, d + ini + tam - 2);
+  const ok = (d) => bloqueOk(b, d + ini, tam, pie);
   const pref = activo(b, ini + tam) * 262144;
   if (ok(pref)) return pref;
   const otra = pref ? 0 : 262144;
@@ -317,8 +333,9 @@ function analizarPartida(b, idForzado) {
   const P = PERFILES[id];
   let g, cajas = [], base, baseAlm, tamCaja;
   if (P.gen === 4) {
-    base = elegir(b, 0, P.general, P.pie);
-    baseAlm = elegir(b, P.alm, P.almTam, P.pie);
+    base = id === "hgss" ? copiaHgss(b, P) : elegir(b, 0, P.general, P.pie);
+    if (base === -2) return { valida: false, motivo: "a medio guardar", perfil: id };
+    baseAlm = id === "hgss" ? base : elegir(b, P.alm, P.almTam, P.pie);
     if (base < 0 || baseAlm < 0) return { valida: false, motivo: "suma", perfil: id };
     g = leerGeneral(b, base, id);
     baseAlm += P.alm + P.cajas;
@@ -423,6 +440,9 @@ var HGSS = [
   [EJECUTIVO, "Petrel", 487, 488],
   ["Rival", "Plata", 1, 2, 3, ...Array.from({ length: 10 }, (_, i) => 263 + i), 285, 286, 287, 288, 289, 489, 490, 491]
 ];
+var PUESTO = new Map(HGSS.map(([cargo, nombre], i) => [`${cargo} ${nombre}`, i]));
+var MEDALLAS = ["Céfiro", "Colmena", "Planicie", "Niebla", "Tormenta", "Mineral", "Glaciar", "Dragón", "Roca", "Cascada", "Trueno", "Arcoíris", "Alma", "Pantano", "Volcán", "Tierra"];
+var nombreMedalla = (n) => MEDALLAS[n] ? "Medalla " + MEDALLAS[n] : null;
 var POR_NUMERO = new Map(HGSS.flatMap(([cargo, nombre, ...ns]) => ns.map((n) => [n, { cargo, nombre }])));
 var cargoEntrenador = (n) => POR_NUMERO.get(n)?.cargo || null;
 var nombreEntrenador = (n) => {
@@ -439,7 +459,7 @@ var db = createClient(
   { auth: { persistSession: false, autoRefreshToken: false } }
 );
 var DOMINIO = "jugadores.xdeseros.local";
-var MAX_PARTIDAS = 30;
+var MAX_PARTIDAS = 3;
 var CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -522,7 +542,7 @@ var MARGEN = 120;
 async function avisarSinGuardar(jug, previa) {
   const s = (await q(db.from("sesiones").select("*").eq("jugador", jug.id).order("inicio", { ascending: false }).limit(1)))[0];
   if (!s) return;
-  const base = (await q(db.from("eventos").select("id, momento").eq("jugador", jug.id).in("tipo", ["partida_guardada", "partida_restaurada", "jugador_reiniciado"]).order("id", { ascending: false }).limit(1)))[0];
+  const base = (await q(db.from("eventos").select("id, momento").eq("jugador", jug.id).in("tipo", ["partida_guardada", "partida_restaurada", "partida_borrada", "jugador_reiniciado"]).order("id", { ascending: false }).limit(1)))[0];
   if (base && Date.parse(s.latido) <= Date.parse(base.momento)) return;
   const reinicio = (await q(db.from("eventos").select("id").eq("sesion", s.id).eq("tipo", "reinicio").order("id", { ascending: false }).limit(1)))[0];
   const ev = await q(db.from("eventos").select("tipo").eq("sesion", s.id).in("tipo", AVANCE).gt("id", Math.max(base?.id ?? 0, reinicio?.id ?? 0)));
@@ -549,13 +569,14 @@ async function iniciar(jug, c) {
   for (const s of abiertas) await suceso(jug.id, s.id, "sesion_cierre", { motivo: "reemplazada", duracion: Math.round((Date.now() - Date.parse(s.inicio)) / 1e3) });
   const ses = await q(db.from("sesiones").insert({ jugador: jug.id }).select().single());
   await suceso(jug.id, ses.id, "sesion_inicio", { navegador: String(c.navegador || "").slice(0, 200), partida: previa ? "continua" : "nueva", tiempo: previa?.tiempo ?? 0 });
-  const [caps, mue, balls] = await Promise.all([
+  const [caps, mue, balls, desde] = await Promise.all([
     q(db.from("capturas").select("clave").eq("jugador", jug.id)),
     q(db.from("muertes").select("clave").eq("jugador", jug.id)),
-    // Si se reinició al jugador después, vuelve a empezar sin Poké Balls
-    q(db.from("eventos").select("id, tipo").eq("jugador", jug.id).in("tipo", ["poke_balls", "jugador_reiniciado"]).order("id", { ascending: false }).limit(1))
+    // Si después se borró la partida o se reinició al jugador, vuelve a empezar sin Poké Balls
+    q(db.from("eventos").select("tipo").eq("jugador", jug.id).in("tipo", ["poke_balls", "partida_borrada", "jugador_reiniciado"]).order("id", { ascending: false }).limit(1)),
+    q(db.from("eventos").select("id").eq("jugador", jug.id).eq("tipo", "jugador_reiniciado").order("id", { ascending: false }).limit(1))
   ]);
-  const rutas = balls[0]?.tipo !== "poke_balls" ? [] : await q(db.from("eventos").select("ruta:datos->>ruta").eq("jugador", jug.id).eq("tipo", "salvaje").eq("datos->>primero", "true").gt("id", balls[0].id));
+  const rutas = await q(db.from("eventos").select("ruta:datos->>ruta").eq("jugador", jug.id).eq("tipo", "salvaje").eq("datos->>primero", "true").gt("id", desde[0]?.id ?? 0));
   const llave = await llaveDeSesion(SECRETA, ses.id);
   return {
     sesion: ses.id,
@@ -597,8 +618,10 @@ async function registrar(jug, ses, lista) {
       };
       if (e.tipo === "salvaje" && d.primero === true && ruta) datos.primero = true;
       if (e.tipo === "no_capturado") datos.resultado = ["debilitado", "escapado", "reinicio", "cierre"].includes(d.resultado) ? d.resultado : "escapado";
-    } else if (e.tipo === "medalla") datos = { total: num(d.total, 16), ruta };
-    else if (e.tipo === "combate") {
+    } else if (e.tipo === "medalla") {
+      const nuevas = (Array.isArray(d.nuevas) ? d.nuevas : []).filter((n) => num(n, 15) !== null).slice(0, 16);
+      datos = { total: num(d.total, 16), ruta, ...nuevas.length && { nuevas, nombres: nuevas.map(nombreMedalla) } };
+    } else if (e.tipo === "combate") {
       if (!Array.isArray(d.rivales) || !d.rivales.length) continue;
       datos = { equipo: d.rivales.slice(0, 12).map((m) => `${nombreEspecie(num(m?.especie, 2e3) ?? 0)} ${num(m?.nivel, 100) ?? "?"}`), ruta };
     } else if (e.tipo === "combate_fin") {
@@ -839,6 +862,9 @@ var ADMIN = {
     await suceso(j.id, null, "partida_restaurada", { de: p.momento, tiempo: a.tiempo, medallas: a.medallas });
     return { ok: true };
   },
+  async admin_borrar_partida(c) {
+    return borrarPartida(await jugadorDe(c.jugador), "administrador");
+  },
   async admin_reiniciar(c) {
     const j = await jugadorDe(c.jugador);
     await expulsar(j, "reiniciado");
@@ -856,7 +882,22 @@ var ADMIN = {
     return { ok: true };
   }
 };
-var JUGADOR = { iniciar, latido, guardar, cerrar };
+async function borrarPartida(j, quien) {
+  const p = await ultimaPartida(j.id);
+  if (!p) throw new Fallo(404, "No hay ninguna partida guardada.");
+  await expulsar(j, "borrada");
+  await vaciarAlmacen(j.id);
+  for (const t of ["partidas", "capturas"]) await q(db.from(t).delete().eq("jugador", j.id));
+  await q(db.from("jugadores").update({ medallas: 0, tiempo: 0, ultimo_guardado: null }).eq("id", j.id));
+  await suceso(j.id, null, "partida_borrada", { quien, tiempo: p.tiempo, medallas: p.medallas });
+  return { ok: true };
+}
+async function borrar_partida(jug) {
+  const cfg = await q(db.from("config").select("abierto").single());
+  if (!cfg.abierto) throw new Fallo(403, "El locke está cerrado por los administradores.");
+  return borrarPartida(jug, "jugador");
+}
+var JUGADOR = { iniciar, latido, guardar, cerrar, borrar_partida };
 async function atender(req) {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {

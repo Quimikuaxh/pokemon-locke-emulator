@@ -42,15 +42,23 @@ async function elegirRom(aviso) {
       err.textContent = e.message; err.hidden = false; progreso.textContent = ''; botones.forEach(b => b.disabled = false);
     }
   };
+  const borrar = h('button', { class: 'chico peligro', onclick: async () => {
+    if (!confirm('Se borrará para siempre tu partida guardada y empezarás el juego de nuevo. Tus muertes y las rutas donde ya salió un salvaje seguirán contando, y los administradores lo verán. ¿Borrarla?')) return;
+    err.hidden = true; botones.forEach(b => b.disabled = true);
+    try { await llamar('borrar_partida', {}); progreso.textContent = 'Partida borrada. La próxima vez empezarás de cero.'; }
+    catch (e) { if (e.codigo === 'entrar') { await salir(); return empezar(e.message); } err.textContent = e.message; err.hidden = false; }
+    finally { botones.forEach(b => b.disabled = false); }
+  } }, 'Borrar mi partida');
+  botones.push(borrar);
   const input = h('input', { type: 'file', accept: '.nds', hidden: true, onchange: () => input.files[0] && usar(input.files[0]) });
   if (guardada) botones.push(h('button', { class: 'principal', onclick: () => usar(guardada.archivo, guardada.sha) }, 'Continuar con ' + guardada.nombre));
   botones.push(h('button', { class: guardada ? '' : 'principal', onclick: () => input.click() }, guardada ? 'Elegir otro archivo' : 'Elegir archivo .nds'));
   app.replaceChildren(h('section', { class: 'panel', style: 'max-width:620px;margin:2rem auto' },
     h('h2', {}, 'Elige la ROM del locke'),
     h('p', {}, 'Es el archivo .nds de tu copia del juego. Se queda en tu navegador: no se sube a ningún sitio. Tiene que ser exactamente la misma que han elegido los administradores.'),
-    err, h('div', { class: 'fila', style: 'margin-top:1rem' }, botones, input), progreso,
+    err, h('div', { class: 'fila', style: 'margin-top:1rem' }, botones.filter(b => b !== borrar), input), progreso,
     h('ul', { class: 'suave' }, h('li', {}, 'Tu partida se guarda en el servidor cuando guardas dentro del juego.'), h('li', {}, 'Se registran tus sesiones, encuentros, capturas y muertes para los administradores.')),
-    h('button', { class: 'chico', onclick: async () => { await salir(); empezar(); } }, 'Salir de la cuenta')));
+    h('div', { class: 'fila' }, h('button', { class: 'chico', onclick: async () => { await salir(); empezar(); } }, 'Salir de la cuenta'), borrar)));
 }
 
 async function flujo(b, tipo) { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(tipo)).arrayBuffer()); }
@@ -87,8 +95,9 @@ async function jugar(rom, p, llave) {
 
   const ponerVidas = r => { if (r.vidas === undefined) return; vidas.textContent = r.vidas; vidasTxt.textContent = (r.vidas === 1 ? 'vida' : 'vidas') + ' de ' + r.vidas_max; };
   ponerVidas(p);
-  let guardado = null, subiendo = false, pendiente = false, fin = false;
+  let guardado = null, subiendo = false, pendiente = false, aMedias = false, fin = false;
   const pintarEstado = () => {
+    if (aMedias) { estado.className = 'estado subir'; estado.textContent = 'El juego está guardando. No cierres la página.'; return; }
     estado.className = 'estado ' + (subiendo || pendiente ? 'subir' : guardado ? 'bien' : '');
     estado.textContent = subiendo || pendiente ? 'Enviando la partida al servidor. No cierres la página.' : guardado ? 'Partida guardada en el servidor ' + hace(guardado) + '.' : p.partida ? 'Partida cargada. Aún no has guardado en esta sesión.' : 'Partida nueva. Aún no has guardado.';
   };
@@ -134,15 +143,20 @@ async function jugar(rom, p, llave) {
 
   /* ── Partida: se sube cuando cambia y lleva dos lecturas quieta ── */
   let enServidor = inicial ? resumen(inicial) : null, anterior = null;
+  function mirarChip() {
+    if (subiendo || fin) return;
+    const s = juego.partida(); if (!s || s.length < 0x80000 || resumen(s) === enServidor) return;
+    const a = analizarPartida(s.slice(0, 0x80000), p.perfil); aMedias = a.motivo === 'a medio guardar'; pendiente = a.valida; pintarEstado();
+  }
   async function revisar() {
     if (subiendo || fin) return;
     const s = juego.partida(); if (!s || s.length < 0x80000) return;
     const r = resumen(s);
-    if (r === enServidor) { pendiente = false; return pintarEstado(); }
-    if (r !== anterior) { anterior = r; return; }
-    const datos = s.slice(0, 0x80000), a = analizarPartida(datos, p.perfil);
-    if (!a.valida) return;
-    pendiente = true; subiendo = true; pintarEstado();
+    if (r === enServidor) { pendiente = aMedias = false; return pintarEstado(); }
+    const datos = s.slice(0, 0x80000), a = analizarPartida(datos, p.perfil), quieta = r === anterior;
+    anterior = r; aMedias = a.motivo === 'a medio guardar'; pendiente = a.valida; pintarEstado();
+    if (!a.valida || !quieta) return;
+    subiendo = true; pintarEstado();
     while (enviando) await new Promise(x => setTimeout(x, 100));
     const lote = cola.slice(0, 100);
     try {
@@ -152,7 +166,8 @@ async function jugar(rom, p, llave) {
   }
 
   const relojes = [setInterval(mirar, 1000), setInterval(revisar, 2500), setInterval(latir, 2000), setInterval(pintarEstado, 30000)];
-  const antes = e => { if (pendiente || subiendo) { e.preventDefault(); e.returnValue = ''; } };
+  // Se mira el chip en ese momento: puede haber guardado hace un segundo y no haber dado tiempo a verlo
+  const antes = e => { mirarChip(); if (pendiente || subiendo || aMedias) { e.preventDefault(); e.returnValue = ''; } };
   const adios = () => { if (fin) return; rastro.terminar(); despedir('cerrar', { sesion: p.sesion, tiempo: jugado(), eventos: cola.slice(0, 60), sin_guardar: pendiente }); };
   const vuelve = e => { if (e.persisted) location.reload(); };
   // Las teclas del juego no mueven la página; si el foco se ha quedado fuera, vuelve al juego
@@ -173,7 +188,7 @@ async function jugar(rom, p, llave) {
   async function terminar() {
     if (fin) return;
     await revisar(); await revisar();
-    if (!confirm(pendiente ? 'La última partida todavía no ha llegado al servidor. Si cierras ahora, la perderás. ¿Cerrar?' : '¿Cerrar el juego? Lo que no hayas guardado dentro del juego se perderá.')) return;
+    if (!confirm(aMedias ? 'El juego todavía está guardando. Si cierras ahora, perderás ese guardado. ¿Cerrar?' : pendiente ? 'La última partida todavía no ha llegado al servidor. Si cierras ahora, la perderás. ¿Cerrar?' : '¿Cerrar el juego? Lo que no hayas guardado dentro del juego se perderá.')) return;
     rastro.terminar();
     try { await llamar('cerrar', { sesion: p.sesion, tiempo: jugado(), eventos: cola.slice(0, 100), sin_guardar: pendiente }); } catch (e) { console.error(e); }
     parar(); cartel('Juego cerrado', guardado ? `Tu última partida está en el servidor.` : 'No has guardado durante esta sesión.', 'Volver a jugar');

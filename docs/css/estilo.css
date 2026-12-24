@@ -159,7 +159,7 @@ body.tactil .ajustes>button:last-child:nth-child(even){grid-column:1/-1}
 @media(orientation:portrait) and (max-height:620px){.cruceta,.rombo{--lado:124px}.tecla.larga{height:36px}.botones{padding-bottom:.25rem}}
 /* Registro */
 .reg td{padding:.35rem .7rem}.reg .t{white-space:nowrap;color:var(--suave);font-size:.9rem}.reg .muerte,.reg .aviso-f{background:var(--vida-f)}.reg .captura{background:var(--vivo-f)}.reg .sesion{background:#eef1f4}
-.poke-i{display:block;width:40px;height:30px;background:url(../img/pokemon.webp) no-repeat}
+.icono-i{display:block;flex:none;width:40px;height:30px;background-repeat:no-repeat}.poke-i{background-image:url(../img/pokemon.webp)}.objeto-i{background-image:url(../img/objetos.webp)}.medalla-i{background-image:url(../img/medallas.webp)}.entrenador-i{background-image:url(../img/entrenadores.webp)}
 .suceso{display:flex;align-items:center;gap:.25rem;min-width:22rem}.suceso .hueco{flex:none;width:40px;height:30px;align-self:flex-start}/* Los dibujos van bajos y con aire a la izquierda dentro de su casilla de 40×30: se corrige para que cuadren con el texto */
 .suceso .poke-i{position:relative;top:-2px}.suceso .hueco,.equipo-i{margin-left:-8px}.equipo-i{display:flex}
 .reg td{vertical-align:middle}.reg td:nth-child(3){white-space:nowrap}

@@ -45,7 +45,8 @@ export class Rastreador {
     if (this.ultimo && general.tiempo < this.ultimo.tiempo - 3) this.#reinicio(general);
     if (this.medallas === null) this.medallas = general.medallas;
     if (general.medallas > this.medallas) {
-      this.emitir('medalla', { total: general.medallas, lugar: general.lugar, gen: general.gen });
+      const mas = this.ultimo && general.insignias & ~this.ultimo.insignias, nuevas = Array.from({ length: 16 }, (_, i) => i).filter(i => mas >> i & 1);
+      this.emitir('medalla', { total: general.medallas, nuevas, lugar: general.lugar, gen: general.gen });
     }
     this.medallas = general.medallas;
 

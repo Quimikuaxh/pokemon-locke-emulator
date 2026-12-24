@@ -11,6 +11,11 @@ const HGSS = [
   [EJECUTIVO, 'Atenea', 478, 479], [EJECUTIVO, 'Atlas', 485], [EJECUTIVO, 'Protón', 486, 706], [EJECUTIVO, 'Petrel', 487, 488],
   ['Rival', 'Plata', 1, 2, 3, ...Array.from({ length: 10 }, (_, i) => 263 + i), 285, 286, 287, 288, 289, 489, 490, 491]
 ];
+/** Puesto en la lista por su nombre completo: es también su sitio en img/entrenadores.webp. */
+export const PUESTO = new Map(HGSS.map(([cargo, nombre], i) => [`${cargo} ${nombre}`, i]));
+// En el orden en que las guarda el juego, que es también el de img/medallas.webp
+const MEDALLAS = ['Céfiro', 'Colmena', 'Planicie', 'Niebla', 'Tormenta', 'Mineral', 'Glaciar', 'Dragón', 'Roca', 'Cascada', 'Trueno', 'Arcoíris', 'Alma', 'Pantano', 'Volcán', 'Tierra'];
+export const nombreMedalla = n => (MEDALLAS[n] ? 'Medalla ' + MEDALLAS[n] : null);
 const POR_NUMERO = new Map(HGSS.flatMap(([cargo, nombre, ...ns]) => ns.map(n => [n, { cargo, nombre }])));
 export const importante = n => POR_NUMERO.has(n);
 export const cargoEntrenador = n => POR_NUMERO.get(n)?.cargo || null;

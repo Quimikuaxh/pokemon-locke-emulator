@@ -3,7 +3,7 @@ import { $, h, pie, hace, fecha, tiempo, duracion, plural } from './util.js';
 import { formulario } from './acceso.js';
 import { huella } from './almacen.js';
 import { deB64 } from './nucleo/cifrado.js';
-import { iconoPokemon } from './iconos.js';
+import { iconoPokemon, iconoObjeto, iconoMedalla, iconoEntrenador } from './iconos.js';
 import { PERFILES, perfilPorCodigo } from './nucleo/partida.js';
 
 pie();
@@ -44,7 +44,7 @@ async function hacer(accion, datos, bien, repintar = true) {
 }
 
 /* ─────────── Registro ─────────── */
-const MOTIVO = { jugador: 'lo cerró el jugador', sin_senal: 'dejó de dar señal (corte, cierre brusco o equipo suspendido)', reemplazada: 'abrió el juego en otra pestaña o equipo', restauracion: 'se restauró una copia', desactivado: 'cuenta desactivada', reiniciado: 'jugador reiniciado' };
+const MOTIVO = { jugador: 'lo cerró el jugador', sin_senal: 'dejó de dar señal (corte, cierre brusco o equipo suspendido)', reemplazada: 'abrió el juego en otra pestaña o equipo', restauracion: 'se restauró una copia', desactivado: 'cuenta desactivada', reiniciado: 'jugador reiniciado', borrada: 'se borró su partida' };
 const AVISOS = { tiempo_retrocede: 'el tiempo de juego ha retrocedido', tiempo_imposible: 'el tiempo de juego ha subido más de lo posible', medallas_bajan: 'tiene menos medallas que antes', restaurada: 'copia restaurada' };
 const RESULTADO = { debilitado: 'lo debilitó', escapado: 'huyó o se escapó', reinicio: 'reinició el juego en mitad del combate', cierre: 'cerró el juego en mitad del combate' };
 const FINAL = { ganado: 'Lo gana', perdido: 'Lo pierde', terminado: 'Acaba sin saberse el resultado', reinicio: 'Reinicia el juego en mitad del combate', cierre: 'Cierra el juego en mitad del combate' };
@@ -70,14 +70,17 @@ const TIPOS = {
   combate_fin: [d => d.lider ? 'Combate con líder' : 'Fin del combate', d => `${FINAL[d.resultado] || d.resultado}${en(d)}${d.entrenadores ? '. ' + d.entrenadores.join(' y ') : ''}`, d => d.resultado === 'perdido' ? 'muerte' : d.lider ? 'captura' : ['reinicio', 'cierre'].includes(d.resultado) ? 'aviso-f' : ''],
   objeto: [d => d.comprado ? 'Compra' : 'Objeto nuevo', d => `${d.nombre}${d.cantidad > 1 ? ' ×' + d.cantidad : ''}${en(d)}`],
   poke_balls: ['Primeras Poké Balls', d => `Tiene ${d.cantidad}${en(d)}. Desde aquí cuentan las capturas`, 'captura'],
-  medalla: ['Medalla', d => `Ya tiene ${d.total}${en(d)}`],
+  medalla: ['Medalla', d => `${d.nombres ? d.nombres.join(' y ') + '. ' : ''}Ya tiene ${d.total}${en(d)}`],
   reinicio: ['Reinicia la consola', d => d.tiempo_ahora === null || d.tiempo_ahora === undefined ? 'Volvió a la pantalla de título' : `Volvió atrás ${duracion(Math.max(0, d.tiempo_antes - d.tiempo_ahora))} de juego sin guardar`, 'sesion'],
   vidas_cambiadas: ['Vidas cambiadas', d => `De ${d.antes} a ${d.ahora}`], muerte_anulada: ['Muerte anulada', d => d.pokemon], muerte_restaurada: ['Muerte restaurada', d => d.pokemon],
+  partida_borrada: ['Borra la partida', d => `${d.quien === 'jugador' ? 'La borró el propio jugador' : 'La borró un administrador'}. Tenía ${tiempo(d.tiempo)} jugadas y ${plural(d.medallas, 'medalla', 'medallas')}`, 'aviso-f'],
   partida_restaurada: ['Copia restaurada', d => `La del ${fecha(d.de)} (${tiempo(d.tiempo)} jugadas)`, 'sesion'], jugador_reiniciado: ['Jugador reiniciado', () => 'Partidas, capturas y muertes borradas', 'sesion']
 };
-const GRUPOS = { todo: ['Todo', null], sesiones: ['Sesiones y guardados', ['sesion_inicio', 'sesion_cierre', 'sin_guardar', 'sesion_reanudada', 'partida_guardada', 'reinicio']], encuentros: ['Salvajes y capturas', ['inicial', 'salvaje', 'captura', 'no_capturado', 'obtenido', 'poke_balls']], combates: ['Combates y medallas', ['combate', 'combate_fin', 'medalla']], objetos: ['Objetos', ['objeto', 'poke_balls']], muertes: ['Muertes', ['muerte', 'muerte_anulada', 'muerte_restaurada']] };
+const GRUPOS = { todo: ['Todo', null], sesiones: ['Sesiones y guardados', ['sesion_inicio', 'sesion_cierre', 'sin_guardar', 'sesion_reanudada', 'partida_guardada', 'partida_borrada', 'reinicio']], encuentros: ['Salvajes y capturas', ['inicial', 'salvaje', 'captura', 'no_capturado', 'obtenido', 'poke_balls']], combates: ['Combates y medallas', ['combate', 'combate_fin', 'medalla']], objetos: ['Objetos', ['objeto', 'poke_balls']], muertes: ['Muertes', ['muerte', 'muerte_anulada', 'muerte_restaurada']] };
 /** El detalle con su icono delante; el hueco se deja siempre para que los textos queden en columna. El equipo guardado va como 'Nombre nivel'. */
-const conIcono = (d, texto) => h('div', { class: 'suceso' }, h('span', { class: 'hueco' }, d.pokemon && iconoPokemon(d.especie, d.pokemon)),
+const iconoDe = ({ tipo, datos: d }) => (d.pokemon ? iconoPokemon(d.especie, d.pokemon) : tipo === 'objeto' ? iconoObjeto(d.objeto) : tipo === 'poke_balls' ? iconoObjeto(4)
+  : tipo === 'medalla' ? d.nuevas && iconoMedalla(d.nuevas[0]) : tipo === 'combate_fin' && d.entrenadores ? iconoEntrenador(d.entrenadores[0]) : null);
+const conIcono = (e, texto, d = e.datos) => h('div', { class: 'suceso' }, h('span', { class: 'hueco' }, iconoDe(e)),
   h('div', {}, texto, d.equipo?.length > 0 && h('div', { class: 'equipo-i' }, d.equipo.map(m => iconoPokemon(0, m.replace(/ \d+$/, ''))))));
 const filtro = { jugador: '', grupo: 'todo' };
 
@@ -86,7 +89,7 @@ function registro() {
   let arriba = 0, abajo = Infinity, en_curso = false;
   const nick = id => jugadores.find(j => j.id === id)?.nick || '—';
   const fila = e => { const t = TIPOS[e.tipo] || [e.tipo, d => JSON.stringify(d)], c = typeof t[2] === 'function' ? t[2](e.datos) : t[2] || '';
-    return h('tr', { class: c }, h('td', { class: 't num' }, fecha(e.momento)), h('td', {}, h('strong', {}, nick(e.jugador))), h('td', {}, typeof t[0] === 'function' ? t[0](e.datos) : t[0]), h('td', {}, conIcono(e.datos, t[1](e.datos)))); };
+    return h('tr', { class: c }, h('td', { class: 't num' }, fecha(e.momento)), h('td', {}, h('strong', {}, nick(e.jugador))), h('td', {}, typeof t[0] === 'function' ? t[0](e.datos) : t[0]), h('td', {}, conIcono(e, t[1](e.datos)))); };
   async function pedir(que) {
     if (en_curso) return; en_curso = true;
     try {
@@ -145,12 +148,13 @@ async function verDetalle() {
         h('button', { onclick: () => { filtro.jugador = id; filtro.grupo = 'todo'; vista = 'registro'; marco(); } }, 'Ver su registro'),
         h('button', { onclick: async () => { if (confirm(`El código actual de ${j.nick} dejará de servir. ¿Crear uno nuevo?`)) { const r = await hacer('admin_nuevo_codigo', { jugador: id }); if (r) mostrarCodigo(r); } } }, 'Nuevo código'),
         h('button', { onclick: () => hacer('admin_activar', { jugador: id, activo: !j.activo }, j.activo ? 'Jugador desactivado.' : 'Jugador activado.') }, j.activo ? 'Desactivar' : 'Activar'),
+        pa.length > 0 && h('button', { class: 'peligro', onclick: () => { if (confirm(`Se borrarán para siempre las partidas guardadas de ${j.nick} y empezará el juego de nuevo. Sus muertes seguirán contando. ¿Seguir?`)) hacer('admin_borrar_partida', { jugador: id }, 'Partida borrada.'); } }, 'Borrar partida'),
         h('button', { class: 'peligro', onclick: () => { if (confirm(`Se borrarán para siempre las partidas, capturas y muertes de ${j.nick}, y empezará de cero. ¿Seguir?`)) hacer('admin_reiniciar', { jugador: id }, 'Jugador reiniciado.'); } }, 'Empezar de cero'),
         h('button', { class: 'peligro', onclick: async () => { if (prompt(`Se borrará para siempre a ${j.nick} con todo su registro. Escribe su nombre para confirmar.`) === j.nick) { detalle = null; hacer('admin_borrar', { jugador: id }, 'Jugador borrado.'); } } }, 'Borrar jugador'))),
     h('section', { class: 'panel' }, h('h2', {}, 'Muertes'), mu.length ? h('div', { class: 'desliza' }, h('table', {}, h('thead', {}, h('tr', {}, ['Pokémon', 'Ruta', 'Cuándo', ''].map(t => h('th', { scope: 'col' }, t)))),
       h('tbody', {}, mu.map(m => h('tr', { class: m.anulada ? 'muerto' : '' }, h('td', {}, h('span', { class: 'poke' }, `${m.especie_nombre} Nv. ${m.nivel ?? '?'}`), m.anulada && h('span', { class: 'eti' }, 'Anulada: no quita vida')), h('td', {}, m.ruta || '—'), h('td', { class: 'num' }, fecha(m.momento)),
         h('td', {}, h('button', { class: 'chico', onclick: () => hacer('admin_muerte', { muerte: m.id, anulada: !m.anulada }) }, m.anulada ? 'Volver a contar' : 'Anular'))))))) : h('p', { class: 'suave' }, 'Ninguna por ahora.')),
-    h('section', { class: 'panel' }, h('h2', {}, 'Partidas guardadas'), h('p', { class: 'suave' }, 'Se conservan las 30 últimas. Si restauras una, el jugador seguirá desde ella la próxima vez que entre.'),
+    h('section', { class: 'panel' }, h('h2', {}, 'Partidas guardadas'), h('p', { class: 'suave' }, 'Se conservan las 3 últimas. Si restauras una, el jugador seguirá desde ella la próxima vez que entre.'),
       pa.length ? h('div', { class: 'desliza' }, h('table', {}, h('thead', {}, h('tr', {}, ['Cuándo', 'Tiempo de juego', 'Medallas', 'Avisos', ''].map(t => h('th', { scope: 'col' }, t)))),
         h('tbody', {}, pa.map((p, i) => h('tr', {}, h('td', { class: 'num' }, fecha(p.momento), i === 0 && h('span', { class: 'eti verde' }, 'Actual')), h('td', { class: 'num' }, tiempo(p.tiempo)), h('td', { class: 'num' }, p.medallas), h('td', {}, p.avisos.map(a => AVISOS[a] || a).join('; ') || '—'),
           h('td', {}, h('div', { class: 'fila' }, h('button', { class: 'chico', onclick: () => bajar(p) }, 'Descargar .sav'), i > 0 && h('button', { class: 'chico', onclick: () => { if (confirm(`${j.nick} volverá a la partida del ${fecha(p.momento)}. Si está jugando, se le cerrará el juego. ¿Restaurar?`)) hacer('admin_restaurar', { partida: p.id }, 'Copia restaurada.'); } }, 'Restaurar')))))))) : h('p', { class: 'suave' }, 'Todavía no ha guardado.')));

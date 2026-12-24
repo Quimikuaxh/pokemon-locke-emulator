@@ -137,3 +137,59 @@ test('la página envía el tiempo de juego que ve en la consola', async ({ page 
   await page.evaluate(b => { falso.ram = Uint8Array.from(atob(b), c => c.charCodeAt(0)); }, Buffer.from(ram).toString('base64'));
   await expect.poll(() => page.evaluate(() => red.find(x => x.accion === 'latido')?.tiempo), { timeout: 20_000 }).toBe(777);
 });
+
+const poner = (page, b) => page.evaluate(x => falso.guardar(Uint8Array.from(atob(x), c => c.charCodeAt(0))), Buffer.from(b).toString('base64'));
+const entrar = async page => { await abrir(page); await elegirRom(page); await esperarJuego(page); };
+
+test('una partida a medio guardar no se envía hasta que el juego termina', async ({ page }) => {
+  await falso(page);
+  await entrar(page);
+  await espiarRed(page);
+  const estado = page.locator('.mando .estado').first(), P = PERFILES.hgss, medias = new Uint8Array(0x80000).fill(0xFF);
+  medias.set(SAVE.subarray(0, P.alm + P.almTam - 0x10));   // falta el cierre de las cajas
+  await poner(page, medias);
+  await expect(estado).toHaveText('El juego está guardando. No cierres la página.');
+  await page.waitForTimeout(6000);
+  expect(await page.evaluate(() => red.some(x => x.accion === 'guardar'))).toBe(false);
+  await poner(page, SAVE);
+  await expect(estado).toContainText('Partida guardada en el servidor', { timeout: 20_000 });
+});
+
+test('borrar la partida: el jugador la suya y el administrador cualquiera', async ({ page }) => {
+  page.on('dialog', d => d.accept());
+  await falso(page);
+  const estado = page.locator('.mando .estado').first(), borrar = page.getByRole('button', { name: 'Borrar mi partida' });
+  const guardar = async () => { await entrar(page); await expect(estado).toContainText('Partida nueva'); await poner(page, SAVE); await expect(estado).toContainText('Partida guardada en el servidor', { timeout: 20_000 }); };
+  await abrir(page); await borrar.click();
+  await expect(page.getByRole('alert')).toHaveText('No hay ninguna partida guardada.');
+  await guardar();
+  await abrir(page);
+  if (process.env.CAPTURAS) for (const [w, a, n] of [[1280, 800, 'esc'], [360, 740, 'mov']]) { await page.setViewportSize({ width: w, height: a }); await page.screenshot({ path: `${process.env.CAPTURAS}/b-${n}.png` }); }
+  await borrar.click();
+  await expect(page.getByText('Partida borrada')).toBeVisible();
+  await guardar();
+  await page.goto('/admin.html');
+  await expect(page.getByRole('row', { name: /La borró el propio jugador. Tenía 1:30 jugadas y 1 medalla/ })).toBeVisible();
+  await page.getByRole('tab', { name: 'Jugadores' }).click();
+  await page.getByRole('button', { name: 'Ver ficha' }).click();
+  if (process.env.CAPTURAS) { await page.setViewportSize({ width: 1280, height: 800 }); await expect(page.getByRole('button', { name: 'Borrar partida' })).toBeVisible(); await page.screenshot({ path: process.env.CAPTURAS + '/f-esc.png' }); }
+  await page.getByRole('button', { name: 'Borrar partida' }).click();
+  await expect(page.getByText('Partida borrada.')).toBeVisible();
+  await entrar(page);
+  await expect(estado).toContainText('Partida nueva');
+});
+
+test('de cada jugador solo se conservan las 3 últimas partidas', async ({ page }) => {
+  await jugar(page);
+  const saves = [1, 2, 3, 4, 5].map(n => Buffer.from(partida('hgss', { equipo: [pokemon({ pid: 0x1234ABCD, especie: 155, lugar: 7 })], tiempo: n * 60 })).toString('base64'));
+  const quedan = await page.evaluate(async saves => {
+    const { llamar, sb } = await import('/js/api.js'), { crearPar, recibirLlave, cifrar } = await import('/js/nucleo/cifrado.js');
+    const rom = (await sb.from('config').select('*').single()).data.rom_sha256, par = await crearPar(), p = await llamar('iniciar', { rom, publica: par.publica }), llave = await recibirLlave(par.privada, p.entrega, p.sesion);
+    for (const x of saves) {
+      const gz = new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(x), c => c.charCodeAt(0))]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+      await llamar('guardar', { sesion: p.sesion, eventos: [], datos: await cifrar(llave, gz, p.sesion, 'subir') });
+    }
+    return (await sb.from('partidas').select('*').order('orden', { ascending: false })).data.map(x => x.tiempo);
+  }, saves);
+  expect(quedan).toEqual([300, 240, 180]);
+});

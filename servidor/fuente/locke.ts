@@ -4,7 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { analizarPartida, PERFILES } from '../../docs/js/nucleo/partida.js';
 import { aB64, cifrar, descifrar, entregarLlave, llaveDeSesion } from '../../docs/js/nucleo/cifrado.js';
-import { nombreEntrenador, cargoEntrenador } from '../../docs/js/nucleo/entrenadores.js';
+import { nombreEntrenador, cargoEntrenador, nombreMedalla } from '../../docs/js/nucleo/entrenadores.js';
 import { nombreEspecie, nombreHabilidad, nombreNaturaleza, nombreLugar, nombreObjeto } from '../../docs/js/nucleo/pk.js';
 
 declare const Deno: any;
@@ -14,7 +14,7 @@ const db: any = createClient(Deno.env.get('SUPABASE_URL')!, SECRETA,
   { auth: { persistSession: false, autoRefreshToken: false } });
 
 const DOMINIO = 'jugadores.xdeseros.local';
-const MAX_PARTIDAS = 30;           // copias que se conservan por jugador
+const MAX_PARTIDAS = 3;            // copias que se conservan por jugador
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -84,7 +84,7 @@ const MARGEN = 120;                // segundos de juego sin guardar que no merec
 async function avisarSinGuardar(jug: any, previa: any) {
   const s = (await q(db.from('sesiones').select('*').eq('jugador', jug.id).order('inicio', { ascending: false }).limit(1)))[0];
   if (!s) return;
-  const base = (await q(db.from('eventos').select('id, momento').eq('jugador', jug.id).in('tipo', ['partida_guardada', 'partida_restaurada', 'jugador_reiniciado']).order('id', { ascending: false }).limit(1)))[0];
+  const base = (await q(db.from('eventos').select('id, momento').eq('jugador', jug.id).in('tipo', ['partida_guardada', 'partida_restaurada', 'partida_borrada', 'jugador_reiniciado']).order('id', { ascending: false }).limit(1)))[0];
   if (base && Date.parse(s.latido) <= Date.parse(base.momento)) return;
   // Lo perdido en un reinicio de la consola ya quedó apuntado entonces
   const reinicio = (await q(db.from('eventos').select('id').eq('sesion', s.id).eq('tipo', 'reinicio').order('id', { ascending: false }).limit(1)))[0];
@@ -116,14 +116,15 @@ async function iniciar(jug: any, c: any) {
   const ses = await q(db.from('sesiones').insert({ jugador: jug.id }).select().single());
   await suceso(jug.id, ses.id, 'sesion_inicio', { navegador: String(c.navegador || '').slice(0, 200), partida: previa ? 'continua' : 'nueva', tiempo: previa?.tiempo ?? 0 });
 
-  const [caps, mue, balls] = await Promise.all([
+  const [caps, mue, balls, desde] = await Promise.all([
     q(db.from('capturas').select('clave').eq('jugador', jug.id)),
     q(db.from('muertes').select('clave').eq('jugador', jug.id)),
-    // Si se reinició al jugador después, vuelve a empezar sin Poké Balls
-    q(db.from('eventos').select('id, tipo').eq('jugador', jug.id).in('tipo', ['poke_balls', 'jugador_reiniciado']).order('id', { ascending: false }).limit(1))
+    // Si después se borró la partida o se reinició al jugador, vuelve a empezar sin Poké Balls
+    q(db.from('eventos').select('tipo').eq('jugador', jug.id).in('tipo', ['poke_balls', 'partida_borrada', 'jugador_reiniciado']).order('id', { ascending: false }).limit(1)),
+    q(db.from('eventos').select('id').eq('jugador', jug.id).eq('tipo', 'jugador_reiniciado').order('id', { ascending: false }).limit(1))
   ]);
-  // Rutas donde ya ha salido el primer salvaje que cuenta para la captura
-  const rutas = balls[0]?.tipo !== 'poke_balls' ? [] : await q(db.from('eventos').select('ruta:datos->>ruta').eq('jugador', jug.id).eq('tipo', 'salvaje').eq('datos->>primero', 'true').gt('id', balls[0].id));
+  // Rutas donde ya ha salido el primer salvaje que cuenta para la captura. Siguen gastadas aunque borre la partida
+  const rutas = await q(db.from('eventos').select('ruta:datos->>ruta').eq('jugador', jug.id).eq('tipo', 'salvaje').eq('datos->>primero', 'true').gt('id', desde[0]?.id ?? 0));
   // La partida solo sale cifrada, con una llave que cambia en cada sesión
   const llave = await llaveDeSesion(SECRETA, ses.id);
   return { sesion: ses.id, entrega: await entregarLlave(llave, c.publica, ses.id), partida: gz && await cifrar(llave, gz, ses.id, 'bajar'), perfil: cfg.perfil, turbo: cfg.turbo, medallas: previa ? jug.medallas : null, balls: balls[0]?.tipo === 'poke_balls', rutas: [...new Set(rutas.map((x: any) => x.ruta))],
@@ -150,7 +151,10 @@ async function registrar(jug: any, ses: any, lista: any) {
         ...(d.variocolor === true && { variocolor: true }) };
       if (e.tipo === 'salvaje' && d.primero === true && ruta) datos.primero = true;
       if (e.tipo === 'no_capturado') datos.resultado = ['debilitado', 'escapado', 'reinicio', 'cierre'].includes(d.resultado) ? d.resultado : 'escapado';
-    } else if (e.tipo === 'medalla') datos = { total: num(d.total, 16), ruta };
+    } else if (e.tipo === 'medalla') {
+      const nuevas = (Array.isArray(d.nuevas) ? d.nuevas : []).filter((n: any) => num(n, 15) !== null).slice(0, 16);
+      datos = { total: num(d.total, 16), ruta, ...(nuevas.length && { nuevas, nombres: nuevas.map(nombreMedalla) }) };
+    }
     else if (e.tipo === 'combate') {
       if (!Array.isArray(d.rivales) || !d.rivales.length) continue;
       datos = { equipo: d.rivales.slice(0, 12).map((m: any) => `${nombreEspecie(num(m?.especie, 2000) ?? 0)} ${num(m?.nivel, 100) ?? '?'}`), ruta };
@@ -350,6 +354,7 @@ const ADMIN: Record<string, (c: any) => Promise<unknown>> = {
     await suceso(j.id, null, 'partida_restaurada', { de: p.momento, tiempo: a.tiempo, medallas: a.medallas });
     return { ok: true };
   },
+  async admin_borrar_partida(c) { return borrarPartida(await jugadorDe(c.jugador), 'administrador'); },
   async admin_reiniciar(c) {
     const j = await jugadorDe(c.jugador);
     await expulsar(j, 'reiniciado'); await vaciarAlmacen(j.id);
@@ -367,7 +372,23 @@ const ADMIN: Record<string, (c: any) => Promise<unknown>> = {
   }
 };
 
-const JUGADOR: Record<string, (j: any, c: any) => Promise<unknown>> = { iniciar, latido, guardar, cerrar };
+/** Vuelve a empezar el juego. Las muertes, las rutas gastadas y el registro se quedan. */
+async function borrarPartida(j: any, quien: string) {
+  const p = await ultimaPartida(j.id);
+  if (!p) throw new Fallo(404, 'No hay ninguna partida guardada.');
+  await expulsar(j, 'borrada'); await vaciarAlmacen(j.id);
+  for (const t of ['partidas', 'capturas']) await q(db.from(t).delete().eq('jugador', j.id));
+  await q(db.from('jugadores').update({ medallas: 0, tiempo: 0, ultimo_guardado: null }).eq('id', j.id));
+  await suceso(j.id, null, 'partida_borrada', { quien, tiempo: p.tiempo, medallas: p.medallas });
+  return { ok: true };
+}
+async function borrar_partida(jug: any) {
+  const cfg = await q(db.from('config').select('abierto').single());
+  if (!cfg.abierto) throw new Fallo(403, 'El locke está cerrado por los administradores.');   // no se borra un resultado final
+  return borrarPartida(jug, 'jugador');
+}
+
+const JUGADOR: Record<string, (j: any, c: any) => Promise<unknown>> = { iniciar, latido, guardar, cerrar, borrar_partida };
 
 export async function atender(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });

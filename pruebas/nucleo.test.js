@@ -16,11 +16,11 @@ for (const id of Object.keys(PERFILES)) test('partida ' + id, () => {
   assert.equal(a.tiempo, 7322); assert.equal(a.equipo[0].especie, 387); assert.equal(a.equipo[0].habilidad, 65);
   assert.equal(a.equipo[0].naturaleza, gen === 5 ? 3 : 0x1234ABCD % 25);
   assert.equal(a.cajas.length, 35); assert.equal(a.cajas[34].especie, 44);
-  if (gen === 4) { // la copia más nueva manda, y si está rota se usa la otra
+  if (gen === 4) { // la copia más nueva manda; si está rota se usa la otra, salvo en hgss, donde el juego la da por corrupta
     s = partida(id, { equipo: eq, medallas: 0xF }, { copia: 1, contador: 2, previa: s });
     assert.equal(analizarPartida(s).medallas, 4);
-    s[0x40000 + 0x100] ^= 1; assert.equal(analizarPartida(s).tiempo, 7322);
-    s[0x100] ^= 1; assert.equal(analizarPartida(s).motivo, 'suma');
+    s[0x40000 + 0x100] ^= 1; const b = analizarPartida(s); assert.equal(id === 'hgss' ? b.motivo : b.tiempo, id === 'hgss' ? 'a medio guardar' : 7322);
+    s[0x100] ^= 1; assert.equal(analizarPartida(s).motivo, id === 'hgss' ? 'a medio guardar' : 'suma');
   }
 });
 test('partida vacía', () => assert.equal(analizarPartida(new Uint8Array(0x80000).fill(0xFF)).motivo, 'vacia'));
@@ -50,3 +50,24 @@ for (const id of ['pt', 'hgss', 'b2w2']) test('rastreador ' + id, () => {
 });
 test('velocidad y falsos positivos', () => { const m = ruido(); const t = performance.now(); const r = escanear(m, 'pt'); console.log('escaneo ms', (performance.now() - t).toFixed(0), 'falsos', r.mons.length); assert.equal(r.mons.length, 0); });
 test('nombres', () => { assert.equal(nombreLugar(16, 4), 'Ruta 201'); assert.equal(nombreEspecie(399), 'Bidoof'); });
+
+test('hgss: una partida a medio guardar no se da por buena, igual que hace el juego', () => {
+  const eq = [pokemon({ pid: 0xAABBCCDD, especie: 155, lugar: 5 })], P = PERFILES.hgss;
+  const una = partida('hgss', { equipo: eq, tiempo: 100 }), dos = partida('hgss', { equipo: eq, tiempo: 200 }, { copia: 1, contador: 2, previa: una });
+  const motivo = b => { const a = analizarPartida(b, 'hgss'); return a.valida ? a.tiempo : a.motivo; };
+  const mezcla = (antes, despues, ...tramos) => { const b = antes.slice(); for (const [i, f] of tramos) b.set(despues.subarray(i, f), i); return b; };
+  const D = 0x40000, pieGen = D + P.general, pieAlm = D + P.alm + P.almTam;
+  assert.equal(motivo(una), 100); assert.equal(motivo(dos), 200);
+  // Primer guardado: datos generales listos, cajas sin cerrar
+  const vacia = new Uint8Array(0x80000).fill(0xFF);
+  assert.equal(motivo(vacia), 'suma');
+  assert.equal(motivo(mezcla(vacia, una, [0, P.general], [P.alm, P.alm + P.almTam - 0x10])), 'a medio guardar');
+  // Segundo guardado: lo nuevo a medias, con la copia anterior intacta
+  assert.equal(motivo(mezcla(una, dos, [D, pieGen])), 'a medio guardar');
+  assert.equal(motivo(mezcla(una, dos, [D, pieGen], [D + P.alm, pieAlm - 0x10])), 'a medio guardar');
+  // Tercero, sobre la primera copia: datos generales a medio escribir
+  const tres = partida('hgss', { equipo: eq, tiempo: 300 }, { copia: 0, contador: 3, previa: dos });
+  assert.equal(motivo(tres), 300);
+  assert.equal(motivo(mezcla(dos, tres, [0, 0x8000])), 'a medio guardar');
+  assert.equal(motivo(mezcla(dos, tres, [0, P.general])), 'a medio guardar');
+});

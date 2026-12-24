@@ -55,6 +55,7 @@ export function leerGeneral(b, base, id) {
   if (P.gen === 4) {
     g.tid = u16(b, t + 0x10); g.sid = u16(b, t + 0x12);
     g.medallas = bits(b[t + 0x1A]) + (id === 'hgss' ? bits(b[t + 0x1F]) : 0);
+    if (id === 'hgss') g.insignias = b[t + 0x1A] | b[t + 0x1F] << 8;   // cuáles son, no solo cuántas
     g.horas = u16(b, t + 0x22); g.min = b[t + 0x24]; g.seg = b[t + 0x25];
     g.mapa = u16(b, base + P.mapa);
     g.lugar = P.zonas[g.mapa] || 0;
@@ -90,8 +91,23 @@ function activo(b, fin) {
   return r !== 2 ? r : (cmp(u32(b, o + 4), u32(b, o + 0x40004)) === 1 ? 1 : 0);
 }
 
+const bloqueOk = (b, o, tam, pie) => u32(b, o + tam - 0xC) === tam && crc16(b, o, o + tam - pie) === u16(b, o + tam - 2);
+
+/** HeartGold/SoulSilver guarda en dos pasos: datos generales y cajas. Mientras no acaba, el juego da la partida por corrupta,
+    aunque cada bloque suelto esté bien. Esta es su misma regla (Save_GetSaveFilesStatus, pret). Devuelve la copia buena, -1 si no hay
+    partida o -2 si está a medio guardar. */
+function copiaHgss(b, P) {
+  const c = [0, 0x40000].map(d => ({ d, gen: bloqueOk(b, d, P.general, P.pie), alm: bloqueOk(b, d + P.alm, P.almTam, P.pie),
+    nGen: u32(b, d + P.general - 0x10), nAlm: u32(b, d + P.alm + P.almTam - 0x10) }));
+  const gen = c.filter(x => x.gen), alm = c.filter(x => x.alm);
+  if (!gen.length && !alm.length) return -1;
+  const sigue = (x, y) => (x === 0 && y === 0xFFFFFFFF) || (x > y && !(x === 0xFFFFFFFF && y === 0));   // el contador da la vuelta
+  const u = gen.length === 2 && sigue(gen[1].nGen, gen[0].nGen) ? gen[1] : gen[0];
+  return u && u.alm && u.nGen === u.nAlm && gen.length >= alm.length ? u.d : -2;
+}
+
 function elegir(b, ini, tam, pie) {
-  const ok = d => u32(b, d + ini + tam - 0xC) === tam && crc16(b, d + ini, d + ini + tam - pie) === u16(b, d + ini + tam - 2);
+  const ok = d => bloqueOk(b, d + ini, tam, pie);
   const pref = activo(b, ini + tam) * 0x40000;
   if (ok(pref)) return pref;
   const otra = pref ? 0 : 0x40000;
@@ -126,8 +142,9 @@ export function analizarPartida(b, idForzado) {
   const P = PERFILES[id];
   let g, cajas = [], base, baseAlm, tamCaja;
   if (P.gen === 4) {
-    base = elegir(b, 0, P.general, P.pie);
-    baseAlm = elegir(b, P.alm, P.almTam, P.pie);
+    base = id === 'hgss' ? copiaHgss(b, P) : elegir(b, 0, P.general, P.pie);
+    if (base === -2) return { valida: false, motivo: 'a medio guardar', perfil: id };
+    baseAlm = id === 'hgss' ? base : elegir(b, P.alm, P.almTam, P.pie);
     if (base < 0 || baseAlm < 0) return { valida: false, motivo: 'suma', perfil: id };
     g = leerGeneral(b, base, id);
     baseAlm += P.alm + P.cajas; tamCaja = P.cajaTam;

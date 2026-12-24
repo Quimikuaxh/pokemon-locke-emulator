@@ -19,6 +19,7 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 - **Comprobar con la ROM los eventos nuevos.** Ya se registran (`docs/js/nucleo/rastreador.js`): inicial, primeras Poké Balls, objetos (encontrados o comprados) y combates contra entrenadores, con su equipo y su resultado. Solo están probados con memoria fabricada. Mirar en Sacred Gold:
   - que la mochila y la lista de entrenadores vencidos están donde en HeartGold; si la mochila no cuadra, no se registra ningún objeto
   - que el hack conserva los números de los entrenadores, porque de ahí salen los nombres de líderes, Alto Mando y rival (`docs/js/nucleo/entrenadores.js`). Al resto se le nombra por su número
+  - que al guardar, cerrar en cuanto la web lo dé por guardado y volver, el juego no diga que la partida está corrupta. El fallo que lo causaba está corregido con partidas fabricadas
   - que un combate perdido, uno doble y una revancha por teléfono salen bien
   - si hay demasiados sucesos de objetos en el registro
 
@@ -28,7 +29,6 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
   - Un encuentro gasta la ruta aunque se reinicie sin guardar o se restaure una partida anterior: si no, bastaría con reiniciar para repetirlo.
   - Comprobar con la ROM que los mapas con salvajes son los mismos en Sacred Gold.
   - Por decidir (Jose): qué otros avisos hay, por ejemplo al perder la captura de una ruta, y qué pasa con repetidos, variocolores, regalos y huevos.
-- **Más iconos en el registro de administración.** Los de Pokémon ya están (`docs/js/iconos.js`, también en el equipo de cada guardado). Faltan objetos, entrenadores y medallas; los eventos de los dos primeros ya se registran. En `daily-pwt` hay ya objetos (`public/sprites/items`) y entrenadores de 5.ª generación; los de HeartGold/SoulSilver hay que buscarlos. Las imágenes se guardan en este repositorio, sin depender de otra web al usarlo.
 - **Que el jugador no pueda sacar su save.** El cifrado de la partida en los envíos, en los dos sentidos, ya está (`docs/js/nucleo/cifrado.js`). Falta reforzar en el servidor la detección de partidas manipuladas. El cifrado disuade, pero no lo impide del todo: el emulador corre en el navegador del jugador y necesita la partida descifrada (`README.md`, «Límites»). Detalle en `privado/save.md`, que no se sube.
 - **Que el jugador no tenga la ROM randomizada.** Cada uno carga su ROM base y la web le aplica en memoria el randomizado, guardado como parche en un almacén privado del servidor. Se descarta guardar la ROM entera: sería distribuir el juego, y pesa mucho más. Como con el save, dificulta sacarla, pero no lo impide del todo. Previsto (Jose, 23/12/2026, sin cerrar): un randomizado distinto por jugador. Eso implica:
   - el panel de administración asigna a cada jugador su parche, y la huella que se comprueba es la de la ROM base, común a todos

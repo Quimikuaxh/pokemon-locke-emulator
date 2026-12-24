@@ -1,0 +1,39 @@
+"""Genera las hojas de iconos del registro (docs/img/objetos.webp, medallas.webp y entrenadores.webp).
+Uso: python3 generar-iconos.py CARPETA   (necesita Pillow)
+CARPETA lleva los originales, que no se guardan en el repositorio:
+  mapa.json      { número de objeto en 4.ª generación: nombre del fichero }, de item_game_indices.csv e items.csv de PokeAPI
+  objetos/       sprites/items de PokeAPI/sprites
+  medallas/      sprites/badges de PokeAPI/sprites: 1-8 Kanto, 9-16 Johto
+  entrenadores/  play.pokemonshowdown.com/sprites/trainers
+Todas usan casillas de 40×30 en 12 columnas, como pokemon.webp."""
+import json, pathlib, sys
+from PIL import Image
+R = pathlib.Path(sys.argv[1]); SALIDA = pathlib.Path(__file__).parent.parent / 'docs/img'
+AN, AL, COL = 40, 30, 12
+# En el mismo orden que la lista HGSS de docs/js/nucleo/entrenadores.js
+ENTRENADORES = ('falkner bugsy whitney morty pryce jasmine chuck clair brock misty ltsurge erika janine sabrina blaine blue '
+                'will koga bruno karen lance lance red giovanni ariana archer proton petrel silver').split()
+
+# Píxeles a la derecha para los que llevan algo más alto que la cabeza
+AJUSTE = {'janine': -19, 'bugsy': -8, 'clair': 9}
+
+def abrir(p):
+    im = Image.open(p).convert('RGBA'); return im.crop(im.getchannel('A').getbbox())
+def entero(p, lado):
+    """Centrado en la casilla. Solo se reduce: ampliar un dibujo de píxeles lo emborrona."""
+    im = abrir(p)
+    if max(im.size) > lado: im.thumbnail((lado, lado), Image.LANCZOS)
+    c = Image.new('RGBA', (AN, AL)); c.paste(im, ((AN - im.width) // 2, (AL - im.height) // 2)); return c
+def busto(p):
+    """Cabeza y hombros al tamaño original, centrados por la cabeza."""
+    im = abrir(p); x0, _, x1, _ = im.crop((0, 0, im.width, 7)).getchannel('A').getbbox(); x = (x0 + x1) // 2 - 16 + AJUSTE.get(p.stem, 0)
+    c = Image.new('RGBA', (AN, AL)); c.paste(im.crop((x, 0, x + 32, AL)), (4, 0)); return c   # 32 de ancho: deja aire con el texto
+def hoja(nombre, casillas):
+    n = max(casillas) + 1; h = Image.new('RGBA', (COL * AN, -(-n // COL) * AL))
+    for i, im in casillas.items(): h.paste(im, (i % COL * AN, i // COL * AL))
+    h.save(SALIDA / nombre, lossless=True, method=6, exact=False); print(nombre, len(casillas), h.size, (SALIDA / nombre).stat().st_size)
+
+# Solo se regenera la hoja cuya carpeta esté
+if (R / 'objetos').is_dir(): hoja('objetos.webp', {int(n): entero(R / f'objetos/{s}.png', 28) for n, s in json.loads((R / 'mapa.json').read_text()).items()})
+if (R / 'medallas').is_dir(): hoja('medallas.webp', {i: entero(R / f'medallas/{i + 9 if i < 8 else i - 7}.png', 28) for i in range(16)})   # Johto y luego Kanto
+if (R / 'entrenadores').is_dir(): hoja('entrenadores.webp', {i: busto(R / f'entrenadores/{n}.png') for i, n in enumerate(ENTRENADORES)})

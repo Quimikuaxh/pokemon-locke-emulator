@@ -56,6 +56,7 @@ test('los sucesos del juego llegan al registro con los nombres que pone el servi
       e('objeto', { objeto: '<b>x</b>', cantidad: 1 }),
       e('combate', { rivales: [{ especie: 16, nivel: 9 }, { especie: 17, nivel: 13 }], lugar: 126, gen: 4 }),
       e('combate_fin', { resultado: 'ganado', entrenadores: [20], lugar: 126 }),
+      e('medalla', { total: 1, nuevas: [0], lugar: 126, gen: 4 }),
       e('combate', { rivales: [{ especie: 19, nivel: 4 }], lugar: 126, gen: 4 }),
       e('combate_fin', { resultado: 'perdido', entrenadores: [], lugar: 126 })] });
     return [p.balls, (await entrar()).balls];
@@ -65,6 +66,13 @@ test('los sucesos del juego llegan al registro con los nombres que pone el servi
   for (const t of [/Elige su inicial.*Cyndaquil Nv\. 5/, /Primeras Poké Balls.*Tiene 5/, /Objeto nuevo.*Poción ×2/, /Compra.*Poké Ball ×10/, /Combate con entrenador.*Pidgey 9, Pidgeotto 13/, /Combate con líder.*Lo gana.*Líder Pegaso/, /Fin del combate.*Lo pierde/])
     await expect(page.getByRole('row', { name: t })).toBeVisible();
   await expect(page.locator('main')).not.toContainText('<b>');
+  const icono = (fila, clase) => posicion(page.getByRole('row', { name: fila }).locator('.' + clase));
+  expect(await icono(/Poción/, 'objeto-i')).toBe('-200px -30px');          // objeto 17
+  expect(await icono(/Primeras Poké Balls/, 'objeto-i')).toBe('-160px 0px');
+  expect(await icono(/Medalla Céfiro. Ya tiene 1/, 'medalla-i')).toBe('0px 0px');
+  expect(await icono(/Líder Pegaso/, 'entrenador-i')).toBe('0px 0px');
+  await expect(page.getByRole('row', { name: /Lo pierde/ }).locator('.icono-i')).toHaveCount(0);
+  for (const f of ['objetos', 'medallas', 'entrenadores']) expect((await page.request.get(`/img/${f}.webp`)).ok()).toBe(true);
   if (process.env.CAPTURAS) { await page.setViewportSize({ width: 1280, height: 900 }); await page.locator('table').scrollIntoViewIfNeeded(); await page.screenshot({ path: process.env.CAPTURAS + '/r-esc.png', fullPage: true }); }
   await page.getByLabel('Mostrar').selectOption('objetos');
   await expect(page.getByRole('row', { name: /Combate/ })).toHaveCount(0);

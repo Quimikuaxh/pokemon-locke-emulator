@@ -57,6 +57,8 @@ Entra en `admin.html`:
 - **Muertes**: se cuentan en directo cuando un miembro del equipo llega a 0 PS, aunque después no se guarde. Cada Pokémon quita como mucho una vida. En la ficha del jugador se puede anular una muerte.
 - **Salvajes**: se apuntan al empezar el combate y, al acabar, si se capturó, se debilitó o se escapó.
 - **Cierres**: si el jugador cierra la pestaña se apunta al momento. Si se va la luz, a los 3 minutos sin señal.
+- **Borrar la partida**: el jugador puede borrar la suya antes de empezar a jugar («Borrar mi partida»), y un administrador la de cualquiera desde su ficha («Borrar partida»). El juego empieza de cero y desaparecen sus medallas y capturas de la clasificación, pero las muertes, las rutas gastadas y el registro se quedan. No se puede deshacer desde la web, solo con la copia de seguridad diaria. Con el locke cerrado, los jugadores no pueden. «Empezar de cero», en la ficha, borra además las muertes y libera las rutas.
+- **Guardado a medias**: HeartGold y SoulSilver guardan en dos pasos. La web espera a que terminen los dos antes de enviar la partida y avisa si se intenta cerrar antes; si se enviara a medias, el juego la daría por corrupta.
 - **Salir sin guardar**: si el jugador avanzó en el juego y se fue sin guardar, cuando vuelve a entrar sale «Salió sin guardar» en el registro, con el tiempo perdido y lo que había pasado. Es un aviso, no una sanción: también salta con un corte de luz. Con menos de 2 minutos sin guardar y sin nada registrado, no avisa.
 
 ## Juegos compatibles
@@ -65,7 +67,7 @@ Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco
 ## Límites
 - El emulador se ejecuta en el ordenador del jugador, así que la partida pasa por su navegador. Entre la web y el servidor va cifrada, con una llave distinta en cada sesión. La web no ofrece ninguna forma de descargarla ni de cargar otra, pero alguien con conocimientos de programación podría llegar a manipularla. El servidor avisa si el tiempo de juego no cuadra y marca los Pokémon sin encuentro registrado.
 - El plan gratuito de Supabase pausa los proyectos tras una semana sin uso. Se reactivan desde su panel.
-- De cada jugador se conservan las 30 últimas partidas.
+- De cada jugador se conservan las 3 últimas partidas guardadas: la actual y dos por si acaso.
 - El plan gratuito de Supabase no hace copias de seguridad. La copia diaria está en un repositorio privado aparte, `pokemon-locke-copias`, con sus instrucciones para activarla y restaurarla.
 
 ## Para programar
@@ -76,7 +78,7 @@ Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco
 - `npm install && npm run construir`: regenera `servidor/2-funcion-locke.ts` y `docs/js/prueba/servidor.js` después de tocar `servidor/fuente` o `docs/js/nucleo`. La web y la función se publican a la vez: si solo se actualiza una, no se puede entrar a jugar.
 
 ## Licencia y créditos
-GPL-3.0. Emulación: EmulatorJS 4.2.3 y melonDS. Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Tipografía Barlow (OFL). Iconos de Pokémon: Pokémon Showdown.
+GPL-3.0. Emulación: EmulatorJS 4.2.3 y melonDS. Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Tipografía Barlow (OFL). Iconos de Pokémon y retratos de entrenadores: Pokémon Showdown. Iconos de objetos y medallas: PokeAPI.
 
 ---
 **Ignacio Pérez López**
