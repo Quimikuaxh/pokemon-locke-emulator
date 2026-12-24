@@ -6,6 +6,7 @@ const CONFIRMAR = 2;     // lecturas seguidas para dar algo por cierto
 const PERDER = 4;        // lecturas sin verlo para dar el combate por terminado
 const ASENTAR = 6;       // lecturas de margen: el juego puede guardar la posición al entrar en combate
 
+const VIEJA = 10;        // lecturas para creerse una partida más antigua en otro sitio de la memoria
 const ESPERA = 20;       // combate de entrenador que ya no está en memoria: margen para que el juego apunte la victoria
 
 const ficha = m => ({ clave: m.clave, especie: m.especie, nivel: m.nivel ?? m.nivelCaptura, naturaleza: m.naturaleza,
@@ -42,13 +43,18 @@ export class Rastreador {
     this.vencidos = null;
     this.ultimo = null;
     this.sinPartida = 0;
+    this.viejas = 0;
   }
 
-  leer({ general, mons, rivales = [] }) {
+  leer({ general, ocupada = false, mons, rivales = [] }) {
     if (!general) {
+      if (ocupada) return;   // la partida sigue ahí: con el juego en pausa puede quedarse así todo el rato
       if (this.ultimo && ++this.sinPartida === PERDER) this.#reinicio(null);
       return;
     }
+    // Al continuar, el juego deja en memoria la copia recién leída. Si justo no se puede leer la buena, sale esa: no es un reinicio
+    if (this.ultimo && general.base !== this.ultimo.base && general.tiempo < this.ultimo.tiempo && ++this.viejas < VIEJA) return;
+    this.viejas = 0;
     this.sinPartida = 0; this.gen = general.gen;
     if (this.ultimo && general.tiempo < this.ultimo.tiempo - 3) this.#reinicio(general);
     if (this.medallas === null) this.medallas = general.medallas;
@@ -91,19 +97,26 @@ export class Rastreador {
     const enfrente = new Map();
     for (const m of mons) {
       if (m.ps === null || m.lugar || m.esHuevo || m.tid === g.tid || equipo.has(m.clave) || this.propios.has(m.clave)) continue;
+      if (g.gen === 4 && !m.id) continue;   // el de muestra con el que se dibuja la ficha de la Pokédex al capturar una especie nueva
       const a = enfrente.get(m.clave); if (!a || m.ps < a.ps) enfrente.set(m.clave, m);
     }
-    const nuevos = [];
+    let nuevos = [], faltan = false;
     for (const [k, m] of enfrente) {
       if (this.rivales.has(k)) continue;
       const n = (this.dudosos.get(k) || 0) + 1; this.dudosos.set(k, n);
-      if (n >= CONFIRMAR && m.ps > 0) nuevos.push(m);
+      if (n >= CONFIRMAR && m.ps > 0) nuevos.push(m); else if (n < CONFIRMAR) faltan = true;
     }
+    if (faltan) nuevos = [];   // el juego va creando el equipo rival poco a poco: se espera a tenerlo entero
     for (const k of this.dudosos.keys()) if (!enfrente.has(k)) this.dudosos.delete(k);
 
     // Un entrenador recién vencido queda apuntado en la partida: así se sabe quién era
     const ganados = this.#recienVencidos(g);
     let c = this.combate;
+    // Mismos entrenadores: es el mismo combate, con más Pokémon a la vista
+    if (c && nuevos.length && quienes.length && String(quienes) === String(c.quienes)) {
+      for (const m of nuevos) { c.claves.add(m.clave); c.vivos.add(m.clave); this.rivales.set(m.clave, true); this.dudosos.delete(m.clave); }
+      nuevos = [];
+    }
     if (c) {
       if (!c.quienes.length) c.quienes = quienes;
       const cero = k => enfrente.get(k)?.ps === 0;

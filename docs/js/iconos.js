@@ -21,5 +21,6 @@ export function medallas({ medallas: n, medallas_max: max, insignias }) {
   return h('span', { class: 'medallas' + (cuales === null ? '' : ' dibujadas'), role: 'img', 'aria-label': `${n} de ${max} medallas` + (cuales ? ': ' + Array.from({ length: 16 }, (_, i) => i).filter(i => cuales >> i & 1).map(nombreMedalla).join(', ') : '') },
     Array.from({ length: cuantas }, (_, i) => { if (cuales === null) return h('i', { class: i < n ? 'si' : '' }); const e = iconoMedalla(i); if (cuales >> i & 1) e.classList.add('si'); return e; }));
 }
+const RETRATOS = 29;   // los que hay en img/entrenadores.webp, en el orden de la lista; los de después no tienen dibujo
 /** Solo los importantes tienen retrato. */
-export const iconoEntrenador = nombre => (PUESTO.has(nombre) ? icono('entrenador-i', PUESTO.get(nombre)) : null);
+export const iconoEntrenador = nombre => (PUESTO.get(nombre) < RETRATOS ? icono('entrenador-i', PUESTO.get(nombre)) : null);

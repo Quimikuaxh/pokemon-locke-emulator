@@ -16,8 +16,9 @@ export const barajado = pid => ((pid >>> 13) & 31) % 24;
 
 export const hex8 = n => (n >>> 0).toString(16).padStart(8, '0');
 
-/** Descifra los 128 bytes centrales. Devuelve 136 bytes en claro o null si no cuadra la suma. */
-export function descifrar(b, o) {
+/** Descifra los 128 bytes centrales. Devuelve 136 bytes en claro o null si no cuadra la suma.
+    claro: ya está descifrado y solo falta ordenarlo, como lo deja el juego en memoria mientras lo usa. */
+export function descifrar(b, o, claro = false) {
   if (o + TAM_CAJA > b.length) return null;
   const v = new DataView(b.buffer, b.byteOffset + o, TAM_CAJA);
   const pid = v.getUint32(0, true), suma = v.getUint16(6, true);
@@ -29,7 +30,7 @@ export function descifrar(b, o) {
     const base = 8 + orden[p] * 32;
     for (let i = 0; i < 16; i++) {
       s = sig(s);
-      const x = v.getUint16(8 + p * 32 + i * 2, true) ^ (s >>> 16);
+      const x = v.getUint16(8 + p * 32 + i * 2, true) ^ (claro ? 0 : s >>> 16);
       total = (total + x) & 0xFFFF;
       w.setUint16(base + i * 2, x, true);
     }
@@ -38,8 +39,8 @@ export function descifrar(b, o) {
 }
 
 /** Lee un Pokémon. conEquipo = lleva detrás nivel y PS (equipo o combate). */
-export function leerPokemon(b, o, gen, conEquipo) {
-  const c = descifrar(b, o);
+export function leerPokemon(b, o, gen, conEquipo, claro = false) {
+  const c = descifrar(b, o, claro);
   if (!c) return null;
   const v = new DataView(c.buffer);
   const especie = v.getUint16(8, true);
@@ -69,20 +70,20 @@ export function leerPokemon(b, o, gen, conEquipo) {
     nivel: null, ps: null, psMax: null
   };
   if (conEquipo) {
-    const f = estadoEquipo(b, o, pid);
+    const f = estadoEquipo(b, o, pid, claro);
     if (!f) return null;
     Object.assign(p, f);
   }
   return p;
 }
 
-function estadoEquipo(b, o, pid) {
+function estadoEquipo(b, o, pid, claro) {
   if (o + 0x92 > b.length) return null;
   let s = pid;
   const pal = [];
   for (let i = 0; i < 5; i++) {
     s = sig(s);
-    pal.push((b[o + 0x88 + i * 2] | b[o + 0x89 + i * 2] << 8) ^ (s >>> 16));
+    pal.push((b[o + 0x88 + i * 2] | b[o + 0x89 + i * 2] << 8) ^ (claro ? 0 : s >>> 16));
   }
   const nivel = pal[2] & 0xFF, ps = pal[3], psMax = pal[4];
   if (nivel < 1 || nivel > 100 || psMax < 1 || psMax > 999 || ps > psMax) return null;

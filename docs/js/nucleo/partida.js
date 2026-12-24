@@ -13,11 +13,11 @@ export const PERFILES = {
           ent: 0x68, equipo: 0xA0, mapa: 0x1280, x: 0x1288, y: 0x128C, medallasMax: 8, zonas: MAPAS_PT, mochila: [0x630, 476] },
   hgss: { nombre: 'HeartGold / SoulSilver', gen: 4, general: 0xF628, pie: 0x10, alm: 0xF700, almTam: 0x12310, cajas: 0, cajaTam: 0x1000, nCajas: 18,
           ent: 0x64, equipo: 0x98, mapa: 0x1234, x: 0x123C, y: 0x1240, medallasMax: 16, zonas: MAPAS_HGSS,
-          mochila: [0x644, 486], vencidos: [0x10C4 * 8 + 0x550, 738], salvajes: new Set(SALVAJES_HGSS) },
+          mochila: [0x644, 486], vencidos: [0x10C4 * 8 + 0x550, 738], rivales: 'hgss', salvajes: new Set(SALVAJES_HGSS) },
   bw:   { nombre: 'Negro / Blanco', gen: 5, ranura: 0x24000, sumas: 0x23F00, sumasTam: 0x8C, ent: 0x19400, equipo: 0x18E08,
           cajasDe: 0x400, medallas: 0x21204, medallasMax: 8,
           mapa: 0x19504, pasos: 0x1957C, dinero: 0x21200, zonas: MAPAS_BW, salvajes: new Set(SALVAJES_BW),
-          mochila: [0x18400, 614], vencidos: [0x2037C * 8 + 1420, 616], rivales: true },
+          mochila: [0x18400, 614], vencidos: [0x2037C * 8 + 1420, 616], rivales: 'bw' },
   b2w2: { nombre: 'Negro 2 / Blanco 2', gen: 5, ranura: 0x26000, sumas: 0x25F00, sumasTam: 0x94, ent: 0x19400, equipo: 0x18E08,
           cajasDe: 0x400, medallas: 0x21104, medallasMax: 8 }
 };
@@ -59,7 +59,8 @@ function leerVencidos(b, base, P) {
 }
 
 /** Lee entrenador, medallas, tiempo, posición y equipo a partir del inicio del bloque general. */
-export function leerGeneral(b, base, id) {
+/** enMemoria: se lee del juego en marcha, donde un Pokémon del equipo puede estar un instante descifrado. */
+export function leerGeneral(b, base, id, enMemoria = false) {
   const P = PERFILES[id];
   const t = base + P.ent;
   const g = { perfil: id, gen: P.gen, medallasMax: P.medallasMax };
@@ -94,7 +95,7 @@ export function leerGeneral(b, base, id) {
   g.numEquipo = b[e - 4];
   g.equipo = [];
   for (let i = 0; i < Math.min(g.numEquipo, 6); i++) {
-    const m = leerPokemon(b, e + i * tamEquipo(P.gen), P.gen, true);
+    const o = e + i * tamEquipo(P.gen), m = leerPokemon(b, o, P.gen, true) || (enMemoria && leerPokemon(b, o, P.gen, true, true));
     if (m) g.equipo.push(m);
   }
   g.coherente = g.min < 60 && g.seg < 60 && g.horas < 1000 && g.numEquipo <= 6 && g.equipo.length === g.numEquipo;

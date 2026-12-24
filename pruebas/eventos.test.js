@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { pokemon, general, partida, rivalBW } from './fabrica.js';
+import { pokemon, general, partida, rivalBW, rivalHGSS, enUso } from './fabrica.js';
 import { analizarPartida, PERFILES } from '../docs/js/nucleo/partida.js';
 import { escanear } from '../docs/js/nucleo/escaner.js';
 import { Rastreador } from '../docs/js/nucleo/rastreador.js';
@@ -41,6 +41,46 @@ test('combate: perdido, sin saberse, reiniciado y cerrado', () => {
   j.paso(8, [rival(3)]); j.est.x++; j.paso(1); assert.deepEqual(j.tipos(), ['combate', 'combate_fin:terminado']);
   j.paso(8, [rival(4)]); j.est.tiempo = 5; j.paso(1); assert.deepEqual(j.tipos(), ['combate', 'reinicio', 'combate_fin:reinicio']);
   j.paso(8, [rival(6)]); j.r.terminar(); assert.deepEqual(j.tipos(), ['combate', 'combate_fin:cierre']);
+});
+
+test('combate: en HeartGold se sabe contra quién desde el principio, también si se pierde', () => {
+  const j = juego({ balls: true }); j.paso(2);
+  j.paso(8, [rival(1), rivalHGSS(62, 409)]); assert.deepEqual(j.suc[0][1].entrenadores, [62, 409]);
+  j.paso(3, [rival(1), rivalHGSS(62, 409)], [mio({ ps: 0 })]); j.est.x++; j.paso(1);
+  assert.deepEqual(j.suc.at(-1), ['combate_fin', { resultado: 'perdido', entrenadores: [62, 409], lugar: j.r.ultimo.lugar }]); j.tipos();
+  j.paso(8, [rival(2), rivalHGSS(20)]); assert.deepEqual(j.suc[0][1].entrenadores, [20]); j.est.x++; j.paso(1); j.tipos();
+  j.paso(8, [rival(3), rivalHGSS(20, 0, 0)]); assert.equal('entrenadores' in j.suc[0][1], false);   // no es un combate contra entrenador
+});
+
+test('combate: el equipo rival que aparece poco a poco es un solo combate', () => {
+  const j = juego({ balls: true }); j.paso(2);
+  j.paso(1, [rival(1)]); j.paso(4, [rival(1), rival(2)]); assert.equal(j.suc[0][1].rivales.length, 2); assert.deepEqual(j.tipos(), ['combate']);
+  const k = juego({ balls: true }); k.paso(2);
+  k.paso(4, [rival(3), rivalHGSS(20)]); k.paso(4, [rival(3), rivalHGSS(20), rival(4)]); assert.deepEqual(k.tipos(), ['combate']);
+});
+
+test('el Pokémon de muestra de la ficha de la Pokédex no es un combate', () => {
+  const j = juego({ balls: true }); j.paso(2); j.paso(8, [pokemon({ pid: 10, tid: 0, sid: 0, especie: 19 })]); assert.deepEqual(j.tipos(), []);
+});
+
+test('un Pokémon del equipo descifrado mientras el juego lo usa no corta la lectura', () => {
+  const j = juego(), dos = mio({ pid: 0x77, especie: 16 }); j.paso(2);
+  j.paso(12, [], [enUso(mio())]); j.paso(12, [], [enUso(mio()), dos]); j.paso(12, [], [mio(), enUso(dos)]);
+  assert.equal(j.r.ultimo.equipo.length, 2); assert.equal(j.r.ultimo.equipo[1].especie, 16); assert.ok(!j.tipos().includes('reinicio'));
+  // Y si pilla el cifrado a medias no se puede leer, pero la partida sigue ahí
+  const ram = new Uint8Array(0x60000), roto = mio(); roto[20] ^= 255; general(ram, 0x10000, 'hgss', { equipo: [roto, dos], ...j.est }); j.suc.splice(0);
+  const lee = () => { for (let i = 0; i < 12; i++) j.r.leer(escanear(ram, 'hgss', j.r.ultimo)); return j.tipos(); };
+  assert.equal(escanear(ram, 'hgss').general, null); assert.deepEqual(lee(), []);
+  ram.fill(0); assert.deepEqual(lee(), ['reinicio']);
+  // En el .sav no se admite
+  assert.equal(analizarPartida(partida('hgss', { equipo: [enUso(mio())] })).valida, false);
+});
+
+test('una copia vieja de la partida en la memoria no es un reinicio', () => {
+  const j = juego({ balls: true }); j.paso(3); j.suc.splice(0);
+  const vieja = new Uint8Array(0x60000); general(vieja, 0x20000, 'hgss', { equipo: [mio()], ...j.est, tiempo: 50 });
+  for (let i = 0; i < 5; i++) j.r.leer(escanear(vieja, 'hgss')); j.paso(2); assert.deepEqual(j.tipos(), []);
+  for (let i = 0; i < 12; i++) j.r.leer(escanear(vieja, 'hgss')); assert.deepEqual(j.tipos(), ['reinicio']);   // si se queda, sí
 });
 
 test('vencidos sin combate a la vista: solo los importantes', () => {
@@ -122,7 +162,7 @@ test('el orden de los retratos es el de la lista de entrenadores', () => {
   // Si cambia la lista, hay que regenerar img/entrenadores.webp con el mismo orden (herramientas/generar-iconos.py)
   assert.deepEqual([...PUESTO.entries()].filter(([, i]) => [0, 7, 15, 16, 20, 21, 22, 26, 28].includes(i)).map(x => x[0]),
     ['Líder Pegaso', 'Líder Débora', 'Líder Azul', 'Alto Mando Mento', 'Campeón Lance', 'Entrenador Lance', 'Entrenador Rojo', 'Ejecutivo del Team Rocket Protón', 'Rival Plata']);
-  assert.equal(PUESTO.size, 29);
+  assert.equal(PUESTO.size, 33);   // los 4 últimos, del hack, van sin retrato (RETRATOS en iconos.js)
 });
 
 /* ── Negro/Blanco ── */

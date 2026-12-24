@@ -52,7 +52,7 @@ var TAM_EQUIPO5 = 220;
 var sig = (s) => Math.imul(s, 1103515245) + 24691 >>> 0;
 var barajado = (pid) => (pid >>> 13 & 31) % 24;
 var hex8 = (n) => (n >>> 0).toString(16).padStart(8, "0");
-function descifrar(b, o) {
+function descifrar(b, o, claro = false) {
   if (o + TAM_CAJA > b.length) return null;
   const v = new DataView(b.buffer, b.byteOffset + o, TAM_CAJA);
   const pid = v.getUint32(0, true), suma = v.getUint16(6, true);
@@ -64,15 +64,15 @@ function descifrar(b, o) {
     const base = 8 + orden[p] * 32;
     for (let i = 0; i < 16; i++) {
       s = sig(s);
-      const x = v.getUint16(8 + p * 32 + i * 2, true) ^ s >>> 16;
+      const x = v.getUint16(8 + p * 32 + i * 2, true) ^ (claro ? 0 : s >>> 16);
       total = total + x & 65535;
       w.setUint16(base + i * 2, x, true);
     }
   }
   return total === suma ? sal : null;
 }
-function leerPokemon(b, o, gen, conEquipo) {
-  const c = descifrar(b, o);
+function leerPokemon(b, o, gen, conEquipo, claro = false) {
+  const c = descifrar(b, o, claro);
   if (!c) return null;
   const v = new DataView(c.buffer);
   const especie = v.getUint16(8, true);
@@ -112,19 +112,19 @@ function leerPokemon(b, o, gen, conEquipo) {
     psMax: null
   };
   if (conEquipo) {
-    const f = estadoEquipo(b, o, pid);
+    const f = estadoEquipo(b, o, pid, claro);
     if (!f) return null;
     Object.assign(p, f);
   }
   return p;
 }
-function estadoEquipo(b, o, pid) {
+function estadoEquipo(b, o, pid, claro) {
   if (o + 146 > b.length) return null;
   let s = pid;
   const pal = [];
   for (let i = 0; i < 5; i++) {
     s = sig(s);
-    pal.push((b[o + 136 + i * 2] | b[o + 137 + i * 2] << 8) ^ s >>> 16);
+    pal.push((b[o + 136 + i * 2] | b[o + 137 + i * 2] << 8) ^ (claro ? 0 : s >>> 16));
   }
   const nivel = pal[2] & 255, ps = pal[3], psMax = pal[4];
   if (nivel < 1 || nivel > 100 || psMax < 1 || psMax > 999 || ps > psMax) return null;
@@ -196,6 +196,7 @@ var PERFILES = {
     zonas: MAPAS_HGSS,
     mochila: [1604, 486],
     vencidos: [4292 * 8 + 1360, 738],
+    rivales: "hgss",
     salvajes: new Set(SALVAJES_HGSS)
   },
   bw: {
@@ -216,7 +217,7 @@ var PERFILES = {
     salvajes: new Set(SALVAJES_BW),
     mochila: [99328, 614],
     vencidos: [131964 * 8 + 1420, 616],
-    rivales: true
+    rivales: "bw"
   },
   b2w2: {
     nombre: "Negro 2 / Blanco 2",
@@ -262,7 +263,7 @@ function leerVencidos(b, base, P) {
   for (let i = 0; i < r.length; i++) r[i] = u16(b, o + i) >> d;
   return r;
 }
-function leerGeneral(b, base, id) {
+function leerGeneral(b, base, id, enMemoria = false) {
   const P = PERFILES[id];
   const t = base + P.ent;
   const g = { perfil: id, gen: P.gen, medallasMax: P.medallasMax };
@@ -307,7 +308,7 @@ function leerGeneral(b, base, id) {
   g.numEquipo = b[e - 4];
   g.equipo = [];
   for (let i = 0; i < Math.min(g.numEquipo, 6); i++) {
-    const m = leerPokemon(b, e + i * tamEquipo(P.gen), P.gen, true);
+    const o = e + i * tamEquipo(P.gen), m = leerPokemon(b, o, P.gen, true) || enMemoria && leerPokemon(b, o, P.gen, true, true);
     if (m) g.equipo.push(m);
   }
   g.coherente = g.min < 60 && g.seg < 60 && g.horas < 1e3 && g.numEquipo <= 6 && g.equipo.length === g.numEquipo;
@@ -505,12 +506,16 @@ var HGSS = [
   ["Campeón", "Lance", 244, 701, 733],
   ["Entrenador", "Lance", 675],
   ["Entrenador", "Rojo", 260],
-  ["Jefe del Team Rocket", "Giovanni", 700],
-  [EJECUTIVO, "Atenea", 478, 479],
-  [EJECUTIVO, "Atlas", 485],
-  [EJECUTIVO, "Protón", 486, 706],
-  [EJECUTIVO, "Petrel", 487, 488],
-  ["Rival", "Plata", 1, 2, 3, ...Array.from({ length: 10 }, (_, i) => 263 + i), 285, 286, 287, 288, 289, 489, 490, 491]
+  ["Jefe del Team Rocket", "Giovanni", 700, 477],
+  [EJECUTIVO, "Atenea", 478, 479, 107, 475],
+  [EJECUTIVO, "Atlas", 485, 170, 476],
+  [EJECUTIVO, "Protón", 486, 706, 473],
+  [EJECUTIVO, "Petrel", 487, 488, 171, 474],
+  ["Rival", "Plata", 1, ...Array.from({ length: 10 }, (_, i) => 263 + i), 285, 286, 287, 288, 289, 489, 490, 491],
+  ["Campeón", "Máximo", 521],
+  ["Campeona", "Cintia", 526],
+  ["Entrenadora", "Lira", 11, 532],
+  ["Entrenador", "Eco", 19, 531]
 ];
 var PLASMA = "del Equipo Plasma";
 var BW = [

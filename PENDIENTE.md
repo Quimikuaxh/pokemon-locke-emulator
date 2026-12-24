@@ -12,24 +12,23 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
    - una cuenta sin dar de alta no entra y no aparece en **Authentication > Users**
    - tras cambiarle el correo a un jugador, el nuevo entra y el anterior no
 3. Activar la copia de seguridad diaria (repositorio `pokemon-locke-copias`). Necesita el paso 2.
-4. Probar con la ROM de Sacred Gold del torneo y 2 o 3 personas: guardar, cerrar, retomar, restaurar, capturas y muertes. La lectura de este hack no está probada con la ROM real.
+4. Probar con la ROM de Sacred Gold del torneo y 2 o 3 personas: guardar, cerrar, retomar, restaurar, capturas y muertes. La lectura ya está probada con la ROM real (ver «Comprobar con la ROM los eventos nuevos»); falta una partida seguida de verdad.
 5. Medir el rendimiento en 2 o 3 móviles reales con la ROM del torneo, y de paso que los botones en pantalla resulten cómodos, antes de decir que se puede jugar en móvil: velocidad, sonido y memoria (en iPhone el navegador cierra la página si se pasa). Si va justo: probar con varios hilos, que en GitHub Pages necesitan un service worker para las cabeceras, y espaciar la lectura de memoria.
 
 ## Ideas
 
 **Nivel de protección del save y la ROM** (Jose, 23/12/2026): basta con que no estén al alcance de cualquiera que busque un poco. No se persigue impedírselo a quien sepa programar: se descartan ejecutar el juego en un servidor (coste y retardo), modificar el emulador para descifrar por trozos y ofuscar el código.
 
-- **Comprobar con la ROM los eventos nuevos.** Ya se registran (`docs/js/nucleo/rastreador.js`): inicial, primeras Poké Balls, objetos (encontrados o comprados) y combates contra entrenadores, con su equipo y su resultado. En Sacred Gold está probado continuar, guardar, cerrar y volver a entrar; el resto, solo con memoria fabricada. Mirar:
-  - que la mochila y la lista de entrenadores vencidos están donde en HeartGold; si la mochila no cuadra, no se registra ningún objeto
-  - que el hack conserva los números de los entrenadores, porque de ahí salen los nombres de líderes, Alto Mando y rival (`docs/js/nucleo/entrenadores.js`). Al resto se le nombra por su número
-  - que un combate perdido, uno doble y una revancha por teléfono salen bien
+- **Comprobar con la ROM los eventos nuevos.** Ya se registran (`docs/js/nucleo/rastreador.js`): inicial, primeras Poké Balls, objetos (encontrados o comprados) y combates contra entrenadores, con su equipo y su resultado. En Sacred Gold, vistos en el juego con una partida preparada: continuar, guardar, volver a entrar, mochila, primeras Poké Balls, llegada a una ruta, salvaje, captura, muerte, y victoria y derrota en un combate doble. Comparados con la ROM: mapas, mapas con salvajes, objetos y números de líderes, Alto Mando, rival y ejecutivos. Falta mirar:
+  - el inicial, un combate contra un líder con su medalla y una revancha por teléfono
+  - objetos encontrados y comprados
+  - la marca de entrenador vencido (`vencidos` en `partida.js`): de ella solo depende saber a quién se ha ganado cuando no se ve el combate
   - si hay demasiados sucesos de objetos en el registro
 
   En Platino y Diamante/Perla no se sabe a qué entrenador se ha ganado, y en Negro 2/Blanco 2 tampoco se registran rutas, objetos ni Poké Balls: falta buscar dónde los guarda cada juego. No hacen falta para el primer torneo.
 - **Más avisos al jugador en una esquina.** Ya hay uno: al llegar a una ruta donde aún puede capturar (una vez por sesión y ruta, y solo si tiene o ha tenido Poké Balls). Se ve completo 10 segundos y se recoge hasta su icono, que lo vuelve a desplegar al pulsarlo; se puede cerrar en los dos estados, y se quita al resolverse el encuentro que cuenta o al avisar de otra ruta (`recordatorio` en `docs/js/avisos.js`). Las reglas de captura están en `README.md`. El rastreador marca ese primer encuentro (`primero` en el evento `salvaje`) y el servidor devuelve las rutas gastadas al entrar.
   - Solo avisa en HeartGold/SoulSilver y Negro/Blanco, y donde salen salvajes andando (`SALVAJES_HGSS`, `SALVAJES_BW`), para no hacerlo en cada pueblo. Pescar o surfear en otro sitio también gasta su captura, sin aviso previo.
   - Un encuentro gasta la ruta aunque se reinicie sin guardar o se restaure una partida anterior: si no, bastaría con reiniciar para repetirlo.
-  - Comprobar con la ROM que los mapas con salvajes son los mismos en Sacred Gold.
   - De momento no hay más avisos (Jose, 24/12/2026).
 - **Que el jugador no pueda sacar su save.** El cifrado de la partida en los envíos, en los dos sentidos, ya está (`docs/js/nucleo/cifrado.js`). La detección de partidas manipuladas en el servidor, también (`docs/js/nucleo/comparar.js`): falta comprobar con la ROM que el juego normal no da falsos avisos. El cifrado disuade, pero no lo impide del todo: el emulador corre en el navegador del jugador y necesita la partida descifrada (`README.md`, «Límites»). Detalle en `privado/save.md`, que no se sube.
 - **Comprobar el registro de Negro/Blanco en la primera partida real.** Vistos con la ROM: inicial, rutas del pueblo, dinero, objetos de la historia y combates con Bel y Cheren (nombre y victoria). Sin ver, solo con memoria fabricada: salvajes, capturas, Poké Balls, aviso de ruta, medallas y victoria contra un entrenador normal (marca 1420 + su número).

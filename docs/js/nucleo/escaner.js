@@ -14,19 +14,21 @@ const SALTO = [0, 1, 2, 3].map(p => {
   return [m, a];
 });
 
-export function escanear(ram, idPerfil) {
+/** antes: la última partida leída. Si ahora no se puede leer porque el juego está cifrando un Pokémon del equipo, dice si sigue en su sitio (ocupada). */
+export function escanear(ram, idPerfil, antes = null) {
   const P = PERFILES[idPerfil], gen = P.gen, max = gen === 5 ? 649 : 493, tam = tamEquipo(gen);
   const w = new Uint16Array(ram.buffer, ram.byteOffset, ram.byteLength >> 1);
   const fin = (ram.length - tam) >> 1;
-  const mons = [];
+  const mons = [], claros = [];   // claros: dónde puede haber un primer Pokémon del equipo descifrado
   for (let i = 0; i < fin; i += 2) {
     if (w[i + 2] !== 0) continue;           // marcas: 0 = cifrado en reposo
     const suma = w[i + 3];
     if (suma === 0) continue;
     const pid = (w[i] | w[i + 1] << 16) >>> 0;
     if (pid === 0) continue;
-    const p = POS_A[barajado(pid)], s = SALTO[p];
-    const x = w[i + 4 + p * 16] ^ (((Math.imul(suma, s[0]) + s[1]) >>> 16));
+    const p = POS_A[barajado(pid)], s = SALTO[p], claro = w[i + 4 + p * 16];
+    if (claro > 0 && claro <= max && w[i - 2] >= 1 && w[i - 2] <= 6) claros.push(i * 2);
+    const x = claro ^ (((Math.imul(suma, s[0]) + s[1]) >>> 16));
     if (x < 1 || x > max) continue;
     const m = leerPokemon(ram, i * 2, gen, false);
     if (!m) continue;
@@ -38,24 +40,26 @@ export function escanear(ram, idPerfil) {
   }
   // ¿Dónde está el bloque de la partida? Donde haya un equipo cuyo entrenador cuadre.
   let general = null;
-  for (const m of mons) {
-    if (m.ps === null) continue;
-    const base = m.dir - P.equipo;
+  for (const dir of [...mons.filter(m => m.ps !== null).map(m => m.dir), ...claros]) {
+    const base = dir - P.equipo;
     if (base < 0) continue;
     const lim = gen === 5 ? P.ranura : P.general;
     if (base + lim > ram.length) continue;
-    const n = ram[m.dir - 4];
+    const n = ram[dir - 4];
     if (n < 1 || n > 6) continue;
-    const g = leerGeneral(ram, base, idPerfil);
+    const g = leerGeneral(ram, base, idPerfil, true);
     if (!g.coherente || !g.equipo.some(q => q.tid === g.tid && q.sid === g.sid)) continue;
+    g.base = base;
     if (!general || g.tiempo > general.tiempo) general = g;   // si hay copias, la más reciente
   }
-  return { general, mons, rivales: P.rivales && general ? rivales(ram) : [] };
+  const g = !general && antes ? leerGeneral(ram, antes.base, idPerfil, true) : null;
+  const ocupada = !!g && g.tid === antes.tid && g.sid === antes.sid && g.numEquipo === antes.numEquipo && Math.abs(g.tiempo - antes.tiempo) < 60;
+  return { general, ocupada, mons, rivales: P.rivales && general ? RIVALES[P.rivales](ram) : [] };
 }
 
 /** En Negro/Blanco, números de los entrenadores del combate en curso. El juego reserva para cada uno un bloque de 0x44 bytes con la
     etiqueta «btl_setup.c»; dentro van su número, su clase, sus objetos y dónde está su nombre. Al acabar lo libera y deja de llevar la marca «DU». */
-function rivales(ram) {
+function rivalesBW(ram) {
   const w = new Uint32Array(ram.buffer, ram.byteOffset, ram.byteLength >> 2), r = new Set();
   for (let i = 5; i < w.length - 13; i++) {
     if (w[i] !== 0x5F6C7462 || w[i + 1] !== 0x75746573 || w[i + 2] !== 0x00632E70) continue;
@@ -64,6 +68,21 @@ function rivales(ram) {
   }
   return [...r].slice(0, 2);
 }
+
+/** En HeartGold/SoulSilver hay un solo bloque por combate (BattleSetup, pret): tipo, los cuatro equipos, que van seguidos, el resultado,
+    los números de los cuatro combatientes y sus datos. El 0 es el jugador, el 2 su compañero y el 1 y el 3 los rivales. */
+function rivalesHGSS(ram) {
+  const w = new Uint32Array(ram.buffer, ram.byteOffset, ram.byteLength >> 2), DATOS = 13;
+  for (let i = 0; i < w.length - 10 - 4 * DATOS; i++) {
+    const a = w[i + 1];
+    if (a >>> 24 !== 2 || w[i + 2] - a !== 0xA1C || w[i + 3] - a !== 2 * 0xA1C || w[i + 4] - a !== 3 * 0xA1C) continue;
+    const [uno, dos] = [w[i + 7], w[i + 9]], suyos = ram[(i + 10 + DATOS) * 4 + 3];
+    if (!(w[i] & 1) || w[i] > 0xFFFF || w[i + 6] || !uno || uno > 737 || dos > 737 || suyos < 1 || suyos > 6) continue;
+    return [...new Set([uno, dos])].filter(n => n);
+  }
+  return [];
+}
+const RIVALES = { bw: rivalesBW, hgss: rivalesHGSS };
 
 /** Lo que se compara de la cabecera del juego: a partir de ahí, el emulador escribe datos suyos en la copia de la RAM. */
 export const CABECERA = 0x70;

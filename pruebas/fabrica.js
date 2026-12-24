@@ -54,3 +54,17 @@ export function rivalBW(numero, clase = 10, libre = false) {
   const w = new Uint32Array(17); w.set([libre ? 0x4652 : 0x5544, 0x44, 0, 0, 0, 0x5F6C7462, 0x75746573, 0x00632E70, 0, 0, 0, numero, clase, 0, 0, 0, 0x0225E20C]);
   return new Uint8Array(w.buffer);
 }
+/** El bloque del combate en curso de HeartGold/SoulSilver, tal como se vio en Sacred Gold en un combate contra dos entrenadores. */
+export function rivalHGSS(uno, dos = 0, tipo = dos ? 0x13 : 1) {
+  const w = new Uint32Array(100), b = new Uint8Array(w.buffer);
+  w.set([tipo, 0x022A97C0, 0x022AA1DC, 0x022AABF8, 0x022AB614, 0, 0, uno, 0, dos]);
+  b.set([0, 34, 0, 2], (10 + 13) * 4); if (dos) b.set([0, 35, 0, 2], (10 + 39) * 4);
+  return b;
+}
+/** El mismo Pokémon tal como lo deja el juego en memoria mientras lo usa: sin cifrar, pero con los bloques desordenados. */
+export function enUso(m) {
+  const r = m.slice(), v = new DataView(r.buffer);
+  let s = v.getUint16(6, true); for (let i = 8; i < 136; i += 2) { s = sig(s); v.setUint16(i, v.getUint16(i, true) ^ (s >>> 16), true); }
+  s = v.getUint32(0, true); for (let i = 136; i < r.length; i += 2) { s = sig(s); v.setUint16(i, v.getUint16(i, true) ^ (s >>> 16), true); }
+  return r;
+}

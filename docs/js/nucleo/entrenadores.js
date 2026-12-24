@@ -1,5 +1,6 @@
 // Entrenadores importantes de HeartGold/SoulSilver por su número en el juego (lista de pret/pokeheartgold).
-// Un hack puede cambiar sus equipos, pero normalmente conserva los números.
+// Comprobada con la ROM de Sacred Gold: conserva los números salvo el 2 y el 3, que en HeartGold son del rival y ahí son reclutas, y por eso no están.
+// Los números de Giovanni, Máximo, Cintia, Lira y Eco, y los que siguen a cada ejecutivo, solo los usa el hack.
 const LIDER = 'Líder', ALTO = 'Alto Mando', EJECUTIVO = 'Ejecutivo del Team Rocket';
 const HGSS = [
   [LIDER, 'Pegaso', 20, 712], [LIDER, 'Antón', 21, 713], [LIDER, 'Blanca', 30, 714], [LIDER, 'Morti', 31, 715],
@@ -7,9 +8,10 @@ const HGSS = [
   [LIDER, 'Brock', 253, 720], [LIDER, 'Misty', 254, 721], [LIDER, 'Lt. Surge', 255, 722], [LIDER, 'Erika', 256, 723],
   [LIDER, 'Sachiko', 257, 724], [LIDER, 'Sabrina', 258, 725], [LIDER, 'Blaine', 259, 726], [LIDER, 'Azul', 261, 727],
   [ALTO, 'Mento', 245, 702], [ALTO, 'Koga', 247, 703], [ALTO, 'Bruno', 418, 704], [ALTO, 'Karen', 246, 705],
-  ['Campeón', 'Lance', 244, 701, 733], ['Entrenador', 'Lance', 675], ['Entrenador', 'Rojo', 260], ['Jefe del Team Rocket', 'Giovanni', 700],
-  [EJECUTIVO, 'Atenea', 478, 479], [EJECUTIVO, 'Atlas', 485], [EJECUTIVO, 'Protón', 486, 706], [EJECUTIVO, 'Petrel', 487, 488],
-  ['Rival', 'Plata', 1, 2, 3, ...Array.from({ length: 10 }, (_, i) => 263 + i), 285, 286, 287, 288, 289, 489, 490, 491]
+  ['Campeón', 'Lance', 244, 701, 733], ['Entrenador', 'Lance', 675], ['Entrenador', 'Rojo', 260], ['Jefe del Team Rocket', 'Giovanni', 700, 477],
+  [EJECUTIVO, 'Atenea', 478, 479, 107, 475], [EJECUTIVO, 'Atlas', 485, 170, 476], [EJECUTIVO, 'Protón', 486, 706, 473], [EJECUTIVO, 'Petrel', 487, 488, 171, 474],
+  ['Rival', 'Plata', 1, ...Array.from({ length: 10 }, (_, i) => 263 + i), 285, 286, 287, 288, 289, 489, 490, 491],
+  ['Campeón', 'Máximo', 521], ['Campeona', 'Cintia', 526], ['Entrenadora', 'Lira', 11, 532], ['Entrenador', 'Eco', 19, 531]
 ];
 // Los de Negro/Blanco, sacados de la ROM con herramientas/generar-datos-bw.py. Randomizar no cambia los números.
 const PLASMA = 'del Equipo Plasma';

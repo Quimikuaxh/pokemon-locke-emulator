@@ -43,7 +43,7 @@ var TAM_EQUIPO5 = 220;
 var sig = (s) => Math.imul(s, 1103515245) + 24691 >>> 0;
 var barajado = (pid) => (pid >>> 13 & 31) % 24;
 var hex8 = (n) => (n >>> 0).toString(16).padStart(8, "0");
-function descifrar(b, o) {
+function descifrar(b, o, claro = false) {
   if (o + TAM_CAJA > b.length) return null;
   const v = new DataView(b.buffer, b.byteOffset + o, TAM_CAJA);
   const pid = v.getUint32(0, true), suma = v.getUint16(6, true);
@@ -55,15 +55,15 @@ function descifrar(b, o) {
     const base = 8 + orden[p] * 32;
     for (let i = 0; i < 16; i++) {
       s = sig(s);
-      const x = v.getUint16(8 + p * 32 + i * 2, true) ^ s >>> 16;
+      const x = v.getUint16(8 + p * 32 + i * 2, true) ^ (claro ? 0 : s >>> 16);
       total = total + x & 65535;
       w.setUint16(base + i * 2, x, true);
     }
   }
   return total === suma ? sal : null;
 }
-function leerPokemon(b, o, gen, conEquipo) {
-  const c = descifrar(b, o);
+function leerPokemon(b, o, gen, conEquipo, claro = false) {
+  const c = descifrar(b, o, claro);
   if (!c) return null;
   const v = new DataView(c.buffer);
   const especie = v.getUint16(8, true);
@@ -103,19 +103,19 @@ function leerPokemon(b, o, gen, conEquipo) {
     psMax: null
   };
   if (conEquipo) {
-    const f = estadoEquipo(b, o, pid);
+    const f = estadoEquipo(b, o, pid, claro);
     if (!f) return null;
     Object.assign(p, f);
   }
   return p;
 }
-function estadoEquipo(b, o, pid) {
+function estadoEquipo(b, o, pid, claro) {
   if (o + 146 > b.length) return null;
   let s = pid;
   const pal = [];
   for (let i = 0; i < 5; i++) {
     s = sig(s);
-    pal.push((b[o + 136 + i * 2] | b[o + 137 + i * 2] << 8) ^ s >>> 16);
+    pal.push((b[o + 136 + i * 2] | b[o + 137 + i * 2] << 8) ^ (claro ? 0 : s >>> 16));
   }
   const nivel = pal[2] & 255, ps = pal[3], psMax = pal[4];
   if (nivel < 1 || nivel > 100 || psMax < 1 || psMax > 999 || ps > psMax) return null;
@@ -182,6 +182,7 @@ var PERFILES = {
     zonas: MAPAS_HGSS,
     mochila: [1604, 486],
     vencidos: [4292 * 8 + 1360, 738],
+    rivales: "hgss",
     salvajes: new Set(SALVAJES_HGSS)
   },
   bw: {
@@ -202,7 +203,7 @@ var PERFILES = {
     salvajes: new Set(SALVAJES_BW),
     mochila: [99328, 614],
     vencidos: [131964 * 8 + 1420, 616],
-    rivales: true
+    rivales: "bw"
   },
   b2w2: {
     nombre: "Negro 2 / Blanco 2",
@@ -240,7 +241,7 @@ function leerVencidos(b, base, P) {
   for (let i = 0; i < r.length; i++) r[i] = u16(b, o + i) >> d;
   return r;
 }
-function leerGeneral(b, base, id) {
+function leerGeneral(b, base, id, enMemoria = false) {
   const P = PERFILES[id];
   const t = base + P.ent;
   const g = { perfil: id, gen: P.gen, medallasMax: P.medallasMax };
@@ -285,7 +286,7 @@ function leerGeneral(b, base, id) {
   g.numEquipo = b[e - 4];
   g.equipo = [];
   for (let i = 0; i < Math.min(g.numEquipo, 6); i++) {
-    const m = leerPokemon(b, e + i * tamEquipo(P.gen), P.gen, true);
+    const o = e + i * tamEquipo(P.gen), m = leerPokemon(b, o, P.gen, true) || enMemoria && leerPokemon(b, o, P.gen, true, true);
     if (m) g.equipo.push(m);
   }
   g.coherente = g.min < 60 && g.seg < 60 && g.horas < 1e3 && g.numEquipo <= 6 && g.equipo.length === g.numEquipo;
@@ -304,19 +305,20 @@ var SALTO = [0, 1, 2, 3].map((p) => {
   }
   return [m, a];
 });
-function escanear(ram, idPerfil) {
+function escanear(ram, idPerfil, antes2 = null) {
   const P = PERFILES[idPerfil], gen = P.gen, max = gen === 5 ? 649 : 493, tam = tamEquipo(gen);
   const w = new Uint16Array(ram.buffer, ram.byteOffset, ram.byteLength >> 1);
   const fin = ram.length - tam >> 1;
-  const mons = [];
+  const mons = [], claros = [];
   for (let i = 0; i < fin; i += 2) {
     if (w[i + 2] !== 0) continue;
     const suma = w[i + 3];
     if (suma === 0) continue;
     const pid = (w[i] | w[i + 1] << 16) >>> 0;
     if (pid === 0) continue;
-    const p = POS_A[barajado(pid)], s = SALTO[p];
-    const x = w[i + 4 + p * 16] ^ Math.imul(suma, s[0]) + s[1] >>> 16;
+    const p = POS_A[barajado(pid)], s = SALTO[p], claro = w[i + 4 + p * 16];
+    if (claro > 0 && claro <= max && w[i - 2] >= 1 && w[i - 2] <= 6) claros.push(i * 2);
+    const x = claro ^ Math.imul(suma, s[0]) + s[1] >>> 16;
     if (x < 1 || x > max) continue;
     const m = leerPokemon(ram, i * 2, gen, false);
     if (!m) continue;
@@ -331,21 +333,23 @@ function escanear(ram, idPerfil) {
     i += (TAM_CAJA >> 1) - 2;
   }
   let general = null;
-  for (const m of mons) {
-    if (m.ps === null) continue;
-    const base = m.dir - P.equipo;
+  for (const dir of [...mons.filter((m) => m.ps !== null).map((m) => m.dir), ...claros]) {
+    const base = dir - P.equipo;
     if (base < 0) continue;
     const lim = gen === 5 ? P.ranura : P.general;
     if (base + lim > ram.length) continue;
-    const n = ram[m.dir - 4];
+    const n = ram[dir - 4];
     if (n < 1 || n > 6) continue;
-    const g = leerGeneral(ram, base, idPerfil);
-    if (!g.coherente || !g.equipo.some((q) => q.tid === g.tid && q.sid === g.sid)) continue;
-    if (!general || g.tiempo > general.tiempo) general = g;
+    const g2 = leerGeneral(ram, base, idPerfil, true);
+    if (!g2.coherente || !g2.equipo.some((q) => q.tid === g2.tid && q.sid === g2.sid)) continue;
+    g2.base = base;
+    if (!general || g2.tiempo > general.tiempo) general = g2;
   }
-  return { general, mons, rivales: P.rivales && general ? rivales(ram) : [] };
+  const g = !general && antes2 ? leerGeneral(ram, antes2.base, idPerfil, true) : null;
+  const ocupada = !!g && g.tid === antes2.tid && g.sid === antes2.sid && g.numEquipo === antes2.numEquipo && Math.abs(g.tiempo - antes2.tiempo) < 60;
+  return { general, ocupada, mons, rivales: P.rivales && general ? RIVALES[P.rivales](ram) : [] };
 }
-function rivales(ram) {
+function rivalesBW(ram) {
   const w = new Uint32Array(ram.buffer, ram.byteOffset, ram.byteLength >> 2), r = /* @__PURE__ */ new Set();
   for (let i = 5; i < w.length - 13; i++) {
     if (w[i] !== 1600943202 || w[i + 1] !== 1970562419 || w[i + 2] !== 6499952) continue;
@@ -354,13 +358,27 @@ function rivales(ram) {
   }
   return [...r].slice(0, 2);
 }
+function rivalesHGSS(ram) {
+  const w = new Uint32Array(ram.buffer, ram.byteOffset, ram.byteLength >> 2), DATOS = 13;
+  for (let i = 0; i < w.length - 10 - 4 * DATOS; i++) {
+    const a = w[i + 1];
+    if (a >>> 24 !== 2 || w[i + 2] - a !== 2588 || w[i + 3] - a !== 2 * 2588 || w[i + 4] - a !== 3 * 2588) continue;
+    const [uno, dos] = [w[i + 7], w[i + 9]], suyos = ram[(i + 10 + DATOS) * 4 + 3];
+    if (!(w[i] & 1) || w[i] > 65535 || w[i + 6] || !uno || uno > 737 || dos > 737 || suyos < 1 || suyos > 6) continue;
+    return [.../* @__PURE__ */ new Set([uno, dos])].filter((n) => n);
+  }
+  return [];
+}
+var RIVALES = { bw: rivalesBW, hgss: rivalesHGSS };
 
 // docs/js/nucleo/trabajador.js
+var antes = null;
 onmessage = ({ data }) => {
   const ram = new Uint8Array(data.ram);
   let r = null, error = null;
   try {
-    r = escanear(ram, data.perfil);
+    r = escanear(ram, data.perfil, antes);
+    antes = r.general || antes;
   } catch (e) {
     error = String(e);
   }
