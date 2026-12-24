@@ -1,7 +1,16 @@
 // Envoltorio de EmulatorJS: sin menús de estados, trucos ni importar/exportar, y sin guardar nada en el navegador.
-import { buscarRam, TAM_RAM } from './nucleo/escaner.js';
+import { buscarRam, CABECERA, TAM_RAM } from './nucleo/escaner.js';
 
 const RUTA = new URL('../emulador/', import.meta.url).href;
+// DeSmuME y no melonDS: con melonDS, HeartGold/SoulSilver no pueden continuar una partida («A communication error has occurred»), porque el
+// menú de continuar enciende el inalámbrico de la consola y ese núcleo falla ahí. Comprobado con Sacred Gold; además DeSmuME gasta algo menos.
+const NUCLEO = 'desmume', GUARDADO = '/data/saves/DeSmuME/xdeseros.dsv';
+// DeSmuME guarda el chip de 512 KB seguido de esta ficha (tamaño y tipo del chip), y sin ella no reconoce la partida. Al servidor va sin ella.
+const FIN_FICHA = '|-DESMUME SAVE-|';
+const FICHA = [...new TextEncoder().encode('|<--Snip above here to create a raw sav by excluding this DeSmuME savedata footer:'),
+  1, 0, 4, 0, 0, 0, 8, 0, 6, 0, 0, 0, 3, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, ...new TextEncoder().encode(FIN_FICHA)];
+const conFicha = p => { const r = new Uint8Array(p.length + FICHA.length); r.set(p); r.set(FICHA, p.length); return r; };
+const sinFicha = p => (new TextDecoder().decode(p.subarray(-FIN_FICHA.length)) === FIN_FICHA ? p.slice(0, -FICHA.length) : p);
 const SCRIPTS = ['emulator.js', 'nipplejs.js', 'shaders.js', 'storage.js', 'gamepad.js', 'GameManager.js', 'socket.io.min.js', 'compression.js'];
 
 // Se ejecutan dentro de una función, no como <script>, para que no dejen nombres sueltos en la página
@@ -12,7 +21,7 @@ async function cargar(src) {
 /** Lo que EmulatorJS cuelga de `window`: solo hace falta mientras arranca. */
 const recoger = () => { for (const k of Object.getOwnPropertyNames(window)) if (/^(EJS_|EmulatorJS$|GamepadHandler$|nipplejs$|io$)/.test(k) && !Reflect.deleteProperty(window, k)) window[k] = undefined; };
 
-export async function arrancar({ contenedor, rom, partida, nucleo = 'melonds', turbo = false, alFallar }) {
+export async function arrancar({ contenedor, rom, partida, turbo = false, alFallar }) {
   if (!document.querySelector('link[data-emu]')) {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = RUTA + 'emulator.css'; l.dataset.emu = '1'; document.head.append(l);
   }
@@ -23,7 +32,12 @@ export async function arrancar({ contenedor, rom, partida, nucleo = 'melonds', t
 
   const G = window.EJS_GameManager.prototype;
   // Los archivos viven solo en memoria: nada de IndexedDB
-  G.mountFileSystems = function () { this.mkdir('/data'); this.mkdir('/data/saves'); return Promise.resolve(); };
+  // La partida se deja puesta antes de encender: DeSmuME solo la lee al arrancar
+  G.mountFileSystems = function () {
+    this.mkdir('/data'); this.mkdir('/data/saves');
+    if (partida) this.writeFile(GUARDADO, conFicha(partida));
+    return Promise.resolve();
+  };
   for (const f of ['loadState', 'getState', 'quickSave', 'quickLoad', 'setCheat', 'toggleRewind']) G[f] = () => false;
   if (!turbo) for (const f of ['toggleFastForward', 'setFastForwardRatio']) G[f] = () => {};
   const simular = G.simulateInput;
@@ -35,10 +49,10 @@ export async function arrancar({ contenedor, rom, partida, nucleo = 'melonds', t
   const cabecera = rom.slice(0, 0x40000);   // lo único que hace falta conservar de la ROM
   const no = false;
   const emu = new window.EmulatorJS('#' + contenedor.id, {
-    gameUrl: new File([rom], 'xdeseros.nds'), dataPath: RUTA, system: nucleo, gameName: 'xdeseros', startOnLoad: true,
+    gameUrl: new File([rom], 'xdeseros.nds'), dataPath: RUTA, system: NUCLEO, gameName: 'xdeseros', startOnLoad: true,
     disableDatabases: true, language: 'es-ES', langJson: idioma, color: '#e8a33d', threads: false, volume: 0.5, cheats: [],
     disableCue: true, shaders: {}, defaultOptions: { 'save-state-location': 'browser', 'rewindEnabled': 'disabled',
-      'melonds_touch_mode': 'Touch' },   // se toca donde se hace clic; con «Mouse» cuenta lo que se mueve el ratón y no cae en su sitio
+      'desmume_pointer_type': 'touch' },   // se toca donde se hace clic; con «Mouse» cuenta lo que se mueve el ratón y no cae en su sitio
     hideSettings: ['save-state-location', 'save-state-slot', 'rewindEnabled', 'rewind-granularity', ...(turbo ? [] : ['fastForward', 'ff-ratio'])],
     buttonOpts: { restart: no, saveState: no, loadState: no, saveSavFiles: no, loadSavFiles: no, cheat: no, cacheManager: no,
       netplay: no, quickSave: no, quickLoad: no, exitEmulation: no, screenRecord: no, contextMenu: no, contextMenuButton: no, diskButton: no }
@@ -47,7 +61,7 @@ export async function arrancar({ contenedor, rom, partida, nucleo = 'melonds', t
   const avisar = emu.callEvent;
   emu.callEvent = (ev, d) => (ev === 'exit' ? 0 : avisar.call(emu, ev, d));
 
-  // Con melonDS, EmulatorJS captura el ratón al hacer clic en la pantalla: el cursor desaparece y no se llega a los botones de la página
+  // EmulatorJS captura el ratón al hacer clic en la pantalla: el cursor desaparece y no se llega a los botones de la página
   Object.defineProperty(emu, 'enableMouseLock', { get: () => false, set() {} });
 
   await new Promise((ok, mal) => {
@@ -64,14 +78,9 @@ export async function arrancar({ contenedor, rom, partida, nucleo = 'melonds', t
   }, true);
 
   const ruta = gm.getSaveFilePath();
-  if (partida) {
-    gm.writeFile(ruta, partida);
-    gm.functions.loadSaveFiles();
-    gm.functions.restart();        // el juego vuelve a leer el cartucho desde el principio
-  }
 
   let base = -1, ultimaBusqueda = 0;
-  const cabeceraEn = (h, b) => { for (let i = 0; i < 0x160; i += 4) if (h[b + 0x3FFE00 + i] !== cabecera[i]) return false; return true; };
+  const cabeceraEn = (h, b) => { for (let i = 0; i < CABECERA; i += 4) if (h[b + 0x3FFE00 + i] !== cabecera[i]) return false; return true; };
   return {
     emu, ruta,
     /** Copia de la RAM de la DS (o null si todavía no se ha localizado). */
@@ -87,7 +96,7 @@ export async function arrancar({ contenedor, rom, partida, nucleo = 'melonds', t
     /** Contenido actual del chip de guardado. */
     partida() {
       gm.functions.saveSaveFiles();
-      return gm.FS.analyzePath(ruta).exists ? new Uint8Array(gm.FS.readFile(ruta)) : null;
+      return gm.FS.analyzePath(ruta).exists ? sinFicha(gm.FS.readFile(ruta)) : null;
     },
     /** Pulsa o suelta un botón de la consola (número de libretro). */
     pulsar(n, si) { gm.simulateInput(0, n, si ? 1 : 0); },

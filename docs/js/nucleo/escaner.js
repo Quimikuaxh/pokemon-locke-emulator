@@ -53,9 +53,12 @@ export function escanear(ram, idPerfil) {
   return { general, mons };
 }
 
+/** Lo que se compara de la cabecera del juego: a partir de ahí, el emulador escribe datos suyos en la copia de la RAM. */
+export const CABECERA = 0x70;
+
 /** Localiza la RAM de la consola dentro de la memoria del emulador usando la cabecera del juego. */
 export function buscarRam(monton, rom) {
-  const cab = rom.subarray(0, 0x160);
+  const cab = rom.subarray(0, CABECERA);
   const u = new Uint32Array(monton.buffer, monton.byteOffset, monton.byteLength >> 2);
   const c = new Uint32Array(cab.slice().buffer);
   const rom32 = new Uint32Array(rom.buffer, rom.byteOffset, 0x10000);

@@ -95,7 +95,8 @@ La web se usa por ediciones: se juega un locke, se termina y el siguiente empiez
 Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco 2, y los hacks que mantengan el formato original de partida. En 5.ª generación el registro no muestra la ruta de los salvajes que no se capturan. Los hacks que añadan especies nuevas no son compatibles.
 
 ## Límites
-- **El juego va algo más lento mientras guarda.** Es el emulador ejecutando el código con el que el juego escribe en el cartucho (medido con Pokémon Negro: unos 7 ms más por fotograma). La web no influye: leer la partida cuesta menos de 1 ms. Se probó el núcleo de melonDS con hilos, también con su dibujo 3D en otro hilo, y se descartó: iba igual, y exige servir la página aislada (COOP/COEP), que GitHub Pages no permite.
+- **El juego va algo más lento mientras guarda.** Es el emulador ejecutando el código con el que el juego escribe en el cartucho (medido con melonDS y Pokémon Negro: unos 7 ms más por fotograma; con DeSmuME falta medirlo). La web no influye: leer la partida cuesta menos de 1 ms. Los emuladores con hilos no valen: exigen servir la página aislada (COOP/COEP), que GitHub Pages no permite.
+- **Se usa DeSmuME y no melonDS en todos los juegos.** Con melonDS, Sacred Gold no puede continuar una partida guardada: sale «A communication error has occurred». DeSmuME, además, gasta un 15 % menos por fotograma (medido con Negro). Las partidas hechas con melonDS sirven.
 - El emulador se ejecuta en el ordenador del jugador, así que la partida pasa por su navegador. Entre la web y el servidor va cifrada, con una llave distinta en cada sesión. La web no ofrece ninguna forma de descargarla ni de cargar otra, pero alguien con conocimientos de programación podría llegar a manipularla. El servidor avisa si el tiempo de juego no cuadra y marca los Pokémon sin encuentro registrado.
 - El plan gratuito de Supabase pausa los proyectos tras una semana sin uso. Se reactivan desde su panel.
 - De cada jugador se conservan las 3 últimas partidas guardadas: la actual y dos por si acaso.
@@ -110,7 +111,7 @@ Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco
 - `npm install && npm run construir`: regenera los ficheros generados. Hay que lanzarlo **después de tocar cualquier script o estilo de `docs/`**, porque también pone en las páginas la versión de cada archivo (`?v=…`). Sin ella, tras publicar, el navegador puede mezclar archivos viejos y nuevos durante 10 minutos y dejar la página en «Cargando…». `npm test` falla si las versiones no están al día. La web y la función se publican a la vez: si solo se actualiza una, no se puede entrar a jugar.
 
 ## Licencia y créditos
-GPL-3.0. Emulación: EmulatorJS 4.2.3 y melonDS. Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Tipografía: réplica de la de Diamante y Perla, de hexparrot/pokemon-assets (MIT). Iconos de Pokémon y retratos de entrenadores: Pokémon Showdown. Iconos de objetos y medallas: PokeAPI.
+GPL-3.0. Emulación: EmulatorJS 4.2.3 y DeSmuME (GPL-2.0). Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Tipografía: réplica de la de Diamante y Perla, de hexparrot/pokemon-assets (MIT). Iconos de Pokémon y retratos de entrenadores: Pokémon Showdown. Iconos de objetos y medallas: PokeAPI.
 
 ---
 **Ignacio Pérez López**
