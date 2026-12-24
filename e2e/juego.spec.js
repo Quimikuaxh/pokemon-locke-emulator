@@ -101,6 +101,18 @@ test('una ROM distinta de la del locke no entra', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('Esa ROM no es la del locke');
 });
 
+test('hacer clic en la pantalla no captura el ratón y la táctil va por posición', async ({ page }) => {
+  // Se asoma el emulador, que la página no deja a la vista
+  await page.route('**/js/emulador.js', async r => { const x = await r.fetch(), t = await x.text(), n = t.replace('const gm = emu.gameManager;', 'const gm = emu.gameManager; window.gm = gm;'); expect(n).not.toBe(t); await r.fulfill({ response: x, body: n }); });
+  await jugar(page);
+  await page.locator('.consola').click();
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => document.pointerLockElement)).toBeNull();
+  await page.getByRole('button', { name: 'Turbo' }).click();
+  await expect(page.getByRole('button', { name: 'Quitar turbo' })).toBeVisible();
+  expect(await page.evaluate(() => gm.getCoreOptions())).toContain('melonds_touch_mode|Touch;');
+});
+
 test('en ordenador no hay botones en pantalla', async ({ page }) => {
   await jugar(page);
   await expect(page.locator('.botones, .desplegar')).toHaveCount(0);

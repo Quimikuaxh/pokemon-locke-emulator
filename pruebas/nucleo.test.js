@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { pokemon, general, partida } from './fabrica.js';
-import { analizarPartida, detectar, PERFILES } from '../docs/js/nucleo/partida.js';
+import { analizarPartida, crc16, detectar, PERFILES } from '../docs/js/nucleo/partida.js';
 import { escanear, TAM_RAM } from '../docs/js/nucleo/escaner.js';
 import { Rastreador } from '../docs/js/nucleo/rastreador.js';
 import { nombreLugar, nombreEspecie } from '../docs/js/nucleo/pk.js';
@@ -70,4 +70,20 @@ test('hgss: una partida a medio guardar no se da por buena, igual que hace el ju
   assert.equal(motivo(tres), 300);
   assert.equal(motivo(mezcla(dos, tres, [0, 0x8000])), 'a medio guardar');
   assert.equal(motivo(mezcla(dos, tres, [0, P.general])), 'a medio guardar');
+});
+
+test('la partida en blanco con la que Negro y Blanco formatean la tarjeta no cuenta como guardada', () => {
+  const formateada = (ajustar = () => {}) => {
+    const b = new Uint8Array(0x80000), v = new DataView(b.buffer);
+    for (const d of [0, 0x24000]) {
+      v.setUint32(d + 0x18E00, 6, true); ajustar(v, d);
+      v.setUint16(d + 0x19336, crc16(b, d + 0x18E00, d + 0x18E00 + 0x534), true);
+      v.setUint16(d + 0x23F00, 0x135F, true); v.setUint16(d + 0x23F9A, crc16(b, d + 0x23F00, d + 0x23F8C), true);
+    }
+    return b;
+  };
+  const r = analizarPartida(formateada(), 'bw');
+  assert.equal(r.valida, false); assert.equal(r.motivo, 'vacia');
+  // Con entrenador ya vale, aunque todavía no tenga ningún Pokémon
+  assert.equal(analizarPartida(formateada((v, d) => v.setUint16(d + 0x19414, 12345, true)), 'bw').valida, true);
 });

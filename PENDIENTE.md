@@ -34,9 +34,9 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
   - Comprobar con la ROM que los mapas con salvajes son los mismos en Sacred Gold.
   - Por decidir (Jose): qué otros avisos hay, por ejemplo al perder la captura de una ruta, y qué pasa con repetidos, variocolores, regalos y huevos.
 - **Que el jugador no pueda sacar su save.** El cifrado de la partida en los envíos, en los dos sentidos, ya está (`docs/js/nucleo/cifrado.js`). La detección de partidas manipuladas en el servidor, también (`docs/js/nucleo/comparar.js`): falta comprobar con la ROM que el juego normal no da falsos avisos. El cifrado disuade, pero no lo impide del todo: el emulador corre en el navegador del jugador y necesita la partida descifrada (`README.md`, «Límites»). Detalle en `privado/save.md`, que no se sube.
-- **ROM randomizada por jugador.** Hecha (`README.md`, «ROM randomizada»), pero solo probada con un juego de prueba. Comprobar con la ROM base y una randomizada:
+- **ROM randomizada por jugador.** Hecha (`README.md`, «ROM randomizada»), y probada con Pokémon Negro y una randomizada con Universal Pokemon Randomizer: parche de 0,5 MB, juega, guarda y continúa. Con Sacred Gold, comprobar:
   - que Sacred Gold randomizado se lea bien: capturas, rutas, entrenadores y objetos
-  - cuánto pesa el parche. Con 30 jugadores tienen que caber junto a las partidas en 1 GB, y por eso el máximo está en 17 MB (`MAX_PARCHE`)
+  - cuánto pesa el parche: es un hack y puede salir otra cosa. Con 30 jugadores tienen que caber junto a las partidas en 1 GB, y por eso el máximo está en 17 MB (`MAX_PARCHE`)
   - el tiempo de arranque y la memoria, sobre todo en móvil: durante un momento están en memoria la ROM base y la randomizada
 
 - **Ruleta de premios y wondertrade** (Jose, 23/12/2026; más adelante, detalle por definir). Se podrán usar tras ciertos puntos de la partida, se verán en la web, y la propia web meterá el premio o el Pokémon en el save, como con PKHeX. A tener en cuenta:

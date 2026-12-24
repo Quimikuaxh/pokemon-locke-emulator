@@ -37,7 +37,8 @@ export async function arrancar({ contenedor, rom, partida, nucleo = 'melonds', t
   const emu = new window.EmulatorJS('#' + contenedor.id, {
     gameUrl: new File([rom], 'xdeseros.nds'), dataPath: RUTA, system: nucleo, gameName: 'xdeseros', startOnLoad: true,
     disableDatabases: true, language: 'es-ES', langJson: idioma, color: '#e8a33d', threads: false, volume: 0.5, cheats: [],
-    disableCue: true, shaders: {}, defaultOptions: { 'save-state-location': 'browser', 'rewindEnabled': 'disabled' },
+    disableCue: true, shaders: {}, defaultOptions: { 'save-state-location': 'browser', 'rewindEnabled': 'disabled',
+      'melonds_touch_mode': 'Touch' },   // se toca donde se hace clic; con «Mouse» cuenta lo que se mueve el ratón y no cae en su sitio
     hideSettings: ['save-state-location', 'save-state-slot', 'rewindEnabled', 'rewind-granularity', ...(turbo ? [] : ['fastForward', 'ff-ratio'])],
     buttonOpts: { restart: no, saveState: no, loadState: no, saveSavFiles: no, loadSavFiles: no, cheat: no, cacheManager: no,
       netplay: no, quickSave: no, quickLoad: no, exitEmulation: no, screenRecord: no, contextMenu: no, contextMenuButton: no, diskButton: no }
@@ -45,6 +46,9 @@ export async function arrancar({ contenedor, rom, partida, nucleo = 'melonds', t
   // Al ir a cerrar la pestaña, EmulatorJS apaga el juego aunque luego se cancele: se evita
   const avisar = emu.callEvent;
   emu.callEvent = (ev, d) => (ev === 'exit' ? 0 : avisar.call(emu, ev, d));
+
+  // Con melonDS, EmulatorJS captura el ratón al hacer clic en la pantalla: el cursor desaparece y no se llega a los botones de la página
+  Object.defineProperty(emu, 'enableMouseLock', { get: () => false, set() {} });
 
   await new Promise((ok, mal) => {
     const fallo = emu.startGameError.bind(emu);

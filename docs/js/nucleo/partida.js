@@ -152,6 +152,8 @@ export function analizarPartida(b, idForzado) {
     base = [0, P.ranura].find(d => sumas5(b, d, P) && equipo5ok(b, d));
     if (base === undefined) return { valida: false, motivo: 'suma', perfil: id };
     g = leerGeneral(b, base, id);
+    // Al empezar, estos juegos formatean la tarjeta con una partida en blanco de sumas correctas: aún no hay nada guardado
+    if (!g.tid && !g.sid && !g.tiempo && !g.numEquipo) return { valida: false, motivo: 'vacia', perfil: id };
     baseAlm = base + P.cajasDe; tamCaja = 0x1000;
   }
   for (let c = 0; c < (P.nCajas || 24); c++) for (let i = 0; i < 30; i++) {
