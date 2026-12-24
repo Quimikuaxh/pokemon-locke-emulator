@@ -7,6 +7,7 @@ Web para jugar un locke de Pokémon (Nintendo DS) desde el navegador, con las pa
 | `index.html` | Clasificación pública: vidas, medallas y capturas por ruta |
 | `jugar.html` | Jugadores, con su cuenta de Google |
 | `admin.html` | Administradores: registro, jugadores, vidas, partidas y ajustes |
+| `privacidad.html` | Política de privacidad, enlazada en el pie. Hay que actualizarla si cambia qué datos se guardan o quién los ve |
 
 En móviles y tabletas, la página de juego pone los botones de la consola en pantalla (en ordenador se juega con teclado o mando) y agrupa volumen, controles, turbo y cierre en «Ajustes». Todavía no se ha medido el rendimiento en móviles reales.
 
@@ -28,10 +29,11 @@ En este punto ya funciona en **modo prueba**: cada visitante juega solo en su na
 ### Función del servidor
 1. En **Edge Functions**, crea una función desde el editor.
 2. Llámala exactamente `locke`, borra el ejemplo, pega entero `servidor/2-funcion-locke.ts` y despliega. No hay que configurar claves.
+3. En los ajustes de la función, desactiva **Verify JWT with legacy secret**. La función ya comprueba por su cuenta quién llama, y esa comprobación previa rechaza las sesiones de los proyectos con claves nuevas.
 
 ### Entrada con Google
 Jugadores y administradores entran con su cuenta de Google. Solo pasan los correos dados de alta.
-1. En https://console.cloud.google.com crea un proyecto para el locke. En **Google Auth Platform**, rellena la marca y el público **Externo**, y pulsa **Publicar aplicación** (sin publicar, solo entran los correos que pongas como usuarios de prueba).
+1. En https://console.cloud.google.com crea un proyecto para el locke. En **Google Auth Platform**, rellena la marca (página principal, la dirección de la web; política de privacidad, la misma dirección con `privacidad.html`; dominio autorizado, `quimikuaxh.github.io`) y el público **Externo**, y pulsa **Publicar aplicación** (sin publicar, solo entran los correos que pongas como usuarios de prueba).
 2. En **Clientes**, crea uno de tipo **Aplicación web** y pon en **Orígenes autorizados de JavaScript** `https://quimikuaxh.github.io`. No hace falta ninguna URI de redirección. Apunta el identificador y el secreto.
 3. En Supabase, en **Authentication > Sign In / Providers**:
    - activa **Google** con ese identificador y ese secreto

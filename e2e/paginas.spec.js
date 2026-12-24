@@ -3,7 +3,7 @@ import { test, expect, jugar } from './apoyo.js';
 
 const graves = async page => (await new AxeBuilder({ page }).exclude('#juego').analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => `${v.id}: ${v.nodes.map(n => n.target).join(', ')}`);
 
-for (const [ruta, texto] of [['/index.html', 'Nacho'], ['/jugar.html', 'Elige la ROM del locke'], ['/admin.html', 'Registro']]) test(`${ruta} carga y es accesible`, async ({ page }) => {
+for (const [ruta, texto] of [['/index.html', 'Nacho'], ['/jugar.html', 'Elige la ROM del locke'], ['/admin.html', 'Registro'], ['/privacidad.html', 'Política de privacidad']]) test(`${ruta} carga y es accesible`, async ({ page }) => {
   const errores = [];
   page.on('pageerror', e => errores.push(e.message));
   await page.goto(ruta);
