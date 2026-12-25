@@ -130,7 +130,7 @@ test('hacer clic en la pantalla no captura el ratón y la táctil va por posici�
   await page.locator('.consola').click();
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => document.pointerLockElement)).toBeNull();
-  await page.getByRole('button', { name: 'Turbo' }).click();
+  await page.getByRole('button', { name: 'Turbo', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Quitar turbo' })).toBeVisible();
   expect(await page.evaluate(() => gm.getCoreOptions())).toContain('desmume_pointer_type|touch;');
   expect(await page.evaluate(() => gm.getCoreOptions())).toContain('desmume_frameskip|2;');

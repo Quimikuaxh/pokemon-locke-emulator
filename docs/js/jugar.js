@@ -85,8 +85,8 @@ async function jugar(sitio, p, llave) {
   const caja = h('div', { id: 'juego' }), telon = h('div', { class: 'telon' }, 'Arrancando el juego…');
   const vidas = h('b', { class: 'num' }), vidasTxt = h('span', { class: 'suave' }), estado = h('div', { class: 'estado', role: 'status' }), red = h('div', { class: 'estado mal', hidden: true, role: 'status' });
   const turbo = p.turbo && h('button', { 'aria-pressed': 'false', onclick: () => {
-    const si = turbo.getAttribute('aria-pressed') !== 'true'; turbo.setAttribute('aria-pressed', String(si)); turbo.textContent = si ? 'Quitar turbo' : 'Turbo ×3'; juego.turbo(si); juego.enfocar();
-  } }, 'Turbo ×3');
+    const si = turbo.getAttribute('aria-pressed') !== 'true'; turbo.setAttribute('aria-pressed', String(si)); turbo.textContent = si ? 'Quitar turbo' : 'Turbo'; juego.turbo(si); juego.enfocar();
+  } }, 'Turbo');
   const consola = h('div', { class: 'consola' }, caja, telon);
   const avisar = crearAvisos(consola, () => juego?.enfocar());
   const nivel = h('output', { class: 'num', 'aria-hidden': 'true' });
