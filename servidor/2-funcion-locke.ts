@@ -1946,11 +1946,16 @@ async function archivarPremio(jug, previa, sav, perfil, claves) {
     console.error(e);
   }
 }
-async function sospechas(jug, previa, a, perfil) {
+async function desdeCuando(jug) {
+  const ev = await q(db.from("eventos").select("id, tipo, momento, tiempo:datos->>tiempo").eq("jugador", jug.id).in("tipo", ["partida_guardada", "partida_restaurada", "partida_borrada", "jugador_reiniciado"]).order("id", { ascending: false }).limit(20));
+  let i = 0;
+  while (ev[i]?.tipo === "partida_guardada" && ev[i + 1]?.tipo === "partida_guardada" && ev[i].tiempo === ev[i + 1].tiempo) i++;
+  return ev[i];
+}
+async function sospechas(jug, previa, a, perfil, base) {
   try {
     const antes = previa ? analizarPartida(await descomprimir(await bajar(previa.archivo)), perfil) : null;
     if (antes && !antes.valida) return {};
-    const base = (await q(db.from("eventos").select("id").eq("jugador", jug.id).in("tipo", ["partida_guardada", "partida_restaurada", "partida_borrada", "jugador_reiniciado"]).order("id", { ascending: false }).limit(1)))[0];
     const ev = await q(db.from("eventos").select("tipo, datos").eq("jugador", jug.id).in("tipo", ["objeto", "medalla"]).gt("id", base?.id ?? 0).order("id", { ascending: false }));
     const objetos = {};
     for (const e of ev) if (e.tipo === "objeto") objetos[e.datos.objeto] = (objetos[e.datos.objeto] || 0) + e.datos.cantidad;
@@ -1980,10 +1985,10 @@ async function guardar(jug, c) {
   if (previa?.sha256 === sha) return { ok: true, repetida: true, ...await vidasDe(jug) };
   const avisos = [];
   if (previa && a.tiempo < previa.tiempo) avisos.push("tiempo_retrocede");
-  const real = (Date.now() - Date.parse(previa && previa.momento > s.inicio ? previa.momento : s.inicio)) / 1e3;
+  const base = await desdeCuando(jug), real = (Date.now() - Math.max(Date.parse(s.inicio), previa && base ? Date.parse(base.momento) : 0)) / 1e3;
   if (a.tiempo - (previa?.tiempo ?? 0) > real * 3.5 + 120) avisos.push("tiempo_imposible");
   if (previa && previa.sesion !== s.id && a.medallas < previa.medallas) avisos.push("medallas_bajan");
-  const detalle = await sospechas(jug, previa, a, cfg.perfil);
+  const detalle = await sospechas(jug, previa, a, cfg.perfil, base);
   avisos.push(...Object.keys(detalle));
   await archivar(jug, s.id, gz, sha, a, avisos);
   await sincronizar(jug, s.id, a);

@@ -100,6 +100,9 @@ export async function arrancar({ contenedor, rom, partida, turbo = false, alFall
     },
     /** Pulsa o suelta un botón de la consola (número de libretro). */
     pulsar(n, si) { gm.simulateInput(0, n, si ? 1 : 0); },
+    /** Turbo ×3. Mientras dura solo se dibuja 1 de cada 3 fotogramas (a ×3 se siguen viendo 60 por segundo): el mundo de HeartGold/SoulSilver
+        es en 3D y deja al procesador sin margen. Medido ahí con Sacred Gold: un 20 % más rápido. */
+    turbo(si) { gm.setVariable('desmume_frameskip', si ? '2' : '0'); gm.functions.toggleFastForward(si ? 1 : 0); },
     pausar(si) { si ? emu.pause() : emu.play(); },
     /** Volumen de 0 a 1. Sin argumento, devuelve el actual. */
     volumen(v) {

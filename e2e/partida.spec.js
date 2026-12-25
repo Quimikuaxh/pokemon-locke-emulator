@@ -16,7 +16,7 @@ const espiarRed = page => page.evaluate(() => {
 const falso = page => page.route('**/js/emulador.js*', r => r.fulfill({ contentType: 'text/javascript', body: `
   export async function arrancar({ partida }) {
     let save = partida; window.falso = { recibida: partida, guardar: s => { save = s; } };
-    return { emu: { paused: false }, ram: () => window.falso.ram?.slice() ?? null, partida: () => save, pausar() {}, volumen: () => 0.5, abrirControles() {}, enfocar() {}, pulsar() {} };
+    return { emu: { paused: false }, ram: () => window.falso.ram?.slice() ?? null, partida: () => save, pausar() {}, turbo() {}, volumen: () => 0.5, abrirControles() {}, enfocar() {}, pulsar() {} };
   }` }));
 const gzip = b64 => b64.startsWith('H4sI') || Buffer.from(b64, 'base64').subarray(12, 14).equals(Buffer.from([0x1F, 0x8B]));
 
@@ -215,4 +215,42 @@ test('una partida cambiada por fuera avisa a los administradores, y una normal n
   await expect(filas.nth(0)).toContainText('OJO: ha subido niveles demasiado deprisa (Cyndaquil); objetos que no se vieron conseguir (Master Ball ×99)');
   for (const n of [1, 2]) await expect(filas.nth(n)).not.toContainText('OJO');
   if (process.env.CAPTURAS) for (const [w, a, n] of [[1280, 800, 'esc'], [360, 740, 'mov']]) { await page.setViewportSize({ width: w, height: a }); await page.screenshot({ path: `${process.env.CAPTURAS}/m-${n}.png` }); }
+});
+
+test('mientras el juego escribe un guardado no se sube la partida de antes', async ({ page }) => {
+  await falso(page);
+  await entrar(page);
+  await espiarRed(page);
+  const equipo = [pokemon({ pid: 0x1234ABCD, especie: 155, lugar: 7 })], antes = partida('hgss', { equipo, tiempo: 100 }), escribiendo = antes.slice(); escribiendo[0x7F000] ^= 0xFF;
+  const envios = () => page.evaluate(() => red.filter(x => x.accion === 'guardar').length), estado = page.locator('.mando .estado').first();
+  await poner(page, antes);
+  await expect.poll(envios, { timeout: 20_000 }).toBe(1);
+  // El chip ha cambiado, pero la partida buena sigue siendo la misma: el juego está a medias
+  await poner(page, escribiendo);
+  await expect(estado).toContainText('El juego está guardando');
+  await page.waitForTimeout(8000);
+  expect(await envios()).toBe(1);
+  await poner(page, partida('hgss', { equipo, tiempo: 160 }));
+  await expect.poll(envios, { timeout: 20_000 }).toBe(2);
+  await expect(estado).toContainText('Partida guardada en el servidor');
+});
+
+test('dos envíos de la misma partida no hacen sospechosa a la siguiente', async ({ page }) => {
+  await jugar(page);
+  const equipo = [pokemon({ pid: 0x1234ABCD, especie: 155, lugar: 7 })], una = partida('hgss', { equipo, tiempo: 100 }), otra = una.slice(); otra[0x7F000] ^= 0xFF;
+  const avisos = await page.evaluate(async saves => {
+    const { llamar, sb } = await import('/js/api.js'), { crearPar, recibirLlave, cifrar } = await import('/js/nucleo/cifrado.js');
+    const rom = (await sb.from('config').select('*').single()).data.rom_sha256, par = await crearPar(), p = await llamar('iniciar', { rom, publica: par.publica }), llave = await recibirLlave(par.privada, p.entrega, p.sesion);
+    const guardar = async (b, eventos = []) => { const gz = new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+      await llamar('guardar', { sesion: p.sesion, tiempo: 1, eventos, datos: await cifrar(llave, gz, p.sesion, 'subir') }); };
+    await guardar(saves[0]);
+    // Como si hubieran pasado 12 minutos jugando
+    const hace = new Date(Date.now() - 12 * 60000).toISOString();
+    await sb.from('sesiones').update({ inicio: hace }).eq('id', p.sesion); for (const t of ['eventos', 'partidas']) await sb.from(t).update({ momento: hace }).eq('sesion', p.sesion);
+    await llamar('latido', { sesion: p.sesion, tiempo: 1, eventos: [{ uid: crypto.randomUUID(), tipo: 'objeto', datos: { objeto: 17, cantidad: 5 }, momento: new Date().toISOString() }] });
+    await guardar(saves[1]);
+    await guardar(saves[2]);
+    return (await sb.from('eventos').select('*').eq('tipo', 'partida_guardada')).data.map(x => x.datos.avisos);
+  }, [una, otra, partida('hgss', { equipo, tiempo: 817, mochila: { 17: 5 } })].map(b => Buffer.from(b).toString('base64')));
+  expect(avisos).toEqual([[], [], []]);
 });

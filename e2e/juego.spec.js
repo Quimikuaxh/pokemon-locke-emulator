@@ -133,6 +133,9 @@ test('hacer clic en la pantalla no captura el ratón y la táctil va por posici�
   await page.getByRole('button', { name: 'Turbo' }).click();
   await expect(page.getByRole('button', { name: 'Quitar turbo' })).toBeVisible();
   expect(await page.evaluate(() => gm.getCoreOptions())).toContain('desmume_pointer_type|touch;');
+  expect(await page.evaluate(() => gm.getCoreOptions())).toContain('desmume_frameskip|2;');
+  await page.getByRole('button', { name: 'Quitar turbo' }).click();
+  expect(await page.evaluate(() => gm.getCoreOptions())).toContain('desmume_frameskip|0;');
 });
 
 test('en ordenador no hay botones en pantalla', async ({ page }) => {

@@ -85,7 +85,7 @@ async function jugar(sitio, p, llave) {
   const caja = h('div', { id: 'juego' }), telon = h('div', { class: 'telon' }, 'Arrancando el juego…');
   const vidas = h('b', { class: 'num' }), vidasTxt = h('span', { class: 'suave' }), estado = h('div', { class: 'estado', role: 'status' }), red = h('div', { class: 'estado mal', hidden: true, role: 'status' });
   const turbo = p.turbo && h('button', { 'aria-pressed': 'false', onclick: () => {
-    const si = turbo.getAttribute('aria-pressed') !== 'true'; turbo.setAttribute('aria-pressed', String(si)); turbo.textContent = si ? 'Quitar turbo' : 'Turbo ×3'; juego.emu.gameManager.functions.toggleFastForward(si ? 1 : 0); juego.enfocar();
+    const si = turbo.getAttribute('aria-pressed') !== 'true'; turbo.setAttribute('aria-pressed', String(si)); turbo.textContent = si ? 'Quitar turbo' : 'Turbo ×3'; juego.turbo(si); juego.enfocar();
   } }, 'Turbo ×3');
   const consola = h('div', { class: 'consola' }, caja, telon);
   const avisar = crearAvisos(consola, () => juego?.enfocar());
@@ -161,26 +161,30 @@ async function jugar(sitio, p, llave) {
   const mirar = () => { if (ocupado || fin || juego.emu.paused) return; const r = juego.ram(bufer); if (!r) return; ocupado = true; bufer = null; hilo.postMessage({ ram: r.buffer, perfil: p.perfil }, [r.buffer]); };
 
   /* ── Partida: se sube cuando cambia y lleva dos lecturas quieta ── */
-  let enServidor = inicial ? resumen(inicial) : null, anterior = null;
+  // Mientras el juego escribe un guardado, el chip pasa segundos quieto y válido con la partida de antes: se nota en que el tiempo jugado no
+  // ha cambiado. No se sube, salvo que siga así mucho rato (el juego también guarda ahí cosas que no son la partida).
+  let enServidor = inicial ? resumen(inicial) : null, anterior = null, quietas = 0, tiempoServidor = inicial ? analizarPartida(inicial, p.perfil).tiempo : null;
+  const LARGO = 24;   // lecturas de 2,5 s: un minuto
+  const escribiendo = a => a.motivo === 'a medio guardar' || (a.valida && a.tiempo === tiempoServidor && quietas < LARGO);
   function mirarChip() {
     if (subiendo || fin) return;
     const s = juego.partida(); if (!s || s.length < 0x80000 || resumen(s) === enServidor) return;
-    const a = analizarPartida(s.slice(0, 0x80000), p.perfil); aMedias = a.motivo === 'a medio guardar'; pendiente = a.valida; pintarEstado();
+    const a = analizarPartida(s.slice(0, 0x80000), p.perfil); aMedias = escribiendo(a); pendiente = a.valida && !aMedias; pintarEstado();
   }
   async function revisar() {
     if (subiendo || fin) return;
     const s = juego.partida(); if (!s || s.length < 0x80000) return;
     const r = resumen(s);
-    if (r === enServidor) { pendiente = aMedias = false; return pintarEstado(); }
-    const datos = s.slice(0, 0x80000), a = analizarPartida(datos, p.perfil), quieta = r === anterior;
-    anterior = r; aMedias = a.motivo === 'a medio guardar'; pendiente = a.valida; pintarEstado();
-    if (!a.valida || !quieta) return;
+    if (r === enServidor) { quietas = 0; pendiente = aMedias = false; return pintarEstado(); }
+    const datos = s.slice(0, 0x80000), a = analizarPartida(datos, p.perfil); quietas = r === anterior ? quietas + 1 : 0;
+    anterior = r; aMedias = escribiendo(a); pendiente = a.valida && !aMedias; pintarEstado();
+    if (!pendiente || !quietas) return;
     subiendo = true; pintarEstado(); rastro.guardado(a.tiempo);
     while (enviando) await new Promise(x => setTimeout(x, 100));
     const lote = cola.slice(0, 100);
     try {
       const v = await llamar('guardar', { sesion: p.sesion, tiempo: jugado(), eventos: lote, datos: await cifrar(llave, await flujo(datos, new CompressionStream('gzip')), p.sesion, 'subir') });
-      cola.splice(0, lote.length); enServidor = r; pendiente = false; guardado = Date.now(); ultimoEnvio = Date.now(); red.hidden = true; ponerVidas(v); recordarIniciales();
+      cola.splice(0, lote.length); enServidor = r; tiempoServidor = a.tiempo; pendiente = false; guardado = Date.now(); ultimoEnvio = Date.now(); red.hidden = true; ponerVidas(v); recordarIniciales();
     } catch (e) { fallo(e); } finally { subiendo = false; pintarEstado(); }
   }
 
