@@ -4,7 +4,7 @@ import { esBall, nombreLugar } from './pk.js';
 import { importante } from './entrenadores.js';
 import { noCuenta } from './muertes.js';
 const CONFIRMAR = 2;     // lecturas seguidas para dar algo por cierto
-const SUELTO = 3;        // lecturas seguidas sin el bloque del combate para darlo por acabado
+const SUELTO = 3;        // lecturas seguidas con señales de que el combate ha terminado para darlo por acabado
 const PERDER = 4;        // lecturas sin verlo para dar el combate por terminado
 const ASENTAR = 6;       // lecturas de margen: el juego puede guardar la posición al entrar en combate
 
@@ -136,8 +136,10 @@ export class Rastreador {
       if (g.equipo.every(m => m.esHuevo || caidos.has(m.clave))) c.perdido = true;
       if (++c.edad <= ASENTAR) c.pos = g.pos;
       c.ausente = [...c.claves].some(k => enfrente.has(k)) ? 0 : c.ausente + 1;
-      // Al acabar, el juego suelta el bloque de donde salen los entrenadores. Con el resultado claro no se espera a que se mueva: puede guardar y cerrar sin dar un paso
-      c.suelto = quienes.length || !c.quienes.length ? 0 : c.suelto + 1;
+      // Con el resultado claro no se espera a que se mueva: puede guardar y cerrar sin dar un paso. Dos señales de que ha acabado: el juego suelta el
+      // bloque de donde salen los entrenadores, o paga el premio. Se miran las dos porque una sola no basta siempre: contra Mento el bloque suelto sigue entero en la memoria
+      const cerrado = g.dinero > c.dinero || (c.quienes.length && !quienes.length);
+      c.suelto = cerrado ? c.suelto + 1 : 0;
       const resuelto = c.suelto >= SUELTO && (c.perdido || !c.vivos.size);
       if (ganados.length) this.#acabar('ganado', ganados);
       else if (g.pos !== c.pos || nuevos.length || c.ausente >= ESPERA || resuelto) this.#acabar(this.#saldo(c, g));

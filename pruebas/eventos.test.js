@@ -58,6 +58,11 @@ test('combate: al soltar el juego el bloque se da por acabado sin esperar a que 
   j.paso(8, [rival(1, k), rival(2, k), rivalHGSS(20)]); assert.deepEqual(j.tipos(), []);   // el combate sigue en pantalla
   j.paso(8, [rival(1, k), rival(2, k)]); assert.deepEqual(j.suc[0], ['combate_fin', { resultado: 'ganado', entrenadores: [20], lugar: j.r.ultimo.lugar }]); assert.deepEqual(j.tipos(), ['combate_fin:ganado']);
   j.est.vencidos = [20]; j.paso(3, [rival(1, k), rival(2, k)]); j.est.x++; j.paso(3, [rival(1, k), rival(2, k)]); assert.deepEqual(j.tipos(), []);   // la marca que llega después no lo repite
+  // Mento: el bloque se queda en memoria, pero el juego ya ha pagado el premio
+  const m = juego({ balls: true }); m.paso(2); m.paso(8, [rival(1), rivalHGSS(245)]); m.tipos();
+  m.paso(6, [rival(1, k), rivalHGSS(245)]); assert.deepEqual(m.tipos(), []);
+  m.est.dinero = 9600; m.paso(4, [rival(1, k), rivalHGSS(245)]); assert.deepEqual(m.suc[0], ['combate_fin', { resultado: 'ganado', entrenadores: [245], lugar: m.r.ultimo.lugar }]); assert.deepEqual(m.tipos(), ['combate_fin:ganado']);
+  m.paso(6, [rival(1, k), rivalHGSS(245)]); m.est.x++; m.paso(3, [rival(1, k), rivalHGSS(245)]); assert.deepEqual(m.tipos(), []);
   // Perdido, igual. Y sin resultado claro se espera, por si el bloque solo ha dejado de leerse
   const p = juego({ balls: true }); p.paso(2); p.paso(8, [rival(1), rivalHGSS(20)]); p.paso(3, [rival(1), rivalHGSS(20)], [mio({ ps: 0 })]); p.tipos(); p.paso(4, [rival(1)], [mio({ ps: 0 })]); assert.deepEqual(p.tipos(), ['combate_fin:perdido']);
   const q = juego({ balls: true }); q.paso(2); q.paso(8, [rival(1), rivalHGSS(20)]); q.tipos(); q.paso(8, [rival(1)]); assert.deepEqual(q.tipos(), []);
