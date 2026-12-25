@@ -338,3 +338,7 @@ grant execute on function public.es_admin() to authenticated, service_role;
 -- Almacén PRIVADO de partidas (sin políticas = solo el servidor puede tocarlo)
 insert into storage.buckets (id, name, public) values ('partidas', 'partidas', false)
 on conflict (id) do update set public = false;
+
+-- Música y sonidos de la ruleta: cualquiera puede oírlos; sin políticas, solo se suben desde el panel de Supabase
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('sonidos', 'sonidos', true, 5242880, '{audio/mp4}')
+on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;

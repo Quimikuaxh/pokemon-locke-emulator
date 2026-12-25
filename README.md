@@ -136,6 +136,20 @@ El jugador los ve en la página de jugar, antes de abrir el juego. A tener en cu
 
 **Ruleta**: tiene su propia lista de premios, aparte de las cartas, sin límite: con más de 60, los nombres apenas se leen en la rueda. Cada uno lleva un peso: cuanto más, más sale, y el panel enseña la probabilidad. Puede dar lo mismo que una carta, o nada. Lo que toca lo decide el servidor. Los cofres, tiradas, wondertrades y vidas se aplican al momento; lo demás el jugador lo guarda en «Premios de la ruleta», aparte de sus cartas, para usarlo cuando quiera.
 
+**Música de la ruleta**: suena mientras la ventana está abierta, con un clic cada vez que la aguja cambia de premio y una musiquilla al ganar. El altavoz la silencia y se recuerda en ese navegador. Solo se abre con el juego cerrado, así que nunca suena encima de él. En modo prueba no hay música.
+
+Los dos archivos, `casino.m4a` (Casino de Rojo Fuego y Verde Hoja) y `premio.m4a` (premio de las tragaperras), van en el cubo público `sonidos` de Supabase, no en el repositorio: es música con derechos de autor. Si faltan, la ruleta funciona sin sonido. Para rehacerlos, con las pistas 42 y 43 del disco 1 de `pkmn-frlg-soundtrack` (Internet Archive):
+
+```bash
+ffmpeg -i "42 - Game Corner.flac" -t 46.5 -vn -ar 48000 -ac 2 -c:a aac -b:a 96k -movflags +faststart casino.m4a
+```
+
+```bash
+ffmpeg -i "43 - Win.flac" -vn -af silenceremove=start_periods=1:start_threshold=-60dB -ar 48000 -ac 2 -c:a aac -b:a 96k -movflags +faststart premio.m4a
+```
+
+Si se cambia `casino.m4a` por otra música, hay que poner sus puntos de repetición en `BUCLE`, en `docs/js/sonido.js`.
+
 **Wondertrade**: el jugador elige uno de sus Pokémon vivos y recibe otro al azar, con naturaleza al azar, el mismo nivel y el objeto que llevaba el suyo, en el mismo hueco del equipo o del PC. No es entre jugadores. Pueden tocar legendarios legales, salvo que se desmarque. El que da se pierde, y el nuevo cuenta como los de premio. No vale para muertos ni huevos.
 
 **Cómo se consiguen tiradas y wondertrades**: solos al guardar con una medalla nueva, en la cantidad que ponga la administración (0 por defecto), o a mano, como los cofres. Cada medalla se paga una vez, aunque se restaure o se empiece de nuevo; solo vuelve a contar si un administrador reinicia al jugador. Las que ya tenía antes de poner los premios no se pagan.
@@ -178,7 +192,7 @@ Los nombres de los entrenadores de HeartGold/SoulSilver siguen a Sacred Gold: in
 - `npm install && npm run construir`: regenera los ficheros generados. Hay que lanzarlo **después de tocar cualquier script o estilo de `docs/`**, porque también pone en las páginas la versión de cada archivo (`?v=…`). Sin ella, tras publicar, el navegador puede mezclar archivos viejos y nuevos durante 10 minutos y dejar la página en «Cargando…». `npm test` falla si las versiones no están al día. La web y la función se publican a la vez: si solo se actualiza una, no se puede entrar a jugar.
 
 ## Licencia y créditos
-GPL-3.0. Emulación: EmulatorJS 4.2.3 y DeSmuME (GPL-2.0). Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Diseño de las cartas: «Cartas Stream», de Ignacio Pérez López. Líneas evolutivas: @pkmn/dex (MIT). Tipografía: réplica de la de Diamante y Perla, de hexparrot/pokemon-assets (MIT). Iconos de Pokémon y retratos de entrenadores: Pokémon Showdown. Iconos de objetos y medallas: PokeAPI.
+GPL-3.0. Emulación: EmulatorJS 4.2.3 y DeSmuME (GPL-2.0). Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Diseño de las cartas: «Cartas Stream», de Ignacio Pérez López. Líneas evolutivas: @pkmn/dex (MIT). Tipografía: réplica de la de Diamante y Perla, de hexparrot/pokemon-assets (MIT). Iconos de Pokémon y retratos de entrenadores: Pokémon Showdown. Iconos de objetos y medallas: PokeAPI. Música y premio de la ruleta: Pokémon Rojo Fuego y Verde Hoja (Nintendo, Creatures Inc. y GAME FREAK inc.), del Super Music Collection alojado en Internet Archive.
 
 ---
 **Ignacio Pérez López**

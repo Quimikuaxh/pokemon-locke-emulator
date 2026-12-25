@@ -141,7 +141,10 @@ test('la ruleta: se crea en el panel, se dan tiradas y una vida se aplica al mom
   await expect(page.getByText('1 tirada para 1 jugador.')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
   await page.goto('/jugar.html'); await page.getByRole('button', { name: /Girar la ruleta/ }).click();
-  const d = page.getByRole('dialog'); await d.getByRole('button', { name: 'Girar' }).click(); await expect(d.getByText('¡Vida extra! Recuperas una vida.')).toBeVisible();
+  const d = page.getByRole('dialog'), son = d.getByRole('button', { name: 'Música y sonidos' }); await expect(son).toHaveAttribute('aria-pressed', 'true'); await expect(d.getByRole('button', { name: 'Girar' })).toBeFocused();
+  // El silencio se recuerda para la próxima vez
+  await son.click(); await expect(son).toHaveAttribute('aria-pressed', 'false'); await page.keyboard.press('Escape'); await page.getByRole('button', { name: /Girar la ruleta/ }).click(); await expect(son).toHaveAttribute('aria-pressed', 'false');
+  await d.getByRole('button', { name: 'Girar' }).click(); await expect(d.getByText('¡Vida extra! Recuperas una vida.')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
   await d.getByRole('button', { name: 'Cerrar' }).click(); await expect(page.getByRole('button', { name: /Girar la ruleta/ })).toHaveCount(0);
   await expect(page.locator('.enmano')).toHaveCount(0);
