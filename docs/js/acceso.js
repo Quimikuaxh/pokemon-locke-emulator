@@ -10,7 +10,7 @@ export async function menu(admin) {
 }
 /** Panel de entrada con Google, común a jugadores y administradores. Llama a alEntrar cuando sale bien. */
 export function entrada({ titulo, texto, alEntrar, aviso }) {
-  document.querySelectorAll('.cab .salir, .cab [href="admin.html"]').forEach(e => e.remove());
+  document.querySelectorAll('.cab .salir, .cab .campana, .cab .notis, .cab [href="admin.html"]').forEach(e => e.remove());
   const err = h('div', { class: 'aviso mal', role: 'alert', hidden: !aviso }, aviso || ''), sitio = h('div', { class: 'google' }), estado = h('p', { class: 'suave', role: 'status' }, 'Cargando la entrada de Google…');
   const falla = e => { estado.textContent = ''; err.textContent = e.message; err.hidden = false; };
   const pintar = () => botonGoogle(sitio, async credencial => {

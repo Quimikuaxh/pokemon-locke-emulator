@@ -67,6 +67,7 @@ export function leerPokemon(b, o, gen, conEquipo, claro = false) {
     deHuevo: huevoLugar !== 0,
     lugar, nivelCaptura: c[0x84] & 0x7F, gen,
     variocolor: (((pid >>> 16) ^ (pid & 0xFFFF) ^ (id >>> 16) ^ (id & 0xFFFF)) & 0xFFFF) < 8,
+    movs: [0, 1, 2, 3].map(i => v.getUint16(0x28 + i * 2, true)), pps: [...c.slice(0x30, 0x34)],
     nivel: null, ps: null, psMax: null
   };
   if (conEquipo) {
@@ -87,7 +88,7 @@ function estadoEquipo(b, o, pid, claro) {
   }
   const nivel = pal[2] & 0xFF, ps = pal[3], psMax = pal[4];
   if (nivel < 1 || nivel > 100 || psMax < 1 || psMax > 999 || ps > psMax) return null;
-  return { nivel, ps, psMax };
+  return { nivel, ps, psMax, envenenado: !!(pal[0] & 0x88) };
 }
 
 export const nombreEspecie = n => ESPECIES[n] || `Pokémon n.º ${n}`;

@@ -98,6 +98,8 @@ function leerPokemon(b, o, gen, conEquipo, claro = false) {
     nivelCaptura: c[132] & 127,
     gen,
     variocolor: ((pid >>> 16 ^ pid & 65535 ^ id >>> 16 ^ id & 65535) & 65535) < 8,
+    movs: [0, 1, 2, 3].map((i) => v.getUint16(40 + i * 2, true)),
+    pps: [...c.slice(48, 52)],
     nivel: null,
     ps: null,
     psMax: null
@@ -119,7 +121,7 @@ function estadoEquipo(b, o, pid, claro) {
   }
   const nivel = pal[2] & 255, ps = pal[3], psMax = pal[4];
   if (nivel < 1 || nivel > 100 || psMax < 1 || psMax > 999 || ps > psMax) return null;
-  return { nivel, ps, psMax };
+  return { nivel, ps, psMax, envenenado: !!(pal[0] & 136) };
 }
 var L5 = { ...LUGARES5, 36: LUGARES5[84] };
 
@@ -203,7 +205,8 @@ var PERFILES = {
     salvajes: new Set(SALVAJES_BW),
     mochila: [99328, 614],
     vencidos: [131964 * 8 + 1420, 616],
-    rivales: "bw"
+    rivales: "bw",
+    liga: 131964 * 8 + 2400
   },
   b2w2: {
     nombre: "Negro 2 / Blanco 2",
@@ -215,7 +218,8 @@ var PERFILES = {
     equipo: 101896,
     cajasDe: 1024,
     medallas: 135428,
-    medallasMax: 8
+    medallasMax: 8,
+    liga: 131678 * 8 + 2400
   }
 };
 var u16 = (b, o) => b[o] | b[o + 1] << 8;
@@ -257,12 +261,14 @@ function leerGeneral(b, base, id, enMemoria = false) {
     g.lugar = P.zonas[g.mapa] || 0;
     g.hayPokemon = !!P.salvajes?.has(g.mapa);
     g.dinero = u32(b, t + 20);
+    g.liga = !!(b[t + 29] & 1);
     g.mochila = leerMochila(b, base, P);
     g.pos = `${g.mapa}:${u16(b, base + P.x)}:${u16(b, base + P.y)}`;
   } else {
     g.tid = u16(b, t + 20);
     g.sid = u16(b, t + 22);
     g.medallas = bits(b[base + P.medallas]);
+    g.liga = !!(b[base + (P.liga >> 3)] >> (P.liga & 7) & 1);
     g.horas = u16(b, t + 36);
     g.min = b[t + 38];
     g.seg = b[t + 39];

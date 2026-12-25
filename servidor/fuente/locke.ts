@@ -5,6 +5,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { analizarPartida, PERFILES } from '../../docs/js/nucleo/partida.js';
 import { comparar } from '../../docs/js/nucleo/comparar.js';
 import { aB64, cifrar, deB64, descifrar, entregarLlave, llaveDeSesion } from '../../docs/js/nucleo/cifrado.js';
+import { noCuenta, reglasMuertes } from '../../docs/js/nucleo/muertes.js';
 import { nombreEntrenador, cargoEntrenador, nombreMedalla } from '../../docs/js/nucleo/entrenadores.js';
 import { ESPECIES } from '../../docs/js/nucleo/datos.js';
 import { nombreEspecie, nombreHabilidad, nombreNaturaleza, nombreLugar, nombreObjeto } from '../../docs/js/nucleo/pk.js';
@@ -135,6 +136,8 @@ async function iniciar(jug: any, c: any) {
     q(db.from('eventos').select('tipo').eq('jugador', jug.id).in('tipo', ['poke_balls', 'partida_borrada', 'jugador_reiniciado']).order('id', { ascending: false }).limit(1)),
     q(db.from('eventos').select('id').eq('jugador', jug.id).eq('tipo', 'jugador_reiniciado').order('id', { ascending: false }).limit(1))
   ]);
+  // Los que cayeron cuando no contaba: si siguen a 0 PS al entrar, es la misma caída
+  const perdonados = await q(db.from('eventos').select('clave:datos->>clave').eq('jugador', jug.id).eq('tipo', 'muerte').in('datos->>no_cuenta', ['inicio', 'liga']).gt('id', desde[0]?.id ?? 0));
   // Rutas donde ya ha salido el primer salvaje que cuenta para la captura, o donde se ha capturado un repetido. Siguen gastadas aunque borre la partida
   const rutas = await q(db.from('eventos').select('ruta:datos->>ruta').eq('jugador', jug.id).in('tipo', ['salvaje', 'captura']).eq('datos->>primero', 'true').gt('id', desde[0]?.id ?? 0));
   // La partida solo sale cifrada, con una llave que cambia en cada sesión
@@ -142,17 +145,19 @@ async function iniciar(jug: any, c: any) {
   return { sesion: ses.id, entrega: await entregarLlave(llave, c.publica, ses.id), partida: gz && await cifrar(llave, gz, ses.id, 'bajar'), perfil: cfg.perfil, turbo: cfg.turbo, medallas: previa ? jug.medallas : null, balls: balls[0]?.tipo === 'poke_balls', rutas: [...new Set(rutas.map((x: any) => x.ruta))],
     randomizado: ran && { id: ran.id, url, sha256: ran.sha256, clave: await cifrar(llave, deB64(ran.clave), ses.id, 'randomizado') },
     especies: [...new Set([...caps.map((x: any) => x.especie), ...mue.map((x: any) => ESPECIES.indexOf(x.especie_nombre))])].filter(n => n > 0),
-    propios: caps.map((x: any) => x.clave), muertos: mue.map((x: any) => x.clave), nick: jug.nick, ...v };
+    propios: caps.map((x: any) => x.clave), muertos: mue.map((x: any) => x.clave), perdonados: [...new Set(perdonados.map((x: any) => x.clave))], reglas: reglasMuertes(cfg), nick: jug.nick, ...v };
 }
 
-const TIPOS = new Set(['salvaje', 'captura', 'no_capturado', 'muerte', 'medalla', 'reinicio', 'inicial', 'combate', 'combate_fin', 'objeto', 'poke_balls']);
+const TIPOS = new Set(['salvaje', 'captura', 'no_capturado', 'muerte', 'muerto_pelea', 'medalla', 'reinicio', 'inicial', 'combate', 'combate_fin', 'objeto', 'poke_balls']);
 const FINALES = ['ganado', 'perdido', 'terminado', 'reinicio', 'cierre'];
 const num = (v: any, max = 1e6) => (Number.isInteger(v) && v >= 0 && v <= max ? v : null);
 
 const entrenadores = (d: any): number[] => (Array.isArray(d.entrenadores) ? d.entrenadores : []).map((n: any) => num(n, 2000)).filter((n: any) => n).slice(0, 2);
 async function registrar(jug: any, ses: any, lista: any) {
   if (!Array.isArray(lista) || !lista.length) return;
-  const filas: any[] = [], muertes: any[] = [];
+  let filas: any[] = [];
+  const muertes: any[] = [];
+  const reglas = lista.some((e: any) => e?.tipo === 'muerte' || e?.tipo === 'muerto_pelea') ? reglasMuertes(await q(db.from('config').select('*').single())) : null;
   for (const e of lista.slice(0, 100)) {
     if (!e || !TIPOS.has(e.tipo) || !/^[0-9a-f-]{36}$/i.test(e.uid || '')) continue;
     const d = e.datos || {}, gen = d.gen === 5 ? 5 : 4;
@@ -165,6 +170,11 @@ async function registrar(jug: any, ses: any, lista: any) {
         naturaleza: nombreNaturaleza(num(d.naturaleza, 24) ?? 99), habilidad: nombreHabilidad(num(d.habilidad, 400) ?? 0), ruta,
         ...(d.variocolor === true && { variocolor: true }) };
       if ((e.tipo === 'salvaje' || e.tipo === 'captura') && ruta) for (const k of ['primero', 'repetido', 'fuera']) if (d[k] === true) datos[k] = true;
+      if (e.tipo === 'muerte' || e.tipo === 'muerto_pelea') {
+        const motivo = noCuenta({ medallas: num(d.medallas, 24) ?? jug.medallas, liga: d.liga === true }, reglas);
+        if (motivo && e.tipo === 'muerto_pelea') continue;
+        if (motivo) datos.no_cuenta = motivo;
+      }
       if (e.tipo === 'no_capturado') datos.resultado = ['debilitado', 'escapado', 'reinicio', 'cierre'].includes(d.resultado) ? d.resultado : 'escapado';
     } else if (e.tipo === 'medalla') {
       const nuevas = (Array.isArray(d.nuevas) ? d.nuevas : []).filter((n: any) => num(n, 23) !== null).slice(0, 16);
@@ -186,9 +196,15 @@ async function registrar(jug: any, ses: any, lista: any) {
     else continue;
     const t = Date.parse(e.momento), momento = new Date(t > Date.now() - 864e5 && t <= Date.now() ? t : Date.now()).toISOString();
     filas.push({ uid: e.uid, jugador: jug.id, sesion: ses.id, tipo: e.tipo, datos, momento });
-    if (e.tipo === 'muerte') muertes.push({ jugador: jug.id, clave: datos.clave, especie_nombre: datos.pokemon, nivel: datos.nivel, ruta, momento });
+    if (e.tipo === 'muerte' && !datos.no_cuenta) muertes.push({ jugador: jug.id, clave: datos.clave, especie_nombre: datos.pokemon, nivel: datos.nivel, ruta, momento });
   }
   if (muertes.length) await q(db.from('muertes').upsert(muertes, { onConflict: 'jugador,clave', ignoreDuplicates: true }));
+  // Solo se avisa de los que están muertos de verdad: puede que un administrador haya anulado esa muerte
+  const pelean = filas.filter(f => f.tipo === 'muerto_pelea').map(f => f.datos.clave);
+  if (pelean.length) {
+    const cuentan = new Set((await q(db.from('muertes').select('clave').eq('jugador', jug.id).eq('anulada', false).in('clave', pelean))).map((x: any) => x.clave));
+    filas = filas.filter(f => f.tipo !== 'muerto_pelea' || cuentan.has(f.datos.clave));
+  }
   if (filas.length) await q(db.from('eventos').upsert(filas, { onConflict: 'uid', ignoreDuplicates: true }));
 }
 
@@ -241,10 +257,17 @@ async function sincronizar(jug: any, sesion: string | null, a: any, { restaurar 
     return Object.keys(x).length ? q(db.from('capturas').update(x).eq('id', p.id)) : null;
   }));
   // Por si alguna muerte se escapó en directo: un miembro del equipo guardado con 0 PS
-  if (!restaurar) for (const m of a.equipo) if (m.ps === 0 && !m.esHuevo) {
+  const caidos = restaurar ? [] : a.equipo.filter((m: any) => m.ps === 0 && !m.esHuevo);
+  const motivo = caidos.length ? noCuenta(a, reglasMuertes(await q(db.from('config').select('*').single()))) : null;
+  for (const m of caidos) {
+    const datos = { clave: m.clave, especie: m.especie, pokemon: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen), fuente: 'partida' };
+    // Si ya cayó cuando no contaba, es la misma caída o la nueva la ha visto el navegador
+    const libre = (await q(db.from('eventos').select('id').eq('jugador', jug.id).eq('tipo', 'muerte').eq('datos->>clave', m.clave).in('datos->>no_cuenta', ['inicio', 'liga']).limit(1))).length;
+    if (libre) continue;
+    if (motivo) { if (!(await q(db.from('muertes').select('id').eq('jugador', jug.id).eq('clave', m.clave))).length) await suceso(jug.id, sesion, 'muerte', { ...datos, no_cuenta: motivo }); continue; }
     const ins = await q(db.from('muertes').upsert({ jugador: jug.id, clave: m.clave, especie_nombre: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen) },
       { onConflict: 'jugador,clave', ignoreDuplicates: true }).select('id'));
-    if (ins.length) await suceso(jug.id, sesion, 'muerte', { clave: m.clave, especie: m.especie, pokemon: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen), fuente: 'partida' });
+    if (ins.length) await suceso(jug.id, sesion, 'muerte', datos);
   }
   await q(db.from('jugadores').update({ medallas: a.medallas, medallas_max: a.medallasMax, insignias: a.gen === 4 ? a.insignias ?? null : null, tiempo: a.tiempo, ultimo_guardado: new Date().toISOString() }).eq('id', jug.id));
 }
@@ -371,7 +394,15 @@ async function sinRepetir(nick: string | null, correo: string) {
   if (otro) throw new Fallo(400, `Ese correo ya es de ${otro.nick}`);
 }
 
-const ADMIN: Record<string, (c: any) => Promise<unknown>> = {
+const ADMIN: Record<string, (c: any, quien: string) => Promise<unknown>> = {
+  async admin_leidas(c, quien) {
+    const ids = (Array.isArray(c.eventos) ? c.eventos : []).slice(0, 500).filter((n: any) => Number.isSafeInteger(n) && n > 0);
+    for (const t of trozos(ids)) {
+      const hay = await q(db.from('eventos').select('id').in('id', t));   // puede haberse borrado mientras tanto
+      if (hay.length) await q(db.from('notificaciones_leidas').upsert(hay.map((e: any) => ({ admin: quien, evento: e.id })), { onConflict: 'admin,evento', ignoreDuplicates: true }));
+    }
+    return { ok: true };
+  },
   async admin_refrescar() { await q(db.rpc('cerrar_caducadas')); return { ok: true }; },
   async admin_config(c) {
     const x: any = {};
@@ -379,7 +410,8 @@ const ADMIN: Record<string, (c: any) => Promise<unknown>> = {
     if (c.vidas_iniciales !== undefined) x.vidas_iniciales = entero(c.vidas_iniciales, 0, 999);
     if (c.perfil !== undefined) { if (!(PERFILES as any)[c.perfil]) throw new Fallo(400, 'Juego no compatible'); x.perfil = c.perfil; }
     if (c.rom_sha256 !== undefined) { if (!/^[0-9a-f]{64}$/.test(c.rom_sha256)) throw new Fallo(400, 'Huella no válida'); x.rom_sha256 = c.rom_sha256; x.rom_nombre = String(c.rom_nombre || '').slice(0, 120); }
-    for (const k of ['turbo', 'bloquear_sin_vidas', 'abierto']) if (c[k] !== undefined) x[k] = c[k] === true;
+    if (c.muertes_desde !== undefined) x.muertes_desde = entero(c.muertes_desde, 0, 8);
+    for (const k of ['turbo', 'bloquear_sin_vidas', 'abierto', 'muertes_hasta_liga']) if (c[k] !== undefined) x[k] = c[k] === true;
     if (Object.keys(x).length) await q(db.from('config').update(x).eq('id', 1));
     return { ok: true };
   },
@@ -548,7 +580,7 @@ export async function atender(req: Request): Promise<Response> {
     const c = await req.json(), uid = data.user.id;
     if (ADMIN[c.accion]) {
       if (!await esAdmin(uid)) throw new Fallo(403, 'Solo para administradores');
-      return responder(await ADMIN[c.accion](c));
+      return responder(await ADMIN[c.accion](c, uid));
     }
     if (JUGADOR[c.accion]) {
       const j = await q(db.from('jugadores').select('*').eq('id', uid).maybeSingle());

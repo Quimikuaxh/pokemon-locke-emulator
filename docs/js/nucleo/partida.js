@@ -6,6 +6,7 @@ import { MAPAS_BW, SALVAJES_BW } from './datos-bw.js';
 // mochila: todos los bolsillos seguidos, en huecos de 4 bytes (objeto y cantidad): dónde empieza y cuántos hay.
 // salvajes: mapas donde salen Pokémon andando. vencidos: un bit por entrenador al que se ha ganado, por su número: en qué bit empieza y cuántos hay.
 // Datos de PKHeX y pret. Los de Negro/Blanco están comprobados jugando a Negro y en el código de la ROM (las marcas de entrenador empiezan en la 1420).
+// liga: marca de haber entrado en el Salón de la Fama (en Negro/Blanco, haber ganado a Ghechis). En 4.ª generación va con los datos del entrenador.
 export const PERFILES = {
   dp:   { nombre: 'Diamante / Perla', gen: 4, general: 0xC100, pie: 0x14, alm: 0xC100, almTam: 0x121E0, cajas: 4, cajaTam: 0xFF0, nCajas: 18,
           ent: 0x64, equipo: 0x98, mapa: 0x1238, x: 0x1240, y: 0x1244, medallasMax: 8, zonas: MAPAS_PT, mochila: [0x624, 476] },
@@ -17,9 +18,9 @@ export const PERFILES = {
   bw:   { nombre: 'Negro / Blanco', gen: 5, ranura: 0x24000, sumas: 0x23F00, sumasTam: 0x8C, ent: 0x19400, equipo: 0x18E08,
           cajasDe: 0x400, medallas: 0x21204, medallasMax: 8,
           mapa: 0x19504, pasos: 0x1957C, dinero: 0x21200, zonas: MAPAS_BW, salvajes: new Set(SALVAJES_BW),
-          mochila: [0x18400, 614], vencidos: [0x2037C * 8 + 1420, 616], rivales: 'bw' },
+          mochila: [0x18400, 614], vencidos: [0x2037C * 8 + 1420, 616], rivales: 'bw', liga: 0x2037C * 8 + 2400 },
   b2w2: { nombre: 'Negro 2 / Blanco 2', gen: 5, ranura: 0x26000, sumas: 0x25F00, sumasTam: 0x94, ent: 0x19400, equipo: 0x18E08,
-          cajasDe: 0x400, medallas: 0x21104, medallasMax: 8 }
+          cajasDe: 0x400, medallas: 0x21104, medallasMax: 8, liga: 0x2025E * 8 + 2400 }
 };
 
 const POR_CODIGO = { CPU: 'pt', ADA: 'dp', APA: 'dp', IPK: 'hgss', IPG: 'hgss', IRB: 'bw', IRA: 'bw', IRE: 'b2w2', IRD: 'b2w2' };
@@ -73,11 +74,13 @@ export function leerGeneral(b, base, id, enMemoria = false) {
     g.lugar = P.zonas[g.mapa] || 0;
     g.hayPokemon = !!P.salvajes?.has(g.mapa);
     g.dinero = u32(b, t + 0x14);
+    g.liga = !!(b[t + 0x1D] & 1);
     g.mochila = leerMochila(b, base, P);
     g.pos = `${g.mapa}:${u16(b, base + P.x)}:${u16(b, base + P.y)}`;
   } else {
     g.tid = u16(b, t + 0x14); g.sid = u16(b, t + 0x16);
     g.medallas = bits(b[base + P.medallas]);
+    g.liga = !!(b[base + (P.liga >> 3)] >> (P.liga & 7) & 1);
     g.horas = u16(b, t + 0x24); g.min = b[t + 0x26]; g.seg = b[t + 0x27];
     if (P.mapa) {
       g.insignias = b[base + P.medallas] << 16;   // detrás de las 16 de HeartGold/SoulSilver

@@ -1,11 +1,13 @@
-// Convierte lecturas sucesivas de memoria en sucesos: inicial, salvajes, capturas, muertes, combates, objetos, medallas, reinicios.
+// Convierte lecturas sucesivas de memoria en sucesos: inicial, salvajes, capturas, muertes, muertos que pelean, combates, objetos, medallas, reinicios.
 import { lineaDe } from './lineas.js';
 import { esBall, nombreLugar } from './pk.js';
 import { importante } from './entrenadores.js';
+import { noCuenta } from './muertes.js';
 const CONFIRMAR = 2;     // lecturas seguidas para dar algo por cierto
 const PERDER = 4;        // lecturas sin verlo para dar el combate por terminado
 const ASENTAR = 6;       // lecturas de margen: el juego puede guardar la posición al entrar en combate
 
+const RECUPERADO = 4;    // lecturas sin rastro de que siga a 0 PS para darlo por recuperado
 const VIEJA = 10;        // lecturas para creerse una partida más antigua en otro sitio de la memoria
 const ESPERA = 20;       // combate de entrenador que ya no está en memoria: margen para que el juego apunte la victoria
 
@@ -18,9 +20,15 @@ const ocultaVida = g => g.gen === 5;
 const experiencia = g => new Map(g.equipo.map(m => [m.clave, m.exp]));
 
 export class Rastreador {
-  constructor({ propios = [], especies = [], muertos = [], medallas = null, balls = false, rutas = [], emitir, alLlegar = () => {} }) {
+  constructor({ propios = [], especies = [], muertos = [], perdonados = [], reglas = null, medallas = null, balls = false, rutas = [], emitir, alLlegar = () => {} }) {
     this.propios = new Set(propios);
     this.muertos = new Set(muertos);
+    this.reglas = reglas;            // qué muertes cuentan (muertes.js). Sin reglas, todas
+    this.perdonados = new Map(perdonados.map(k => [k, 0]));   // cayeron cuando no contaba y aún no se los ha visto recuperados
+    this.recientes = new Map();      // muertos en este combate: el juego aún no ha pasado a la partida cómo acabó
+    this.dentro = new Map();         // muertos que llevan en el equipo, tal como estaban en la lectura anterior
+    this.delatados = new Set();      // muertos de los que ya se ha avisado en este combate
+    this.fueraDeCombate = 0;
     this.lineas = new Set(especies.map(lineaDe));   // líneas evolutivas que ya ha tenido, también de los muertos: no gastan ruta salvo que las capture
     this.medallas = medallas;
     this.gen = 4;
@@ -66,6 +74,7 @@ export class Rastreador {
 
     const equipo = new Map(general.equipo.map(m => [m.clave, m]));
     this.#inicial(general);
+    this.#muertosQuePelean(equipo, mons, general);
     this.#muertes(equipo, mons, general);
     this.#combates(equipo, mons, general, rivales);
     this.#objetos(general);
@@ -173,13 +182,42 @@ export class Rastreador {
     const cero = new Map();
     for (const m of mons) if (m.ps === 0 && equipo.has(m.clave) && !m.esHuevo) cero.set(m.clave, m);
     for (const k of this.caidos.keys()) if (!cero.has(k)) this.caidos.delete(k);
+    // Quien cayó sin que contara puede volver a caer, pero solo tras recuperarse: si sigue a 0 al ganar la medalla, es la misma caída.
+    // En la memoria quedan copias viejas a 0 un buen rato, así que se espera a que no haya ninguna
+    for (const [k, n] of this.perdonados) if (cero.has(k) || !(equipo.get(k)?.ps > 0)) this.perdonados.set(k, 0); else if (n + 1 >= RECUPERADO) this.perdonados.delete(k); else this.perdonados.set(k, n + 1);
     for (const [k, m] of cero) {
-      if (this.muertos.has(k)) continue;
+      if (this.muertos.has(k) || this.perdonados.has(k)) continue;
       const n = (this.caidos.get(k) || 0) + 1;
       this.caidos.set(k, n);
       if (n < CONFIRMAR) continue;
-      this.muertos.add(k);
-      this.emitir('muerte', { ...ficha(m), lugar: g.lugar });
+      const motivo = noCuenta(g, this.reglas);
+      if (motivo) this.perdonados.set(k, 0); else { this.muertos.add(k); this.recientes.set(k, g.pos); }
+      this.emitir('muerte', { ...ficha(m), lugar: g.lugar, medallas: g.medallas, liga: !!g.liga, ...(motivo && { no_cuenta: motivo }) });
+    }
+  }
+
+  /** Avisa si pelea un Pokémon cuya muerte contó y que el jugador ha revivido. Ir en el equipo no es pelear: lo delata gastar PP, perder vida
+      en un combate o volver a caer. El juego pasa los PP y la vida a la partida al acabar el combate, así que lo normal es enterarse entonces. */
+  #muertosQuePelean(equipo, mons, g) {
+    const luchando = !!this.combate || this.salvajes.size > 0;
+    this.fueraDeCombate = luchando ? 0 : this.fueraDeCombate + 1;
+    const reciente = this.fueraDeCombate < PERDER;
+    if (!reciente) this.delatados.clear();
+    const antes = this.dentro; this.dentro = new Map();
+    for (const [k, m] of equipo) {
+      if (!this.muertos.has(k) || m.esHuevo) continue;
+      const copias = new Map(mons.filter(x => x.clave === k && x.ps !== null).map(x => [x.dir, x.ps]));
+      this.dentro.set(k, { m, copias });
+      // Lo que gastó en el combate en que murió no cuenta: hasta que la partida lo recoge, o hasta moverse de allí, no se compara
+      if (this.recientes.has(k)) { if (m.ps === 0 || (!reciente && g.pos !== this.recientes.get(k))) this.recientes.delete(k); continue; }
+      const a = antes.get(k);
+      if (!a || !(a.m.ps > 0) || this.delatados.has(k) || noCuenta(g, this.reglas)) continue;
+      const mueve = m.movs.some((v, i) => v && v === a.m.movs[i] && m.pps[i] < a.m.pps[i]);
+      const sufre = reciente && m.ps < a.m.ps && !m.envenenado && !a.m.envenenado;
+      const cae = reciente && [...copias].some(([dir, ps]) => ps === 0 && a.copias.get(dir) > 0);
+      if (!mueve && !sufre && !cae) continue;
+      this.delatados.add(k);
+      this.emitir('muerto_pelea', { ...ficha(m), lugar: g.lugar, medallas: g.medallas, liga: !!g.liga });
     }
   }
 
@@ -248,6 +286,7 @@ export class Rastreador {
     this.emitir('reinicio', { tiempo_antes: this.ultimo.tiempo, tiempo_ahora: g ? g.tiempo : null });
     for (const [k, s] of this.salvajes) this.#cerrar(k, s, 'reinicio');
     this.#acabar('reinicio');
+    this.recientes.clear(); this.dentro.clear(); this.delatados.clear();
     this.posibles.clear(); this.caidos.clear(); this.dudosos.clear();
     this.bolsa = this.porVer = this.vencidos = null;
     if (this.empezando && this.propios.size <= 1) { this.propios.clear(); this.lineas.clear(); }   // puede elegir otro inicial

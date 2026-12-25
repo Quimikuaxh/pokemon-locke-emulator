@@ -24,7 +24,7 @@ async function empezar() {
   if (error) return app.replaceChildren(mensaje('No se ha podido abrir el panel', 'Comprueba tu conexión. Tu sesión sigue abierta.', h('button', { class: 'principal', onclick: () => location.reload() }, 'Reintentar')));
   if (!data) return app.replaceChildren(mensaje('Solo para administradores', `La cuenta ${s.user.email} no es de administrador. Para entrar con otra, pulsa «Salir».`));
   cfg = data; $('#titulo').textContent = cfg.titulo; document.title = cfg.titulo + ' · Administración';
-  await cargar(); marco();
+  await cargar(); marco(); campana();
 }
 const mensaje = (titulo, texto, boton) => h('section', { class: 'panel', style: 'max-width:420px;margin:2rem auto', role: 'alert' }, h('h2', {}, titulo), h('p', { class: 'suave' }, texto), boton);
 const acceso = aviso => app.replaceChildren(entrada({ titulo: 'Administración', texto: 'Solo para administradores del locke.', alEntrar: empezar, aviso }));
@@ -49,6 +49,47 @@ async function hacer(accion, datos, bien, repintar = true) {
   catch (e) { avisar(e.message, true); return null; }
 }
 
+/* ─────────── Notificaciones ─────────── */
+// Lo que hay que mirar de lo registrado (vista `notificaciones`), en una campanita junto a «Salir». Cada administrador marca las suyas como leídas
+function campana() {
+  if ($('.campana')) return;
+  const cuenta = h('span', { class: 'cuenta', hidden: true, 'aria-hidden': 'true' }), boton = h('button', { type: 'button', class: 'campana', 'aria-expanded': 'false', 'aria-controls': 'notis', onclick: () => abrir(caja.hidden) });
+  boton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>';
+  boton.append(cuenta);
+  const lista = h('ul'), vacio = h('p', { class: 'suave' }, 'Aún no hay notificaciones.'), estado = h('p', { class: 'suave', role: 'status', hidden: true });
+  const todas = h('button', { type: 'button', class: 'chico', onclick: async () => { todas.disabled = true;
+    try { const ids = (await todo(() => sb.from('notificaciones').select('id').eq('leida', false).order('id'))).map(e => e.id); for (let i = 0; i < ids.length; i += 500) await llamar('admin_leidas', { eventos: ids.slice(i, i + 500) }); await mirar(true); } catch (e) { falla(e); }
+    todas.disabled = false; } }, 'Marcar todas como leídas');
+  const mas = h('button', { type: 'button', class: 'chico', onclick: () => { cuantas += 50; pintar(); } }, 'Ver anteriores');
+  const caja = h('section', { class: 'notis', id: 'notis', 'aria-label': 'Notificaciones', hidden: true }, h('div', { class: 'fila' }, h('h2', {}, 'Notificaciones'), todas), estado, lista, vacio, mas);
+  const falla = e => { estado.textContent = e.message; estado.hidden = false; };
+  let cuantas = 50, marca = null, turno = 0;
+
+  async function mirar(repintar) {
+    const { data, error } = await sb.from('notificaciones').select('id').eq('leida', false).order('id', { ascending: false }).limit(100);
+    if (error) return;
+    const n = data.length, nueva = n + ':' + data[0]?.id;
+    cuenta.hidden = !n; cuenta.textContent = n > 99 ? '99+' : n;
+    boton.setAttribute('aria-label', 'Notificaciones: ' + (n ? `${n > 99 ? 'más de 99' : n} sin leer` : 'ninguna sin leer')); todas.hidden = !n;
+    if (!caja.hidden && (repintar || nueva !== marca)) await pintar();
+    marca = nueva;
+  }
+  async function pintar() {
+    const yo = ++turno, { data, error } = await sb.from('notificaciones').select('*').order('id', { ascending: false }).limit(cuantas);
+    if (yo !== turno) return; if (error) return falla(new Error('No se han podido leer las notificaciones.'));
+    estado.hidden = true; vacio.hidden = data.length > 0; mas.hidden = data.length < cuantas;
+    lista.replaceChildren(...data.map(e => { const [que, detalle] = describir(e);
+      return h('li', { class: e.leida ? '' : 'nueva' }, h('span', {}, h('strong', {}, jugadores.find(j => j.id === e.jugador)?.nick || '-'), ' · ', que), h('span', { class: 'cuando', title: fecha(e.momento) }, hace(e.momento)), h('div', { class: 'det' }, detalle),
+        e.leida ? h('span', { class: 'leida' }, 'Leída') : h('button', { type: 'button', class: 'chico', onclick: async x => { x.target.disabled = true;
+          try { await llamar('admin_leidas', { eventos: [e.id] }); await mirar(true); if (!caja.contains(document.activeElement)) boton.focus(); } catch (y) { falla(y); x.target.disabled = false; } } }, 'Marcar como leída')); }));
+  }
+  function abrir(si) { caja.hidden = !si; boton.setAttribute('aria-expanded', String(si)); if (si) { cuantas = 50; pintar(); } }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !caja.hidden) { abrir(false); boton.focus(); } });
+  document.addEventListener('pointerdown', e => { if (!caja.hidden && !caja.contains(e.target) && !boton.contains(e.target)) abrir(false); });
+  $('.cab .salir').before(boton); $('.cab>div').append(caja);
+  mirar(); setInterval(() => { if (!document.hidden) mirar(); }, 15000);
+}
+
 /* ─────────── Registro ─────────── */
 const MOTIVO = { jugador: 'lo cerró el jugador', sin_senal: 'dejó de dar señal (corte, cierre brusco o equipo suspendido)', reemplazada: 'abrió el juego en otra pestaña o equipo', restauracion: 'se restauró una copia', desactivado: 'cuenta desactivada', reiniciado: 'jugador reiniciado', borrada: 'se borró su partida', randomizado: 'se cambió su ROM', correo: 'se cambió su correo' };
 const AVISOS = { tiempo_retrocede: 'el tiempo de juego ha retrocedido', tiempo_imposible: 'el tiempo de juego ha subido más de lo posible', medallas_bajan: 'tiene menos medallas que antes', restaurada: 'copia restaurada',
@@ -60,6 +101,7 @@ const ORIGEN = { huevo: 'huevo', intercambio: 'intercambio', otro: 'regalo, inic
 const ficha = d => `${d.pokemon}${d.nivel ? ' Nv. ' + d.nivel : ''}${d.variocolor ? ' (variocolor)' : ''}`;
 const rasgos = d => `${d.naturaleza}, ${d.habilidad}`;
 const en = d => d.ruta ? ` en ${d.ruta}` : '';
+const NO_CUENTA = { inicio: 'zona inicial', liga: 'ya se ha pasado la liga' };
 const HUBO = { inicial: ['inicial', 'iniciales'], captura: ['captura', 'capturas'], salvaje: ['encuentro salvaje', 'encuentros salvajes'], combate: ['combate con entrenador', 'combates con entrenadores'], muerte: ['muerte', 'muertes'], medalla: ['medalla', 'medallas'], objeto: ['objeto', 'objetos'] };
 const hubo = d => Object.keys(HUBO).filter(k => d.hubo?.[k]).map(k => plural(d.hubo[k], ...HUBO[k])).join(', ');
 const TIPOS = {
@@ -72,7 +114,8 @@ const TIPOS = {
   captura: ['Captura', d => `${ficha(d)}${en(d)} (${rasgos(d)})${d.fuera ? '. OJO: la captura de esta ruta ya estaba gastada' : ''}`, d => d.fuera ? 'aviso-f' : 'captura'],
   no_capturado: ['No lo captura', d => `${ficha(d)}${en(d)}: ${RESULTADO[d.resultado] || d.resultado}`],
   obtenido: ['Pokémon nuevo en la partida', d => `${ficha(d)}${en(d)} (${rasgos(d)}). Origen: ${ORIGEN[d.origen]}`],
-  muerte: ['Muerte', d => `${ficha(d)}${en(d)}${d.fuente === 'partida' ? ' (detectada al guardar)' : ''}`, 'muerte'],
+  muerte: [d => d.no_cuenta ? 'Muerte (no cuenta)' : 'Muerte', d => `${ficha(d)}${en(d)}${d.fuente === 'partida' ? ' (detectada al guardar)' : ''}${d.no_cuenta ? '. No quita vida: ' + NO_CUENTA[d.no_cuenta] : ''}`, d => d.no_cuenta ? '' : 'muerte'],
+  muerto_pelea: ['OJO: pelea un muerto', d => `${ficha(d)}${en(d)}. Ya había muerto y ha vuelto a combatir`, 'aviso-f'],
   inicial: ['Elige su inicial', d => `${ficha(d)}${en(d)} (${rasgos(d)})`, 'captura'],
   combate: ['Combate con entrenador', d => `${d.entrenadores ? d.entrenadores.join(' y ') : 'Rival'}${en(d)}: ${d.equipo.join(', ')}`],
   combate_fin: [d => d.lider ? 'Combate con líder' : 'Fin del combate', d => `${FINAL[d.resultado] || d.resultado}${en(d)}${d.entrenadores ? '. ' + d.entrenadores.join(' y ') : ''}`, d => d.resultado === 'perdido' ? 'muerte' : d.lider ? 'captura' : ['reinicio', 'cierre'].includes(d.resultado) ? 'aviso-f' : ''],
@@ -84,7 +127,7 @@ const TIPOS = {
   partida_borrada: ['Borra la partida', d => `${d.quien === 'jugador' ? 'La borró el propio jugador' : 'La borró un administrador'}. Tenía ${tiempo(d.tiempo)} jugadas y ${plural(d.medallas, 'medalla', 'medallas')}`, 'aviso-f'],
   partida_restaurada: ['Copia restaurada', d => `La del ${fecha(d.de)} (${tiempo(d.tiempo)} jugadas)`, 'sesion'], randomizado: [d => d.nombre ? 'ROM randomizada cargada' : 'ROM randomizada quitada', d => d.nombre || 'Juega con la ROM del locke', 'sesion'], jugador_reiniciado: ['Jugador reiniciado', () => 'Partidas, capturas y muertes borradas', 'sesion']
 };
-const GRUPOS = { todo: ['Todo', null], sesiones: ['Sesiones y guardados', ['sesion_inicio', 'sesion_cierre', 'sin_guardar', 'sesion_reanudada', 'partida_guardada', 'partida_borrada', 'reinicio']], encuentros: ['Salvajes y capturas', ['inicial', 'salvaje', 'captura', 'no_capturado', 'obtenido', 'poke_balls']], combates: ['Combates y medallas', ['combate', 'combate_fin', 'medalla']], objetos: ['Objetos', ['objeto', 'poke_balls']], muertes: ['Muertes', ['muerte', 'muerte_anulada', 'muerte_restaurada']] };
+const GRUPOS = { todo: ['Todo', null], sesiones: ['Sesiones y guardados', ['sesion_inicio', 'sesion_cierre', 'sin_guardar', 'sesion_reanudada', 'partida_guardada', 'partida_borrada', 'reinicio']], encuentros: ['Salvajes y capturas', ['inicial', 'salvaje', 'captura', 'no_capturado', 'obtenido', 'poke_balls']], combates: ['Combates y medallas', ['combate', 'combate_fin', 'medalla']], objetos: ['Objetos', ['objeto', 'poke_balls']], muertes: ['Muertes', ['muerte', 'muerto_pelea', 'muerte_anulada', 'muerte_restaurada']] };
 /** El detalle con su icono delante; el hueco se deja siempre para que los textos queden en columna. El equipo guardado va como 'Nombre nivel'. */
 const iconoDe = ({ tipo, datos: d }) => (d.pokemon ? iconoPokemon(d.especie, d.pokemon) : tipo === 'objeto' ? iconoObjeto(d.objeto) : tipo === 'poke_balls' ? iconoObjeto(4)
   : tipo === 'medalla' ? d.nuevas && iconoMedalla(d.nuevas[0]) : (tipo === 'combate_fin' || tipo === 'combate') && d.entrenadores ? iconoEntrenador(d.entrenadores[0]) : null);
@@ -209,14 +252,15 @@ function ajustes() {
   cuerpo.replaceChildren(h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); const f = e.target;
     if (rom && !sel.value) return avisar('Elige en qué juego está basada la ROM.', true);
     if (rom && cfg.rom_sha256 && rom.rom_sha256 !== cfg.rom_sha256 && jugadores.some(j => j.ultimo_guardado) && !confirm('Ya hay partidas empezadas con la ROM anterior y todos tendrán que usar la nueva. ¿Cambiarla?')) return;
-    const r = await hacer('admin_config', { titulo: f.titulo.value, vidas_iniciales: f.vidas_iniciales.value, ...(sel.value && { perfil: sel.value }), turbo: f.turbo.checked, bloquear_sin_vidas: f.bloquear_sin_vidas.checked, abierto: f.abierto.checked, ...rom }, 'Ajustes guardados.'); if (r) $('#titulo').textContent = cfg.titulo;
+    const r = await hacer('admin_config', { titulo: f.titulo.value, vidas_iniciales: f.vidas_iniciales.value, muertes_desde: f.muertes_desde.value, muertes_hasta_liga: f.muertes_hasta_liga.checked, ...(sel.value && { perfil: sel.value }), turbo: f.turbo.checked, bloquear_sin_vidas: f.bloquear_sin_vidas.checked, abierto: f.abierto.checked, ...rom }, 'Ajustes guardados.'); if (r) $('#titulo').textContent = cfg.titulo;
     if (r && rom) await recordarRom({ archivo: new Blob([archivo]), nombre: archivo.name, sha: rom.rom_sha256 }); } },   // para no volver a pedirla al cargar randomizados
     h('h2', {}, 'Ajustes del locke'),
     h('div', { class: 'campos' }, h('label', {}, 'Título', h('input', { name: 'titulo', value: cfg.titulo, maxLength: 60, required: true })), h('label', {}, 'Vidas de los jugadores nuevos', h('input', { name: 'vidas_iniciales', type: 'number', min: 0, max: 999, value: cfg.vidas_iniciales, required: true }))),
     h('h3', {}, 'ROM del locke'), h('p', {}, cfg.rom_nombre ? ['Ahora se juega con ', h('strong', {}, cfg.rom_nombre), '.'] : 'Aún no hay ninguna elegida.', ' El archivo no se sube: solo se guarda su huella para comprobar que todos usan la misma.'),
     h('div', { class: 'campos' }, h('label', {}, 'Archivo .nds', h('input', { type: 'file', accept: '.nds', onchange: elegir })), h('label', {}, 'Juego en el que está basada', sel)), est,
     h('h3', {}, 'Reglas'),
-    [['abierto', 'Los jugadores pueden entrar a jugar'], ['turbo', 'Permitir el botón de turbo (×3)'], ['bloquear_sin_vidas', 'No dejar jugar a quien se quede sin vidas']].map(([k, t]) => h('label', { class: 'marca' }, h('input', { type: 'checkbox', name: k, checked: cfg[k] }), h('span', {}, t))),
+    h('div', { class: 'campos' }, h('label', {}, 'Las muertes quitan vida', h('select', { name: 'muertes_desde' }, Array.from({ length: 9 }, (_, n) => h('option', { value: n, selected: (cfg.muertes_desde ?? 1) === n }, n ? `Desde que tienen ${plural(n, 'medalla', 'medallas')}` : 'Desde el principio'))))),
+    [['abierto', 'Los jugadores pueden entrar a jugar'], ['turbo', 'Permitir el botón de turbo (×3)'], ['bloquear_sin_vidas', 'No dejar jugar a quien se quede sin vidas'], ['muertes_hasta_liga', 'Al pasarse la liga, las muertes dejan de quitar vida']].map(([k, t]) => h('label', { class: 'marca' }, h('input', { type: 'checkbox', name: k, checked: cfg[k] }), h('span', {}, t))),
     h('button', { class: 'principal' }, 'Guardar ajustes')),
   h('form', { class: 'panel', onsubmit: e => { e.preventDefault(); const v = e.target.v.value; if (confirm(`Todos los jugadores pasarán a tener ${v} vidas totales. ¿Seguir?`)) hacer('admin_vidas_todos', { vidas: v }, 'Vidas actualizadas para todos.'); } },
     h('h3', {}, 'Cambiar las vidas de todos a la vez'), h('div', { class: 'campos' }, h('label', {}, 'Vidas totales', h('input', { name: 'v', type: 'number', min: 0, max: 999, value: cfg.vidas_iniciales, required: true })), h('button', {}, 'Aplicar a todos'))),

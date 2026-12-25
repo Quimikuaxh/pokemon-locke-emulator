@@ -33,6 +33,14 @@ label.marca{display:flex;gap:.6rem;align-items:flex-start;margin:.7rem 0}label.m
 .campos{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));align-items:end;margin:1rem 0}
 .fila{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
 .aviso{border-left:5px solid var(--foco);background:#1b2b3f;padding:.7rem 1rem;border-radius:0 6px 6px 0;margin:.75rem 0}
+.campana{position:relative;display:inline-grid;place-items:center;width:42px;min-height:42px;padding:0;margin-left:.4rem}.campana svg{width:22px;height:22px;display:block}
+.campana .cuenta{position:absolute;top:-.45rem;right:-.45rem;display:grid;place-items:center;min-width:1.35rem;height:1.35rem;padding:0 .3rem;border-radius:99px;background:var(--vida);color:#2b0c10;font-size:var(--mini);line-height:1}
+.cab>div{position:relative}
+.notis{position:absolute;z-index:50;top:calc(100% - .35rem);right:1.25rem;width:min(430px,calc(100% - 2.5rem));background:var(--panel);border:2px solid var(--borde);border-radius:6px;box-shadow:0 12px 30px #000a}
+.notis>.fila{justify-content:space-between;padding:.7rem .9rem;border-bottom:1px solid var(--raya)}.notis h2{font-size:1.15rem}
+.notis ul{list-style:none;margin:0;padding:0;max-height:min(60vh,460px);overflow:auto;overscroll-behavior:contain}
+.notis li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem .75rem;padding:.65rem .9rem;border-bottom:1px solid var(--raya);border-left:4px solid transparent;color:var(--suave)}.notis li.nueva{background:var(--vida-f);border-left-color:var(--vida);color:var(--tinta)}
+.notis li>.det{grid-column:1/-1;overflow-wrap:anywhere}.notis li>button,.notis li>.leida{grid-column:1/-1;justify-self:start;margin-top:.25rem}.notis .cuando,.notis .leida{font-size:var(--mini);color:var(--suave)}.notis>p{padding:.4rem .9rem}.notis>button{margin:.7rem .9rem}
 .aviso.mal{border-color:var(--vida);background:var(--vida-f)}.aviso.bien{border-color:var(--vivo);background:var(--vivo-f)}
 .pest{display:flex;gap:.4rem;margin-bottom:1rem;flex-wrap:wrap}
 .desliza{overflow-x:auto}
