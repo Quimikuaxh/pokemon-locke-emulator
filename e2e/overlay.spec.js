@@ -56,6 +56,7 @@ test('la administración carga la imagen y se le abren los huecos', async ({ pag
   await cargar(1920, 1080); await expect(page.getByRole('img', { name: 'Imagen del overlay con cámara' })).toBeVisible();
   const [baja] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Plantilla sin cámara' }).click()]); expect(baja.suggestedFilename()).toBe('plantilla-overlay-sin-camara.png');
   await page.goto(url); await expect(page.locator('#escena.propio .fondo')).toBeVisible();
-  const alfa = await page.evaluate(async () => { const f = document.querySelector('.fondo'); await f.decode(); const p = Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 }).getContext('2d'); p.drawImage(f, 0, 0); return [[1500, 500], [600, 300], [1180, 500]].map(([x, y]) => p.getImageData(x, y, 1, 1).data[3]); });
-  expect(alfa).toEqual([0, 0, 255]);
+  // Se repite: en WebKit, el primer dibujo en un lienzo sale a veces vacío aunque la imagen esté bien
+  const alfa = () => page.evaluate(async () => { const f = document.querySelector('.fondo'); await f.decode(); const p = Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 }).getContext('2d'); p.drawImage(f, 0, 0); return [[1500, 500], [600, 300], [1180, 500]].map(([x, y]) => p.getImageData(x, y, 1, 1).data[3]); });
+  await expect.poll(alfa).toEqual([0, 0, 255]);
 });

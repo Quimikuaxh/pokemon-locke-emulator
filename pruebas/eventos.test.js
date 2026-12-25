@@ -176,9 +176,10 @@ test('medallas: se sabe cuál es la nueva, también en Kanto', () => {
 });
 test('el orden de los retratos es el de la lista de entrenadores', () => {
   // Si cambia la lista, hay que regenerar img/entrenadores.webp con el mismo orden (herramientas/generar-iconos.py)
-  assert.deepEqual([...PUESTO.entries()].filter(([, i]) => [0, 7, 15, 16, 20, 21, 22, 26, 28].includes(i)).map(x => x[0]),
-    ['Líder Pegaso', 'Líder Débora', 'Líder Azul', 'Alto Mando Mento', 'Campeón Lance', 'Entrenador Lance', 'Entrenador Rojo', 'Ejecutivo del Team Rocket Protón', 'Rival Plata']);
-  assert.equal(PUESTO.size, 33);   // los 4 últimos, del hack, van sin retrato (RETRATOS en iconos.js)
+  assert.deepEqual([...PUESTO.entries()].filter(([, i]) => [0, 7, 15, 16, 20, 21, 22, 26, 28, 32, 33, 43, 44, 48, 49, 50, 54].includes(i)).map(x => x[0]),
+    ['Líder Pegaso', 'Líder Débora', 'Líder Azul', 'Alto Mando Mento', 'Campeón Lance', 'Entrenador Lance', 'Entrenador Rojo', 'Ejecutivo del Team Rocket Protón', 'Rival Plata',
+      'Entrenador Eco', 'Líder Zeo', 'Líder Lirio', 'Alto Mando Anís', 'Campeón Mirto', 'Rey del Equipo Plasma N', 'Sabio del Equipo Plasma Ghechis', 'Rival Bel']);
+  assert.equal(PUESTO.size, 55);
 });
 
 /* ── Negro/Blanco ── */

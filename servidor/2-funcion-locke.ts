@@ -905,7 +905,7 @@ var BW = [
   ["Rival", "Cheren", 53, 54, 55, 56, 57, 58, 90, 91, 92, 287, 288, 289, 403, 404, 405, 539, 540, 541, 588, 589, 590, 591, 592, 593],
   ["Rival", "Bel", 59, 60, 61, 491, 492, 493, 494, 495, 496, 498, 499, 500, 507, 508, 509, 594, 595, 596]
 ];
-var PUESTO = new Map(HGSS.map(([cargo, nombre], i) => [`${cargo} ${nombre}`, i]));
+var PUESTO = new Map([...HGSS, ...BW].map(([cargo, nombre], i) => [`${cargo} ${nombre}`, i]));
 var MEDALLAS = [
   "Céfiro",
   "Colmena",

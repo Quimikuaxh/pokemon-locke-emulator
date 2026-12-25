@@ -92,7 +92,9 @@ test('en Negro/Blanco el registro dice la ruta, el objeto, la medalla y contra q
   await page.goto('/admin.html');
   for (const t of [/Objeto nuevo.*G\. Fuego.*Ruta 1/, /Combate con entrenador.*Rival Cheren en Pueblo Arcilla: Oshawott 5/, /Fin del combate.*Lo pierde.*Rival Cheren/, /Combate con líder.*Lo gana.*Líder Zeo/, /Medalla Trío\. Ya tiene 1/])
     await expect(page.getByRole('row', { name: t })).toBeVisible();
-  for (const t of [/Rival Cheren en/, /Líder Zeo/, /Medalla Trío/, /G\. Fuego/]) await expect(page.getByRole('row', { name: t }).locator('.icono-i:not(.poke-i)')).toHaveCount(0);   // sin dibujo propio no se pone el de otro
+  // 12 casillas de 40×30 por fila: objeto 548, medalla 16 y puestos 53 y 33 de la lista de entrenadores
+  for (const [t, clase, donde] of [[/G\. Fuego/, 'objeto-i', '-320px -1350px'], [/Medalla Trío/, 'medalla-i', '-160px -30px'], [/Rival Cheren en/, 'entrenador-i', '-200px -120px'], [/Líder Zeo/, 'entrenador-i', '-360px -60px']])
+    expect(await posicion(page.getByRole('row', { name: t }).locator('.' + clase))).toBe(donde);
   if (process.env.CAPTURAS) for (const [n, w, a] of [['esc', 1280, 760], ['mov', 390, 844]]) { await page.setViewportSize({ width: w, height: a }); await page.screenshot({ path: `${process.env.CAPTURAS}/bw-${n}.png`, fullPage: true }); }
 });
 

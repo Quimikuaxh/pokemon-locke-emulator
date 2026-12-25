@@ -24,8 +24,8 @@ const BW = [
   ['Rival', 'Bel', 59, 60, 61, 491, 492, 493, 494, 495, 496, 498, 499, 500, 507, 508, 509, 594, 595, 596]
 ];
 /** Puesto en la lista por su nombre completo: es también su sitio en img/entrenadores.webp. */
-export const PUESTO = new Map(HGSS.map(([cargo, nombre], i) => [`${cargo} ${nombre}`, i]));
-// En el orden en que las guarda cada juego: Johto, Kanto y Teselia. Las 16 primeras, en ese orden, están en img/medallas.webp
+export const PUESTO = new Map([...HGSS, ...BW].map(([cargo, nombre], i) => [`${cargo} ${nombre}`, i]));
+// En el orden en que las guarda cada juego: Johto, Kanto y Teselia. Es también su sitio en img/medallas.webp
 const MEDALLAS = ['Céfiro', 'Colmena', 'Planicie', 'Niebla', 'Tormenta', 'Mineral', 'Glaciar', 'Dragón', 'Roca', 'Cascada', 'Trueno', 'Arcoíris', 'Alma', 'Pantano', 'Volcán', 'Tierra',
   'Trío', 'Base', 'Élitro', 'Voltio', 'Temblor', 'Jet', 'Candelizo', 'Leyenda'];
 export const nombreMedalla = n => (MEDALLAS[n] ? 'Medalla ' + MEDALLAS[n] : null);
