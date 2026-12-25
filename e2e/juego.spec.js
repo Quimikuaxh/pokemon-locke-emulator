@@ -23,15 +23,22 @@ test('no aparece la barra del emulador', async ({ page }) => {
 });
 
 test('el volumen se cambia, devuelve el foco al juego y se recuerda', async ({ page }) => {
+  // Por dónde sale el sonido del juego: cada trozo tiene que pasar por un control de volumen
+  await page.addInitScript(() => {
+    window.salidas = []; const conectar = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (a, ...r) { if (this instanceof AudioBufferSourceNode) window.salidas.push(a.gain ? a.gain.value : 'directo'); return conectar.call(this, a, ...r); };
+  });
+  const suena = v => expect.poll(() => page.evaluate(() => { const l = window.salidas.splice(0); return l.length ? [...new Set(l.map(x => (typeof x === 'number' ? +x.toFixed(2) : x)))] : null; })).toEqual([v]);
   await jugar(page);
   const volumen = page.getByRole('slider', { name: 'Volumen' });
   await volumen.click();
   expect(await enElJuego(page)).toBe(true);
-  await volumen.fill('0');
+  await suena(0.5);
+  await volumen.fill('0'); await suena(0);
   await expect(page.locator('.volumen output')).toHaveText('Sin sonido');
-  await volumen.fill('80');
+  await volumen.fill('80'); await suena(0.8);
   await jugar(page);
-  await expect(volumen).toHaveValue('80');
+  await expect(volumen).toHaveValue('80'); await suena(0.8);
 });
 
 test('la ROM se recuerda y no hay que volver a elegirla', async ({ page, browserName }) => {

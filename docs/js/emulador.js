@@ -21,6 +21,25 @@ async function cargar(src) {
 /** Lo que EmulatorJS cuelga de `window`: solo hace falta mientras arranca. */
 const recoger = () => { for (const k of Object.getOwnPropertyNames(window)) if (/^(EJS_|EmulatorJS$|GamepadHandler$|nipplejs$|io$)/.test(k) && !Reflect.deleteProperty(window, k)) window[k] = undefined; };
 
+/* El núcleo saca el sonido con un AudioContext suyo, que el volumen de EmulatorJS no alcanza (solo sabe de OpenAL). Se le da uno cuya salida
+   pasa antes por un control de volumen. Se queda puesto porque RetroArch puede abrir otro a mitad de partida. */
+function abrirAltavoz() {
+  const Base = window.AudioContext || window.webkitAudioContext, abiertos = new Set(); let nivel = 0;
+  if (!Base) return () => {};
+  window.AudioContext = class extends Base {
+    #salida;
+    constructor(...a) {
+      super(...a); this.#salida = this.createGain(); this.#salida.gain.value = nivel; this.#salida.connect(super.destination); abiertos.add(this);
+    }
+    get destination() { return this.#salida ?? super.destination; }
+    set nivel(v) { this.#salida.gain.value = v; }
+    close() { abiertos.delete(this); return super.close(); }
+  };
+  // Safari solo deja sonar si se reactiva dentro de un toque o una tecla
+  for (const t of ['pointerup', 'touchend', 'keydown']) document.addEventListener(t, () => { for (const c of abiertos) if (c.state !== 'running') c.resume().catch(() => {}); }, { capture: true, passive: true });
+  return v => { nivel = v; for (const c of abiertos) c.nivel = v; };
+}
+
 export async function arrancar({ contenedor, rom, partida, turbo = false, alFallar }) {
   if (!document.querySelector('link[data-emu]')) {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = RUTA + 'emulator.css'; l.dataset.emu = '1'; document.head.append(l);
@@ -46,6 +65,7 @@ export async function arrancar({ contenedor, rom, partida, turbo = false, alFall
   // Soltar un archivo encima no debe cargar estados
   for (const t of ['dragenter', 'dragover', 'drop']) contenedor.addEventListener(t, e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
 
+  const altavoz = abrirAltavoz();
   const cabecera = rom.slice(0, 0x40000);   // lo único que hace falta conservar de la ROM
   const no = false;
   const emu = new window.EmulatorJS('#' + contenedor.id, {
@@ -69,7 +89,7 @@ export async function arrancar({ contenedor, rom, partida, turbo = false, alFall
     emu.startGameError = m => { fallo(m); mal(new Error(m)); alFallar?.(m); };
     emu.on('start', ok);
   });
-  recoger();
+  recoger(); altavoz(emu.muted ? 0 : emu.volume);
   const gm = emu.gameManager;
   // Escape cierra los controles, salvo mientras se elige una tecla
   emu.elements.parent.addEventListener('keydown', e => {
@@ -107,7 +127,7 @@ export async function arrancar({ contenedor, rom, partida, turbo = false, alFall
     /** Volumen de 0 a 1. Sin argumento, devuelve el actual. */
     volumen(v) {
       if (v === undefined) return emu.muted ? 0 : emu.volume;
-      emu.volume = v; emu.muted = v === 0; emu.setVolume(v);
+      emu.volume = v; emu.muted = v === 0; emu.setVolume(v); altavoz(v);
     },
     abrirControles() { emu.controlMenu.style.display = ''; emu.elements.parent.focus(); },
     enfocar() { emu.elements.parent.focus({ preventScroll: true }); }
