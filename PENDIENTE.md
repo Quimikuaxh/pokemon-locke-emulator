@@ -41,7 +41,7 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 - **Muertes que no cuentan y muertos que pelean.** Hechas (`README.md`, «Muertes»). Falta verlas en el juego: la medalla, la marca de liga pasada y la alerta al pelear con un muerto revivido solo están probadas con memoria fabricada. La marca de la liga sale de pret (4.ª generación) y PKHeX (5.ª).
 - **Cartas y cofres.** Hechos (`README.md`, «Cofres, ruleta y wondertrade»). Falta:
   - sacar de una caja del PC un Pokémon de premio, y uno de nivel 1. En Sacred Gold ya se han visto en el juego los objetos (también 999 de uno), el dinero y un variocolor; en Negro, los objetos y un variocolor; y en los dos, seguir guardando después de un premio en una caja
-  - ver en una partida de verdad los efectos que cambian la partida guardada (naturaleza, habilidad, revivir) y las cartas de repetir ruta: solo se han probado con partidas fabricadas
+  - ver en una partida de verdad las cartas de revivir y las de repetir ruta: solo se han probado con partidas fabricadas. La naturaleza y la habilidad ya se han visto en Sacred Gold, en el equipo y tras volver a guardar; en Negro, no
   - poder poner una imagen propia a cada carta, como en «Cartas Stream». Hoy el dibujo sale solo de lo que da
 - **Música y sonido en la ruleta** (Jose, 25/12/2026). Los premios (nombre, color, peso y qué dan), la rueda que gira y la entrega del premio ya están (`docs/js/ruleta.js`, pestaña «Premios»). Falta:
   - música de fondo mientras está abierta, por ejemplo la del casino de Rojo Fuego y Verde Hoja, con botón para silenciarla que se recuerde, y sonido al girar y al salir el premio
