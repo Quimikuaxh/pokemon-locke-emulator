@@ -11,7 +11,7 @@ const CAMBIO = '<svg viewBox="0 0 48 40" aria-hidden="true" fill="none" stroke="
 
 /** nodo: el panel, oculto mientras no haya nada. alFallar: para una sesión caducada; devuelve true si ya se ha ocupado. */
 export function panelCofres(alFallar) {
-  const cofres = h('div', { class: 'cofres' }), mano = h('div', { class: 'mano' }), estado = h('p', { role: 'status', class: 'suave' });
+  const cofres = h('div', { class: 'cofres' }), mano = h('div'), estado = h('p', { role: 'status', class: 'suave' });
   const titulo = h('h2', { tabIndex: -1 }, 'Tus premios');
   const nodo = h('section', { class: 'panel', hidden: true }, titulo, h('p', { class: 'suave' }, 'Se usan con el juego cerrado y se aplican a tu última partida guardada.'), estado, cofres, mano);
   const decir = (t, mal) => { estado.className = t ? 'aviso ' + (mal ? 'mal' : 'bien') : 'suave'; estado.textContent = t; };
@@ -22,7 +22,9 @@ export function panelCofres(alFallar) {
     nodo.hidden = !c.length && !cartas.length && !tiradas && !intercambios && !estado.textContent;
     cofres.replaceChildren(...[c.length && lote(COFRE, 'Abrir un cofre', c.length, b => abrirCofre(c[0], b)), tiradas && lote(RULETA, 'Girar la ruleta', tiradas, () => tirar(ruleta)), intercambios && lote(CAMBIO, 'Hacer un wondertrade', intercambios, () => cambiar())].filter(Boolean));
     cofres.hidden = !cofres.children.length;
-    mano.replaceChildren(...cartas.map(x => h('div', { class: 'enmano' }, hacerCarta(x), h('button', { 'aria-label': 'Usar la carta ' + x.nombre, onclick: () => usar(x) }, 'Usar')))); mano.hidden = !cartas.length;
+    // Lo de la ruleta se guarda igual que las cartas, en su propio apartado
+    mano.replaceChildren(...[['Cartas', cartas.filter(x => !x.ruleta)], ['Premios de la ruleta', cartas.filter(x => x.ruleta)]].filter(([, l]) => l.length).map(([t, l]) => h('section', { class: 'grupo', 'aria-label': t }, h('h3', {}, t), h('div', { class: 'mano' },
+      l.map(x => h('div', { class: 'enmano' }, hacerCarta(x), h('button', { 'aria-label': 'Usar la carta ' + x.nombre, onclick: () => usar(x) }, 'Usar')))))));
   }
   function ventana(titulo, ...dentro) {
     const d = h('dialog', { class: 'ventana', 'aria-label': titulo }, h('h2', {}, titulo), dentro);
@@ -45,42 +47,41 @@ export function panelCofres(alFallar) {
     d.addEventListener('cancel', e => { if (boton.disabled) e.preventDefault(); });
     boton.onclick = async () => {
       if (hecho) return d.close(); boton.disabled = true;
-      try { const x = await llamar('girar'); await r.girar(x.sale); hecho = true; const p = premios.find(y => y.id === x.sale)?.nombre; sale.textContent = x.nada ? `${p}. Otra vez será.` : `¡${p}! Ya lo tienes entre tus cartas.`; boton.textContent = 'Cerrar'; pintar(x); }
+      try { const x = await llamar('girar'); await r.girar(x.sale); hecho = true; const p = premios.find(y => y.id === x.sale)?.nombre; sale.textContent = x.nada ? `${p}. Otra vez será.` : x.hecho ? `¡${p}! ${x.hecho}` : `¡${p}! Guardado en «Premios de la ruleta»: úsalo cuando quieras.`; boton.textContent = 'Cerrar'; pintar(x); }
       catch (e) { if (await alFallar(e)) return d.close(); sale.textContent = e.message; hecho = true; boton.textContent = 'Cerrar'; }
       boton.disabled = false; boton.focus();
     };
   }
 
-  /** Ventana que pide confirmar y, si hace falta, elegir algo que da el servidor. enviar(elegido, ventana) falla con el motivo. */
-  function confirmar(titulo, textos, { boton, pide, vacio, opciones, enviar }) {
-    const err = h('p', { class: 'aviso mal', role: 'alert', hidden: true }), sel = pide && h('select', { required: true, disabled: true }, h('option', { value: '' }, 'Cargando…'));
-    const si = h('button', { class: 'principal', disabled: !!pide }, boton), no = h('button', { type: 'button', onclick: () => d.close() }, 'Ahora no');
+  /** Ventana que pide confirmar y lo que haga falta elegir, según el servidor. enviar({ campo: elegido }, ventana) falla con el motivo. */
+  function confirmar(titulo, textos, { boton, campos, enviar }) {
+    const err = h('p', { class: 'aviso mal', role: 'alert', hidden: true }), sitio = h('div', { class: 'elegir' }, campos && h('p', { class: 'suave' }, 'Cargando…'));
+    const si = h('button', { class: 'principal', disabled: !!campos }, boton), no = h('button', { type: 'button', onclick: () => d.close() }, 'Ahora no');
     const fallo = async e => { if (await alFallar(e)) return d.close(); err.textContent = e.message; err.hidden = false; };
     const d = ventana(titulo, h('form', { onsubmit: async e => {
       e.preventDefault(); si.disabled = no.disabled = true; si.textContent = 'Aplicando…'; err.hidden = true;
-      try { await enviar(sel ? sel.value : null, d); } catch (y) { si.disabled = no.disabled = false; si.textContent = boton; await fallo(y); }
-    } }, textos.filter(Boolean).map((t, i) => h('p', { class: i ? 'suave' : '' }, t)), sel && h('label', {}, pide, sel), h('p', { class: 'suave' }, 'Se gasta al hacerlo y no se puede deshacer.'), err, h('div', { class: 'fila' }, si, no)));
-    if (sel) opciones().then(({ opciones: l }) => {
-      if (!l.length) throw new Error(vacio);
-      sel.replaceChildren(h('option', { value: '' }, 'Elige'), ...l.map(o => h('option', { value: o.valor }, o.texto))); sel.disabled = si.disabled = false;
-    }).catch(e => { sel.replaceChildren(h('option', { value: '' }, 'Nada que elegir')); return fallo(e); });
+      try { await enviar(Object.fromEntries([...sitio.querySelectorAll('select')].map(x => [x.name, x.value])), d); } catch (y) { si.disabled = no.disabled = false; si.textContent = boton; await fallo(y); }
+    } }, textos.filter(Boolean).map((t, i) => h('p', { class: i ? 'suave' : '' }, t)), sitio, h('p', { class: 'suave' }, 'Se gasta al hacerlo y no se puede deshacer.'), err, h('div', { class: 'fila' }, si, no)));
+    if (campos) campos().then(({ campos: l }) => {
+      const falta = l.find(c => !c.opciones.length); if (falta) throw new Error(falta.vacio);
+      sitio.replaceChildren(...l.map(c => h('label', {}, c.pide, h('select', { name: c.nombre, required: true }, h('option', { value: '' }, 'Elige'), c.opciones.map(o => h('option', { value: o.valor }, o.texto)))))); si.disabled = false;
+    }).catch(e => { sitio.replaceChildren(); return fallo(e); });
   }
 
   function cambiar() {
     decir('');
-    confirmar('Wondertrade', ['Das uno de tus Pokémon y recibes otro al azar, del mismo nivel y con naturaleza al azar.', 'El que das se pierde para siempre. Su objeto pasa al nuevo.'], { boton: 'Intercambiar', pide: 'Pokémon que das', vacio: 'No tienes ningún Pokémon vivo que dar.', opciones: () => llamar('opciones_intercambio'),
-      async enviar(objetivo, d) {
-        const r = await llamar('intercambiar', { objetivo }), x = r.recibe; pintar(r); d.close();
+    confirmar('Wondertrade', ['Das uno de tus Pokémon y recibes otro al azar, del mismo nivel y con naturaleza al azar.', 'El que das se pierde para siempre. Su objeto pasa al nuevo.'], { boton: 'Intercambiar', campos: () => llamar('opciones_intercambio'),
+      async enviar(elegido, d) {
+        const r = await llamar('intercambiar', elegido), x = r.recibe; pintar(r); d.close();
         const v = ventana('Wondertrade', h('div', { class: 'trueque' }, h('div', { class: 'da' }, iconoPokemon(x.especie_da), h('span', {}, x.da)), h('span', { class: 'flecha', 'aria-hidden': 'true' }, '→'), h('div', { class: 'recibe' }, iconoPokemon(x.especie), h('span', {}, x.pokemon))),
           h('p', { class: 'sale' }, `¡Recibes un ${x.pokemon}!`), h('p', { class: 'suave' }, `Nivel ${x.nivel}, naturaleza ${x.naturaleza}, ${x.habilidad}. Está ${x.equipo ? 'en tu equipo' : 'en el PC'}, donde estaba tu ${x.da}.`), h('button', { class: 'principal', onclick: () => v.close() }, 'Cerrar'));
       } });
   }
 
   function usar(x) {
-    decir(''); const ruta = x.efecto.tipo === 'ruta', elige = x.efecto.especies;
-    confirmar(x.nombre, [queDa(x.efecto), x.texto], { boton: 'Usar la carta', pide: ruta ? 'Ruta' : x.efecto.tipo === 'variocolor' || elige ? 'Pokémon' : null, opciones: () => llamar('opciones_carta', { carta: x.id }),
-      vacio: ruta ? 'Todavía no has gastado la captura de ninguna ruta.' : 'No tienes ningún Pokémon vivo que no sea ya variocolor.',
-      async enviar(objetivo, d) { const r = await llamar('usar_carta', { carta: x.id, objetivo }); decir(r.hecho); pintar(r); d.close(); } });
+    decir('');
+    confirmar(x.nombre, [queDa(x.efecto), x.texto], { boton: 'Usar la carta', campos: () => llamar('opciones_carta', { carta: x.id }),
+      async enviar(elegido, d) { const r = await llamar('usar_carta', { ...elegido, carta: x.id }); decir(r.hecho); pintar(r); d.close(); } });
   }
   // Si falla, no se molesta a quien solo quiere jugar
   const cargar = () => llamar('cartas').then(pintar, e => { console.error(e); });

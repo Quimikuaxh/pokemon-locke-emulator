@@ -6,6 +6,7 @@ import { analizarPartida, PERFILES } from '../../docs/js/nucleo/partida.js';
 import { comparar } from '../../docs/js/nucleo/comparar.js';
 import { aB64, cifrar, deB64, descifrar, entregarLlave, llaveDeSesion } from '../../docs/js/nucleo/cifrado.js';
 import { crearCartas, limpiarObjetos, limpiarRarezas, limpiarPorEntrenador } from './cartas.ts';
+import { crearOverlay } from './overlay.ts';
 import { noCuenta, reglasMuertes } from '../../docs/js/nucleo/muertes.js';
 import { nombreEntrenador, cargoEntrenador, nombreMedalla } from '../../docs/js/nucleo/entrenadores.js';
 import { ESPECIES } from '../../docs/js/nucleo/datos.js';
@@ -101,15 +102,20 @@ async function avisarSinGuardar(jug: any, previa: any) {
 }
 
 /** Rutas donde ya ha salido el primer salvaje que cuenta para la captura, o donde se ha capturado un repetido. Siguen gastadas aunque borre la partida.
-    Una carta puede volver a abrir una: se mira qué pasó después. */
-async function gastadas(jugador: string, desde?: number): Promise<string[]> {
-  desde ??= (await q(db.from('eventos').select('id').eq('jugador', jugador).eq('tipo', 'jugador_reiniciado').order('id', { ascending: false }).limit(1)))[0]?.id ?? 0;
+    Una carta puede volver a abrir una: se mira qué pasó después.
+    fallidas: de esas rutas, el salvaje que contaba y se escapó o cayó. segundas: las que una carta deja repetir solo con esa misma especie, y aún no ha vuelto a salir. */
+async function estadoRutas(jugador: string): Promise<{ gastadas: string[]; fallidas: any[]; segundas: any[] }> {
+  const desde = (await q(db.from('eventos').select('id').eq('jugador', jugador).eq('tipo', 'jugador_reiniciado').order('id', { ascending: false }).limit(1)))[0]?.id ?? 0;
   const [gasta, abre] = await Promise.all([
-    q(db.from('eventos').select('id, ruta:datos->>ruta').eq('jugador', jugador).in('tipo', ['salvaje', 'captura']).eq('datos->>primero', 'true').gt('id', desde)),
-    q(db.from('eventos').select('id, ruta:datos->>ruta_libre').eq('jugador', jugador).eq('tipo', 'carta_usada').gt('id', desde))
+    q(db.from('eventos').select('id, tipo, ruta:datos->>ruta, clave:datos->>clave, especie:datos->>especie').eq('jugador', jugador).in('tipo', ['salvaje', 'captura']).eq('datos->>primero', 'true').gt('id', desde)),
+    q(db.from('eventos').select('id, ruta:datos->>ruta_libre, repite:datos->>ruta_repite, especie:datos->>especie').eq('jugador', jugador).eq('tipo', 'carta_usada').gt('id', desde))
   ]);
   const libre = new Map<string, number>(); for (const e of abre) if (e.ruta) libre.set(e.ruta, Math.max(libre.get(e.ruta) ?? 0, e.id));
-  return [...new Set<string>(gasta.filter((e: any) => e.id > (libre.get(e.ruta) ?? 0)).map((e: any) => e.ruta))];
+  const ultima = new Map<string, any>(); for (const e of gasta) if (e.id > (libre.get(e.ruta) ?? 0) && e.id > (ultima.get(e.ruta)?.id ?? 0)) ultima.set(e.ruta, e);
+  const segundas = abre.filter((e: any) => e.repite && !gasta.some((g: any) => g.ruta === e.repite && g.id > e.id)).map((e: any) => ({ ruta: e.repite, especie: Number(e.especie) }));
+  const l = [...ultima.values()].filter((e: any) => e.tipo === 'salvaje' && !segundas.some((s: any) => s.ruta === e.ruta)), claves = l.map((e: any) => e.clave), tiene = new Set<string>();
+  if (l.length) for (const x of (await Promise.all([q(db.from('eventos').select('clave:datos->>clave').eq('jugador', jugador).eq('tipo', 'captura').in('datos->>clave', claves)), q(db.from('capturas').select('clave').eq('jugador', jugador).in('clave', claves))])).flat()) tiene.add(x.clave);
+  return { gastadas: [...ultima.keys()], fallidas: l.filter((e: any) => !tiene.has(e.clave)).map((e: any) => ({ ruta: e.ruta, especie: Number(e.especie) })), segundas };
 }
 
 async function iniciar(jug: any, c: any) {
@@ -153,13 +159,13 @@ async function iniciar(jug: any, c: any) {
   ]);
   // Los que cayeron cuando no contaba: si siguen a 0 PS al entrar, es la misma caída
   const perdonados = await q(db.from('eventos').select('clave:datos->>clave').eq('jugador', jug.id).eq('tipo', 'muerte').in('datos->>no_cuenta', ['inicio', 'liga']).gt('id', desde[0]?.id ?? 0));
-  const rutas = await gastadas(jug.id, desde[0]?.id ?? 0);
+  const { gastadas: rutas, segundas } = await estadoRutas(jug.id);
   // La partida solo sale cifrada, con una llave que cambia en cada sesión
   const llave = await llaveDeSesion(SECRETA, ses.id);
-  return { sesion: ses.id, entrega: await entregarLlave(llave, c.publica, ses.id), partida: gz && await cifrar(llave, gz, ses.id, 'bajar'), perfil: cfg.perfil, turbo: cfg.turbo, medallas: previa ? jug.medallas : null, balls: balls[0]?.tipo === 'poke_balls', rutas,
+  return { sesion: ses.id, entrega: await entregarLlave(llave, c.publica, ses.id), partida: gz && await cifrar(llave, gz, ses.id, 'bajar'), perfil: cfg.perfil, turbo: cfg.turbo, medallas: previa ? jug.medallas : null, balls: balls[0]?.tipo === 'poke_balls', rutas, segundas,
     randomizado: ran && { id: ran.id, url, sha256: ran.sha256, clave: await cifrar(llave, deB64(ran.clave), ses.id, 'randomizado') },
     especies: [...new Set([...caps.map((x: any) => x.especie), ...mue.map((x: any) => ESPECIES.indexOf(x.especie_nombre))])].filter(n => n > 0),
-    propios: caps.map((x: any) => x.clave), muertos: mue.map((x: any) => x.clave), perdonados: [...new Set(perdonados.map((x: any) => x.clave))], reglas: reglasMuertes(cfg), iniciales, nick: jug.nick, ...v };
+    propios: caps.map((x: any) => x.clave), muertos: mue.map((x: any) => x.clave), perdonados: [...new Set(perdonados.map((x: any) => x.clave))], reglas: reglasMuertes(cfg), iniciales, nick: jug.nick, overlay: await OVERLAY.tiene(jug.id), ...v };
 }
 
 const TIPOS = new Set(['salvaje', 'captura', 'no_capturado', 'muerte', 'muerto_pelea', 'medalla', 'reinicio', 'inicial', 'combate', 'combate_fin', 'objeto', 'poke_balls']);
@@ -183,7 +189,7 @@ async function registrar(jug: any, ses: any, lista: any) {
       datos = { clave: d.clave, especie: num(d.especie, 2000), pokemon: nombreEspecie(num(d.especie, 2000) ?? 0), nivel: num(d.nivel, 100),
         naturaleza: nombreNaturaleza(num(d.naturaleza, 24) ?? 99), habilidad: nombreHabilidad(num(d.habilidad, 400) ?? 0), ruta,
         ...(d.variocolor === true && { variocolor: true }) };
-      if ((e.tipo === 'salvaje' || e.tipo === 'captura') && ruta) for (const k of ['primero', 'repetido', 'fuera']) if (d[k] === true) datos[k] = true;
+      if ((e.tipo === 'salvaje' || e.tipo === 'captura') && ruta) for (const k of ['primero', 'repetido', 'fuera', 'segunda']) if (d[k] === true) datos[k] = true;
       if (e.tipo === 'muerte' || e.tipo === 'muerto_pelea') {
         const motivo = noCuenta({ medallas: num(d.medallas, 24) ?? jug.medallas, liga: d.liga === true }, reglas);
         if (motivo && e.tipo === 'muerto_pelea') continue;
@@ -225,6 +231,7 @@ async function registrar(jug: any, ses: any, lista: any) {
 async function latido(jug: any, c: any) {
   const s = await sesionViva(jug, c);
   await registrar(jug, s, c.eventos);
+  if (Array.isArray(c.equipo)) await OVERLAY.ponerEquipo(jug.id, c.equipo).catch((e: any) => console.error(e));
   return vidasDe(jug);
 }
 
@@ -284,6 +291,7 @@ async function sincronizar(jug: any, sesion: string | null, a: any, { restaurar 
     if (ins.length) await suceso(jug.id, sesion, 'muerte', datos);
   }
   await q(db.from('jugadores').update({ medallas: a.medallas, medallas_max: a.medallasMax, insignias: a.gen === 4 ? a.insignias ?? null : null, tiempo: a.tiempo, ultimo_guardado: new Date().toISOString() }).eq('id', jug.id));
+  await OVERLAY.ponerEquipo(jug.id, a.equipo).catch((e: any) => console.error(e));
 }
 
 /** sustituye: la partida a la que reemplaza, para que varias cartas seguidas no echen a las que guardó el jugador. */
@@ -304,7 +312,7 @@ const leerPartida = async (p: any, perfil: string) => {
   if (!a.valida) throw new Fallo(422, 'Tu partida guardada no se puede leer. Avisa a un administrador.');
   return { sav, a };
 };
-/** Guarda la partida con el premio ya escrito. claves: { regalo, origen } de un Pokémon recibido, o { antes, ahora } de uno que cambia de clave. */
+/** Guarda la partida con el premio ya escrito. claves: { regalo, origen } de un Pokémon recibido, o { antes, ahora, cambio } de uno que cambia de clave, con lo que hay que corregir en su captura. */
 async function archivarPremio(jug: any, previa: any, sav: Uint8Array, perfil: string, claves: any) {
   const a: any = analizarPartida(sav, perfil); if (!a.valida) throw new Error('La partida con el premio no es válida: ' + a.motivo);
   const gz = new Uint8Array(await new Response(new Blob([sav as any]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
@@ -315,7 +323,7 @@ async function archivarPremio(jug: any, previa: any, sav: Uint8Array, perfil: st
   // El premio ya está dado: si falla lo que queda, la carta no se devuelve. La lista de capturas se pone al día sola en el siguiente guardado
   try {
     await expulsar(jug, 'premio');   // por si ha abierto el juego mientras tanto, con la partida de antes
-    if (claves?.antes) for (const t of ['capturas', 'muertes']) await q(db.from(t).update({ clave: claves.ahora, ...(t === 'capturas' && { variocolor: true }) }).eq('jugador', jug.id).eq('clave', claves.antes));
+    if (claves?.antes) for (const t of ['capturas', 'muertes']) await q(db.from(t).update({ clave: claves.ahora, ...(t === 'capturas' && claves.cambio) }).eq('jugador', jug.id).eq('clave', claves.antes));
     await sincronizar(jug, null, a, { regalo: claves?.regalo, origen: claves?.origen });
   } catch (e) { console.error(e); }
 }
@@ -589,6 +597,7 @@ const ADMIN: Record<string, (c: any, quien: string) => Promise<unknown>> = {
     await expulsar(j, 'reiniciado'); await vaciarAlmacen(j.id);
     for (const t of ['partidas', 'capturas', 'muertes', 'cartas_jugador', 'cofres']) await q(db.from(t).delete().eq('jugador', j.id));
     await q(db.from('jugadores').update({ tiradas: 0, intercambios: 0, medallas_premiadas: 0, entrenadores_ganados: '', iniciales_dados: false, medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq('id', j.id));
+    await OVERLAY.ponerEquipo(j.id, []);
     await suceso(j.id, null, 'jugador_reiniciado');
     return { ok: true };
   },
@@ -609,6 +618,7 @@ async function borrarPartida(j: any, quien: string) {
   await expulsar(j, 'borrada'); await vaciarAlmacen(j.id);
   for (const t of ['partidas', 'capturas']) await q(db.from(t).delete().eq('jugador', j.id));
   await q(db.from('jugadores').update({ iniciales_dados: false, medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq('id', j.id));
+  await OVERLAY.ponerEquipo(j.id, []);
   await suceso(j.id, null, 'partida_borrada', { quien, tiempo: p.tiempo, medallas: p.medallas });
   return { ok: true };
 }
@@ -618,9 +628,10 @@ async function borrar_partida(jug: any) {
   return borrarPartida(jug, 'jugador');
 }
 
-const CARTAS = crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultimaPartida, leerPartida, archivarPremio, gastadas });
-Object.assign(ADMIN, CARTAS.ADMIN);
-const JUGADOR: Record<string, (j: any, c: any) => Promise<unknown>> = { iniciar, latido, guardar, cerrar, borrar_partida, ...CARTAS.JUGADOR };
+const CARTAS = crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultimaPartida, leerPartida, archivarPremio, estadoRutas });
+const OVERLAY = crearOverlay({ db, q, Fallo, ultimaPartida, leerPartida });
+Object.assign(ADMIN, CARTAS.ADMIN, OVERLAY.ADMIN);
+const JUGADOR: Record<string, (j: any, c: any) => Promise<unknown>> = { iniciar, latido, guardar, cerrar, borrar_partida, ...CARTAS.JUGADOR, ...OVERLAY.JUGADOR };
 
 export async function atender(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });

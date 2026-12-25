@@ -152,6 +152,22 @@ test('rutas: un repetido no gasta la ruta salvo que se capture; el variocolor si
   assert.deepEqual(ver(5, { especie: 165 }), ['salvaje']);
 });
 
+test('rutas: con la carta de repetir una captura fallida solo cuenta esa especie, y una vez', () => {
+  const j = viaje({ balls: true, rutas: ['Ruta 29', 'Ruta 30'], segundas: [{ ruta: 'Ruta 29', especie: 16 }], especies: [18] });   // aunque ya tenga su línea
+  const ver = (pid, o, atrapa) => { const s = salvaje(pid, o); j.paso(8, [s]); if (atrapa) j.paso(4, [salvaje(pid, { ...o, lugar: 177 })]); j.est.x++; j.paso(3); return j.suc.splice(0).filter(x => ['salvaje', 'captura'].includes(x[0])).map(([t, d]) => t + ['primero', 'segunda', 'fuera'].filter(k => d[k]).map(k => ':' + k).join('')); };
+  j.est.mapa = R30; j.paso(3); assert.deepEqual(ver(1, {}, true), ['salvaje', 'captura:fuera']);                       // en otra ruta no vale
+  j.est.mapa = R29; j.paso(3); assert.deepEqual(ver(2, { especie: 19 }, true), ['salvaje', 'captura:fuera']);          // otro Pokémon tampoco
+  assert.deepEqual(ver(3, {}, true), ['salvaje:primero:segunda', 'captura']); assert.deepEqual(ver(4, {}, true), ['salvaje', 'captura:fuera']);
+});
+
+test('guardar sin moverse tras un combate lo cierra: no es salir del juego en mitad de él', () => {
+  const j = viaje({ balls: true }); j.est.mapa = R30; j.paso(3); j.paso(8, [salvaje(1)]); const fin = () => j.suc.splice(0).map(([t, d]) => t + (d.resultado ? ':' + d.resultado : ''));
+  j.r.guardado(j.est.tiempo - 20); assert.deepEqual(fin(), ['salvaje']);               // ese guardado es de antes del combate
+  j.r.guardado(j.est.tiempo); assert.deepEqual(fin(), ['no_capturado:escapado']);       // el salvaje sigue en la memoria
+  j.paso(5, [salvaje(1)]); j.r.terminar(); assert.deepEqual(fin(), []);
+  const k = juego({ balls: true }); k.paso(2); k.paso(8, [rival(1)]); k.r.guardado(k.est.tiempo); k.paso(4, [rival(1)]); k.r.terminar(); assert.deepEqual(k.tipos(), ['combate', 'combate_fin:terminado']);
+});
+
 test('medallas: se sabe cuál es la nueva, también en Kanto', () => {
   const j = juego({ medallas: 1, balls: true }); j.est.medallas = 1; j.paso(2); assert.deepEqual(j.suc, []);
   j.est.medallas = 0b100001; j.paso(1); assert.deepEqual([j.suc[0][1].total, j.suc[0][1].nuevas], [2, [5]]);

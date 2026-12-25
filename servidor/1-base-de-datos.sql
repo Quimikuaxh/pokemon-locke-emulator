@@ -174,6 +174,7 @@ create table if not exists public.cofres (
   dado timestamptz not null default now(),
   abierto timestamptz
 );
+alter table public.cofres add column if not exists cartas int check (cartas between 1 and 10);   -- cuántas salen; nulo, las que digan los ajustes
 create index if not exists cofres_jugador on public.cofres (jugador, id);
 create index if not exists cofres_abierto on public.cofres (abierto desc) where abierto is not null;
 -- Las que han tocado. Llevan su propia copia: cambiar o borrar una carta no cambia las que ya están repartidas
@@ -197,6 +198,22 @@ create table if not exists public.ruleta (
   activa boolean not null default true
 );
 
+-- El overlay para OBS de cada jugador que lo quiera. Quien tenga la clave ve su equipo, sin entrar
+create table if not exists public.overlays (
+  jugador uuid primary key references public.jugadores on delete cascade,
+  clave text not null unique check (clave ~ '^[0-9a-f]{32}$'),
+  camara boolean not null default true,
+  capturas boolean not null default true,    -- si enseña cada captura y cada muerte cuando pasan
+  muertes boolean not null default true,
+  equipo jsonb not null default '[]'
+);
+-- El dibujo que va detrás, el mismo para todos: uno con sitio para la cámara y otro sin él
+create table if not exists public.fondos (
+  variante text primary key check (variante in ('con','sin')),
+  datos text not null,                       -- la imagen, como data:image/…;base64
+  version uuid not null
+);
+
 -- ───────────── Permisos: por defecto nadie ve nada ─────────────
 create or replace function public.es_admin() returns boolean
 language sql stable security definer set search_path = '' as
@@ -205,7 +222,7 @@ $$ select exists (select 1 from public.admins where user_id = auth.uid()) $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['config','admins','jugadores','sesiones','eventos','partidas','capturas','muertes','randomizados','notificaciones_leidas','datos_rom','cartas','cofres','cartas_jugador','ruleta'] loop
+  foreach t in array array['config','admins','jugadores','sesiones','eventos','partidas','capturas','muertes','randomizados','notificaciones_leidas','datos_rom','cartas','cofres','cartas_jugador','ruleta','overlays','fondos'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant select on public.%I to authenticated', t);
@@ -223,6 +240,24 @@ create or replace view public.publico_config as
 
 revoke all on public.publico_config from anon, authenticated;
 grant select on public.publico_config to anon, authenticated;
+
+-- ───────────── Overlay para OBS: público solo para quien tenga la clave ─────────────
+create or replace function public.overlay(direccion text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('nick', j.nick, 'camara', o.camara, 'equipo', o.equipo,
+    'fondo', (select f.version from public.fondos f where f.variante = case when o.camara then 'con' else 'sin' end),
+    'avisos', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'tipo', e.tipo, 'especie', e.datos->'especie', 'nombre', e.datos->'pokemon', 'nivel', e.datos->'nivel', 'variocolor', e.datos->'variocolor') order by e.id)
+      from (select * from public.eventos u where u.jugador = o.jugador order by u.id desc limit 50) e   -- se pregunta cada pocos segundos: no se recorre todo su registro
+      where e.momento > now() - interval '2 minutes'
+        and ((o.capturas and e.tipo = 'captura') or (o.muertes and e.tipo = 'muerte' and not e.datos ? 'no_cuenta'))), '[]'))
+  from public.overlays o join public.jugadores j on j.id = o.jugador and j.activo
+  where o.clave = direccion $$;
+create or replace function public.overlay_fondo(direccion text) returns text
+language sql stable security definer set search_path = '' as $$
+  select f.datos from public.overlays o join public.jugadores j on j.id = o.jugador and j.activo
+  join public.fondos f on f.variante = case when o.camara then 'con' else 'sin' end where o.clave = direccion $$;
+revoke all on function public.overlay(text), public.overlay_fondo(text) from public;
+grant execute on function public.overlay(text), public.overlay_fondo(text) to anon, authenticated;
 
 -- ───────────── Clasificación: solo para administradores ─────────────
 -- security_invoker: se leen con los permisos de quien pregunta, así que valen las políticas de las tablas
@@ -254,7 +289,8 @@ create or replace view public.notificaciones with (security_invoker = true) as
   from public.eventos e
   where e.tipo in ('muerto_pelea', 'sin_guardar')
      or (e.tipo = 'partida_guardada' and e.datos->'avisos' is not null and e.datos->'avisos' <> '[]'::jsonb)
-     or (e.tipo = 'captura' and e.datos->>'fuera' = 'true');
+     or (e.tipo = 'captura' and e.datos->>'fuera' = 'true')
+     or (e.tipo = 'carta_usada' and e.datos->>'manual' = 'true');
 revoke all on public.notificaciones from anon, authenticated;
 grant select on public.notificaciones to authenticated;
 

@@ -51,6 +51,22 @@ for (const id of ['hgss', 'bw']) {
     }
   });
 
+  test(`${id}: cambiar la naturaleza o la habilidad conserva lo demás, y curar levanta al caído`, () => {
+    const gen = PERFILES[id].gen, evs = [4, 252, 0, 100, 0, 8], [s, p] = abrir(id, { equipo: [pokemon({ pid: 0x1234567B, especie: 16, gen, naturaleza: 7, nivel: 50, evs, habilidad: 77, ps: 0, psMax: 120, estado: 8 })], cajas: [pokemon({ pid: 0x00C0FF01, especie: 19, gen, naturaleza: 3, habilidad: 51 })] });
+    const antes = analizarPartida(s, id), limpio = m => ({ ...m, pid: 0, clave: '', naturaleza: 0, habilidad: 0 });
+    for (const [i, m] of [antes.equipo[0], antes.cajas[0]].entries()) {
+      const r = p.naturaleza(DATOS, m.clave, 13), a = ver(p, id), d = [...a.equipo, ...a.cajas].find(x => x.clave === r.clave);
+      assert.equal(d.naturaleza, 13); assert.deepEqual(limpio(d), limpio(m)); assert.equal(d.habilidad, m.habilidad); assert.equal(d.variocolor, m.variocolor); if (gen === 5) assert.equal(r.clave, m.clave);
+      const h = p.habilidad(DATOS, r.clave), b = ver(p, id), e = [...b.equipo, ...b.cajas].find(x => x.clave === h.clave), bit = gen === 5 ? e.pid >>> 16 & 1 : e.pid & 1;
+      assert.deepEqual([e.habilidad, bit, e.naturaleza], i ? [77, 1, 13] : [51, 0, 13]); assert.deepEqual(limpio(e), limpio(m));
+      assert.throws(() => p.naturaleza(DATOS, 'ffffffff-ffffffff', 1), /ya no está/);
+      if (!i) { p.curar(h.clave); const c = ver(p, id).equipo[0]; assert.deepEqual([c.ps, c.psMax, c.envenenado], [120, 120, false]); } else p.curar(h.clave);
+    }
+    const [, q] = abrir(id, { equipo: [pokemon({ pid: 9, especie: 100, gen, habilidad: 43 })] }); q.objeto(17, 5); assert.deepEqual([q.tiene(17), q.tiene(50)], [5, 0]);
+    // Las características del equipo se rehacen con su entrenamiento: el juego no lo hace al cargar
+    assert.deepEqual(caracteristicas([100, 100, 100, 100, 100, 100], 0x3FFFFFFF, 100, 3, [0, 252, 0, 0, 0, 0]).slice(1), [328, 236, 236, 212, 236].map((x, i) => [Math.floor(299 * 1.1), 236, 236, 212, 236][i]));
+  });
+
   test(`${id}: cambiar uno por otro, en el mismo hueco y con su nivel`, () => {
     const gen = PERFILES[id].gen, exp = experiencia(3, 30) + 5, [s, p] = abrir(id, { equipo: [pokemon({ pid: 9, especie: 16, gen }), pokemon({ pid: 0x1234567B, especie: 16, gen, objeto: 50, nivel: 30, exp, ps: 3, psMax: 60, estado: 8 })], cajas: [pokemon({ pid: 77, especie: 19, gen, exp })] }), antes = analizarPartida(s, id);
     const r = p.cambiar(DATOS, antes.equipo[1].clave, { especie: 17, naturaleza: 3 }, 126), t = p.cambiar(DATOS, antes.cajas[0].clave, { especie: 100 }), a = ver(p, id), m = a.equipo[1], ps = caracteristicas([55, 55, 50, 55, 45, 65], m.ivs, 30, 3)[0];

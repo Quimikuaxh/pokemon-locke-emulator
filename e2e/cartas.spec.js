@@ -130,7 +130,7 @@ test('repetir una ruta, y con el juego abierto no se puede ni se pierde la carta
   expect(rutas).toEqual(['Ruta 30']);
 });
 
-test('la ruleta: se crea en el panel, se dan tiradas y el premio pasa a la mano', async ({ page }) => {
+test('la ruleta: se crea en el panel, se dan tiradas y una vida se aplica al momento', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); await preparar(page);
   await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Premios' }).click();
   const nuevo = page.locator('form', { has: page.getByRole('heading', { name: 'Nuevo premio' }) });
@@ -141,11 +141,20 @@ test('la ruleta: se crea en el panel, se dan tiradas y el premio pasa a la mano'
   await expect(page.getByText('1 tirada para 1 jugador.')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
   await page.goto('/jugar.html'); await page.getByRole('button', { name: /Girar la ruleta/ }).click();
-  const d = page.getByRole('dialog'); await d.getByRole('button', { name: 'Girar' }).click(); await expect(d.getByText('¡Vida extra! Ya lo tienes entre tus cartas.')).toBeVisible();
+  const d = page.getByRole('dialog'); await d.getByRole('button', { name: 'Girar' }).click(); await expect(d.getByText('¡Vida extra! Recuperas una vida.')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
   await d.getByRole('button', { name: 'Cerrar' }).click(); await expect(page.getByRole('button', { name: /Girar la ruleta/ })).toHaveCount(0);
-  await (await usar(page, 'Vida extra')).getByRole('button', { name: 'Usar la carta' }).click(); await expect(page.locator('.aviso.bien, [role=status]').getByText('Recuperas una vida.')).toBeVisible();
-  const e = await estado(page); expect([e.vidas, e.jugador.tiradas]).toEqual([11, 0]); expect(e.eventos.map(x => x.tipo)).toEqual(['premios_dados', 'ruleta', 'carta_usada']);
+  await expect(page.locator('.enmano')).toHaveCount(0);
+  const e = await estado(page); expect([e.vidas, e.jugador.tiradas]).toEqual([11, 0]); expect(e.eventos.map(x => x.tipo)).toEqual(['premios_dados', 'ruleta']);
+});
+
+test('la ruleta: un cofre se puede abrir en el acto, y una menta se guarda para usarla después', async ({ page }) => {
+  const girar = async dice => { await page.getByRole('button', { name: /Girar la ruleta/ }).click(); const d = page.getByRole('dialog'); await d.getByRole('button', { name: 'Girar' }).click(); await expect(d.getByText(dice)).toBeVisible(); await d.getByRole('button', { name: 'Cerrar' }).click(); };
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await preparar(page, { ruleta: [{ nombre: 'Cofre de 2', efecto: { tipo: 'premios', que: 'cofres', n: 1, cartas: 2 } }], jugador: { tiradas: 2 } }); await page.reload();
+  await girar('¡Cofre de 2! Recibes 1 cofre.'); await expect(page.getByRole('button', { name: /Abrir un cofre/ })).toBeVisible(); await expect(page.locator('.enmano')).toHaveCount(0);
+  await page.evaluate(async () => { const { transaccion } = await import('/js/prueba/falso.js'); await transaccion(d => { d.ruleta = [{ id: 1, nombre: 'Menta firme', color: '#3f7fc4', peso: 1, activa: true, efecto: { tipo: 'naturaleza', naturaleza: 3 } }]; }); });
+  await page.reload(); await girar('¡Menta firme! Guardado en «Premios de la ruleta»: úsalo cuando quieras.');
+  await expect(page.getByRole('region', { name: 'Premios de la ruleta' }).locator('.enmano')).toHaveCount(1); await expect(page.getByRole('region', { name: 'Cartas', exact: true })).toHaveCount(0);
 });
 
 test('si no toca nada, se gasta la tirada y no deja carta; y sin tiradas no se puede', async ({ page }) => {

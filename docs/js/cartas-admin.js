@@ -12,10 +12,12 @@ import { premiables } from './nucleo/entrenadores.js';
 import { ESPECIES, NATURALEZAS } from './nucleo/datos.js';
 import { PERFILES } from './nucleo/partida.js';
 
-const TIPOS = { objetos: 'Objetos y dinero', pokemon: 'Un Pokémon', variocolor: 'Convertir un Pokémon en variocolor', vida: 'Recuperar vidas', ruta: 'Repetir la captura de una ruta' };
+const TIPOS = { objetos: 'Objetos y dinero', pokemon: 'Un Pokémon', variocolor: 'Convertir un Pokémon en variocolor', naturaleza: 'Cambiar la naturaleza de un Pokémon', habilidad: 'Cambiar la habilidad de un Pokémon', revivir: 'Revivir a un Pokémon', vida: 'Ganar o perder vidas', dar_vida: 'Dar una vida a otro jugador', ruta: 'Repetir la captura de una ruta', premios: 'Cofres, tiradas o wondertrades', sorteo: 'Una cosa al azar entre varias', manual: 'Lo aplica la administración' };
+const EN_SORTEO = { objetos: TIPOS.objetos, vida: TIPOS.vida, premios: TIPOS.premios, nada: 'Nada' };
 const COSAS = { cofres: ['cofre', 'cofres'], tiradas: ['tirada', 'tiradas'], intercambios: ['wondertrade', 'wondertrades'] };
 // De la 1.ª a la 5.ª generación
 const INICIALES = [[1, 4, 7], [152, 155, 158], [252, 255, 258], [387, 390, 393], [495, 498, 501]];
+const LEGENDARIOS = { true: 'Pueden tocar', false: 'No tocan', solo: 'Solo legendarios' };   // los de portada, nunca: no son legales
 const COLORES = ['#d9573f', '#d98a2b', '#4b9a5b', '#2f8f8f', '#3f7fc4', '#8a5cc0', '#c0568f', '#5b6675'];
 const opciones = (l, v) => Object.entries(l).map(([k, t]) => h('option', { value: k, selected: String(v) === k }, t));
 const lista = async t => { const { data, error } = await t; if (error) throw new Error(error.message); return data; };
@@ -71,33 +73,56 @@ export async function panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }) {
     const PARTES = {
       objetos() {
         const lista = editorObjetos(objetos, e0.objetos, { alCambiar: () => pintar() }), dinero = numero('Dinero', e0.dinero || 0, 999999, 0);
-        leerEfecto = firme => ({ objetos: lista.lee(firme), dinero: +dinero.value });
-        return [...lista.nodos, h('div', { class: 'campos' }, h('label', {}, 'Dinero', dinero))];
+        const modo = h('select', {}, opciones({ '': 'Todo lo de la lista', ...(tipos !== EN_SORTEO && { elige: 'El jugador elige uno' }), azar: 'Uno al azar' }, e0.modo || '')), reparto = tipos !== EN_SORTEO && h('select', {}, opciones({ '': 'Quien la usa', elige: 'Quien la usa u otro jugador', ambos: 'Quien la usa y otro jugador' }, e0.reparto || ''));
+        const ver = () => { if (reparto) { reparto.disabled = modo.value === 'elige'; if (reparto.disabled) reparto.value = ''; } }; modo.onchange = () => { ver(); pintar(); }; ver();
+        leerEfecto = firme => ({ objetos: lista.lee(firme), dinero: +dinero.value, ...(modo.value && { modo: modo.value }), ...(reparto?.value && { reparto: reparto.value }) });
+        return [...lista.nodos, h('p', { class: 'suave' }, 'Escribe «Lista» para añadir de golpe bayas, MT, objetos evolutivos, competitivos y demás.'), h('div', { class: 'campos' }, h('label', {}, 'Cuáles se lleva', modo), reparto && h('label', {}, 'Para quién', reparto), h('label', {}, 'Dinero', dinero))];
       },
       pokemon() {
-        const cual = h('select', {}, opciones({ uno: 'Uno concreto', azar: 'Uno al azar', lista: 'El jugador elige entre varios' }, e0.azar ? 'azar' : e0.especies ? 'lista' : 'uno'));
-        const quien = h('input', { list: 'lista-pokemon', value: e0.especie ? ESPECIES[e0.especie] : '', autocomplete: 'off' }), leg = h('input', { type: 'checkbox', checked: e0.legendarios !== false });
+        const cual = h('select', {}, opciones({ uno: 'Uno concreto', azar: 'Uno al azar', lista: 'El jugador elige entre varios', sorteo: 'Uno al azar entre varios' }, e0.azar ? 'azar' : e0.especies ? (e0.sorteo ? 'sorteo' : 'lista') : 'uno'));
+        const quien = h('input', { list: 'lista-pokemon', value: e0.especie ? ESPECIES[e0.especie] : '', autocomplete: 'off' }), leg = h('select', {}, opciones(LEGENDARIOS, e0.legendarios ?? true));
         const varios = h('textarea', { rows: 2, placeholder: 'Nombres separados por comas', autocomplete: 'off' }, (e0.especies || []).map(n => ESPECIES[n]).join(', '));
         const nombres = () => varios.value.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
         const iniciales = h('div', { class: 'fila iniciales' }, INICIALES.map((l, i) => l.every(n => especies.get(ESPECIES[n].toLowerCase())) && h('button', { type: 'button', class: 'chico', onclick: () => { varios.value = [...new Set([...nombres(), ...l.map(n => ESPECIES[n])])].join(', '); pintar(); } }, `Iniciales de ${i + 1}.ª`)));
-        const enUno = h('label', {}, 'Pokémon', quien), enAzar = h('label', { class: 'marca' }, leg, h('span', {}, 'Pueden tocar legendarios')), enLista = h('div', {}, h('label', {}, 'Pokémon entre los que elige', varios), iniciales);
-        const ver = () => { enUno.hidden = cual.value !== 'uno'; enAzar.hidden = cual.value !== 'azar'; enLista.hidden = cual.value !== 'lista'; quien.required = !enUno.hidden; varios.required = !enLista.hidden; }; cual.onchange = () => { ver(); pintar(); }; ver();
+        const enUno = h('label', {}, 'Pokémon', quien), enAzar = h('label', {}, 'Legendarios', leg), enLista = h('div', {}, h('label', {}, 'Pokémon entre los que elige', varios), iniciales), conLista = () => ['lista', 'sorteo'].includes(cual.value);
+        const ver = () => { enUno.hidden = cual.value !== 'uno'; enAzar.hidden = cual.value !== 'azar'; enLista.hidden = !conLista(); enLista.querySelector('label').firstChild.data = cual.value === 'sorteo' ? 'Pokémon que pueden tocar' : 'Pokémon entre los que elige'; quien.required = !enUno.hidden; varios.required = !enLista.hidden; }; cual.onchange = () => { ver(); pintar(); }; ver();
         const nat = h('select', {}, h('option', { value: '' }, 'Al azar'), NATURALEZAS.map((n, i) => h('option', { value: i, selected: e0.naturaleza === i }, n))),
           sexo = h('select', {}, opciones({ '': 'Al azar', m: 'Macho', h: 'Hembra' }, e0.sexo || '')), obj = h('input', { list: 'lista-objetos', value: e0.objeto ? nombreObjeto(e0.objeto) : '', placeholder: 'Ninguno', autocomplete: 'off' }), vario = h('input', { type: 'checkbox', checked: !!e0.variocolor }), perfecto = h('input', { type: 'checkbox', checked: !!e0.perfecto });
         leerEfecto = firme => {
-          const especie = especies.get(quien.value.trim().toLowerCase()) || 0, lista = cual.value === 'lista' && nombres().map(x => ({ x, n: especies.get(x.toLowerCase()) })), falta = lista && lista.find(y => !y.n), objeto = objetos.get(obj.value.trim().toLowerCase()) || 0;
+          const especie = especies.get(quien.value.trim().toLowerCase()) || 0, lista = conLista() && nombres().map(x => ({ x, n: especies.get(x.toLowerCase()) })), falta = lista && lista.find(y => !y.n), objeto = objetos.get(obj.value.trim().toLowerCase()) || 0;
           if (firme && falta) throw new Error(`«${falta.x}» no es un Pokémon de este juego.`); if (firme && cual.value === 'uno' && !especie) throw new Error('Elige un Pokémon de la lista.'); if (firme && obj.value.trim() && !objeto) throw new Error('El objeto que lleva no está en la lista.');
-          return { ...(lista ? { especies: [...new Set(lista.map(y => y.n).filter(Boolean))] } : cual.value === 'azar' ? { azar: true, legendarios: leg.checked } : { especie }), ...(nat.value && { naturaleza: +nat.value }), ...(sexo.value && { sexo: sexo.value }), ...(objeto && { objeto }), variocolor: vario.checked, perfecto: perfecto.checked };
+          return { ...(lista ? { especies: [...new Set(lista.map(y => y.n).filter(Boolean))], ...(cual.value === 'sorteo' && { sorteo: true }) } : cual.value === 'azar' ? { azar: true, legendarios: leg.value === 'solo' ? 'solo' : leg.value === 'true' } : { especie }), ...(nat.value && { naturaleza: +nat.value }), ...(sexo.value && { sexo: sexo.value }), ...(objeto && { objeto }), variocolor: vario.checked, perfecto: perfecto.checked };
         };
-        return [h('div', { class: 'campos' }, h('label', {}, 'Cuál', cual), enUno, h('label', {}, 'Naturaleza', nat), h('label', {}, 'Sexo', sexo), h('label', {}, 'Objeto que lleva', obj)), enLista, enAzar,
+        return [h('div', { class: 'campos' }, h('label', {}, 'Cuál', cual), enUno, enAzar, h('label', {}, 'Naturaleza', nat), h('label', {}, 'Sexo', sexo), h('label', {}, 'Objeto que lleva', obj)), enLista,
           h('label', { class: 'marca' }, vario, h('span', {}, 'Variocolor')), h('label', { class: 'marca' }, perfecto, h('span', {}, 'IV perfectos (31 en todo)')), h('p', { class: 'suave' }, 'Llega al PC a nivel 1, con los 4 primeros ataques y la primera habilidad que tenga en la ROM del jugador.')];
       },
-      vida() { const n = numero('Vidas', e0.cantidad || 1, 99); leerEfecto = () => ({ cantidad: +n.value }); return h('div', { class: 'campos' }, h('label', {}, 'Vidas que recupera', n)); },
-      ruta() { leerEfecto = () => ({}); return h('p', { class: 'suave' }, 'El jugador elige una de las rutas donde ya gastó la captura.'); },
-      nada() { leerEfecto = () => ({}); return h('p', { class: 'suave' }, 'Gasta la tirada y no se lleva nada.'); },
+      vida() { const n = numero('Vidas', e0.cantidad || 1, 99, -99); leerEfecto = () => ({ cantidad: +n.value }); return h('div', { class: 'campos' }, h('label', {}, 'Vidas (con un menos, las pierde)', n)); },
+      ruta() { const v = h('input', { type: 'checkbox', checked: !!e0.mismo }); leerEfecto = () => ({ mismo: v.checked }); return [h('p', { class: 'suave' }, 'El jugador elige una de las rutas donde ya gastó la captura.'), h('label', { class: 'marca' }, v, h('span', {}, 'Solo si falló la captura, y con el mismo Pokémon'))]; },
+      naturaleza() {
+        const cual = h('select', {}, opciones({ '': 'La que elija el jugador', azar: 'Una al azar' }, e0.azar ? 'azar' : ''), NATURALEZAS.map((n, i) => h('option', { value: i, selected: e0.naturaleza === i }, n)));
+        leerEfecto = () => (cual.value === 'azar' ? { azar: true } : cual.value ? { naturaleza: +cual.value } : {});
+        return [h('div', { class: 'campos' }, h('label', {}, 'Qué naturaleza', cual)), h('p', { class: 'suave' }, 'El jugador elige uno de sus Pokémon vivos. Conserva lo demás.')];
+      },
+      habilidad() { leerEfecto = () => ({}); return h('p', { class: 'suave' }, 'El jugador elige uno de sus Pokémon vivos y ve cuál sería la nueva: la otra que tiene su especie en su ROM.'); },
+      revivir() { const v = h('input', { type: 'checkbox', checked: !!e0.vida }); leerEfecto = () => ({ vida: v.checked }); return [h('p', { class: 'suave' }, 'El jugador elige uno de sus muertos que siga en su partida guardada. Vuelve a contar como vivo.'), h('label', { class: 'marca' }, v, h('span', {}, 'Recupera también la vida que costó'))]; },
+      dar_vida() { leerEfecto = () => ({}); return h('p', { class: 'suave' }, 'El jugador elige a quién. Tiene que quedarle al menos una.'); },
+      premios() {
+        const que = h('select', {}, opciones({ cofres: 'Cofres', tiradas: 'Tiradas de ruleta', intercambios: 'Wondertrades' }, e0.que || 'cofres')), n = numero('Cantidad', e0.n || 1, 20), c = h('input', { type: 'number', min: 1, max: 10, value: e0.cartas || '', placeholder: 'Las de siempre' }), enC = h('label', {}, 'Cartas de cada cofre', c);
+        const ver = () => { enC.hidden = que.value !== 'cofres'; }; que.onchange = () => { ver(); pintar(); }; ver();
+        leerEfecto = () => ({ que: que.value, n: +n.value, ...(que.value === 'cofres' && c.value && { cartas: +c.value }) }); return h('div', { class: 'campos' }, h('label', {}, 'Qué recibe', que), h('label', {}, 'Cuántos', n), enC);
+      },
+      manual() { const v = h('input', { type: 'checkbox', checked: !!e0.jugador }); leerEfecto = () => ({ jugador: v.checked }); return [h('p', { class: 'suave' }, 'Para lo que la web no puede hacer sola. Al usarla os llega una notificación. Explica en el texto en qué consiste.'), h('label', { class: 'marca' }, v, h('span', {}, 'El jugador elige a otro jugador'))]; },
+      sorteo() {
+        const filas = h('div', { class: 'sorteo' }), mas = h('button', { type: 'button', class: 'chico', onclick: () => { poner(); pintar(); filas.lastChild.querySelector('select').focus(); } }, 'Añadir resultado');
+        const numerar = () => { [...filas.children].forEach((f, i) => { f.firstChild.textContent = `Resultado ${i + 1}`; }); mas.disabled = filas.children.length >= 10; };
+        const poner = (x = { tipo: 'vida' }) => { const ef = elegirEfecto(x, () => pintar(), EN_SORTEO), f = h('fieldset', {}, h('legend', {}), h('div', { class: 'fila' }, h('label', {}, 'Qué da este', ef.tipo), h('button', { type: 'button', class: 'chico', onclick: () => { f.remove(); numerar(); pintar(); mas.focus(); } }, 'Quitar')), ef.especial); f.lee = ef.lee; filas.append(f); numerar(); };
+        (e0.efectos?.length ? e0.efectos : [{ tipo: 'vida' }, { tipo: 'nada' }]).forEach(x => poner(x));
+        leerEfecto = firme => ({ efectos: [...filas.children].map(f => f.lee(firme)) }); return [h('p', { class: 'suave' }, 'Sale uno, todos con la misma probabilidad.'), filas, mas];
+      },
+      nada() { leerEfecto = () => ({}); return h('p', { class: 'suave' }, 'Se gasta y no se lleva nada.'); },
       variocolor() { leerEfecto = () => ({}); return h('p', { class: 'suave' }, 'El jugador elige uno de sus Pokémon vivos. Conserva sexo, naturaleza, habilidad, nivel y ataques.'); }
     };
-    const cambiar = () => especial.replaceChildren(...[PARTES[tipo.value]()].flat()); tipo.onchange = cambiar; cambiar();
+    const cambiar = () => especial.replaceChildren(...[PARTES[tipo.value]()].flat().filter(Boolean)); tipo.onchange = cambiar; cambiar();
     return { tipo, especial, lee: firme => ({ tipo: tipo.value, ...leerEfecto(firme) }) };
   }
   const paletaDe = (color, pintar) => h('div', { class: 'paleta' }, COLORES.map(x => { const b = h('button', { type: 'button', 'aria-label': 'Color ' + x, onclick: () => { color.value = x; pintar(); } }); b.style.background = x; return b; }));
@@ -161,7 +186,7 @@ export async function panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }) {
     h('p', { class: 'suave' }, 'Los reciben solos al guardar con una medalla nueva. Las que ya tenían antes de cambiar esto no cuentan.'),
     h('div', { class: 'campos' }, h('label', {}, 'Tiradas de ruleta por medalla', h('input', { name: 't', type: 'number', min: 0, max: 10, value: cfg.medalla_tiradas ?? 0, required: true })), h('label', {}, 'Wondertrades por medalla', h('input', { name: 'i', type: 'number', min: 0, max: 10, value: cfg.medalla_intercambios ?? 0, required: true }))),
     h('p', { class: 'suave' }, 'En el wondertrade, el jugador da un Pokémon vivo y recibe otro al azar, con naturaleza al azar y el mismo nivel.'),
-    h('label', { class: 'marca' }, h('input', { type: 'checkbox', name: 'l', checked: cfg.wonder_legendarios !== false }), h('span', {}, 'Pueden tocar legendarios')), h('button', { class: 'principal' }, 'Guardar'));
+    h('label', { class: 'marca' }, h('input', { type: 'checkbox', name: 'l', checked: cfg.wonder_legendarios !== false }), h('span', {}, 'Pueden tocar legendarios')), h('p', { class: 'suave' }, 'Los de portada (Mewtwo, Lugia, Ho-Oh, Groudon…) no salen nunca.'), h('button', { class: 'principal' }, 'Guardar'));
 
   /* ── Premios por ganar a alguien concreto ── */
   const rivales = premiables(cfg.perfil), grupoDe = c => (c === 'Líder' ? 'Líderes de gimnasio' : c === 'Rival' ? 'Rivales' : /^(Alto Mando|Campe)/.test(c) ? 'Alto Mando y campeones' : 'Otros'), grupos = ['Líderes de gimnasio', 'Rivales', 'Alto Mando y campeones', 'Otros'];
@@ -178,5 +203,5 @@ export async function panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }) {
     filasE, h('div', { class: 'fila' }, masE, h('button', { class: 'principal' }, 'Guardar premios')));
 
   const datalist = (id, l) => h('datalist', { id }, l.map(t => h('option', { value: t })));
-  cuerpo.replaceChildren(...[datos, dar, reglas, porEntrenador, reparto, editor, mazo, girable, listaObjetos(objetos), datalist('lista-pokemon', [...especies.values()].map(n => ESPECIES[n]))].filter(Boolean));
+  cuerpo.replaceChildren(...[datos, dar, reglas, porEntrenador, reparto, editor, mazo, girable, ...listaObjetos(objetos, cfg.perfil), datalist('lista-pokemon', [...especies.values()].map(n => ESPECIES[n]))].filter(Boolean));
 }

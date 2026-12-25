@@ -20,7 +20,7 @@ const ocultaVida = g => g.gen === 5;
 const experiencia = g => new Map(g.equipo.map(m => [m.clave, m.exp]));
 
 export class Rastreador {
-  constructor({ propios = [], especies = [], muertos = [], perdonados = [], reglas = null, medallas = null, balls = false, rutas = [], emitir, alLlegar = () => {} }) {
+  constructor({ propios = [], especies = [], muertos = [], perdonados = [], reglas = null, medallas = null, balls = false, rutas = [], segundas = [], emitir, alLlegar = () => {} }) {
     this.propios = new Set(propios);
     this.muertos = new Set(muertos);
     this.reglas = reglas;            // qué muertes cuentan (muertes.js). Sin reglas, todas
@@ -39,6 +39,7 @@ export class Rastreador {
     this.caidos = new Map();
     this.balls = balls;              // ya ha tenido Poké Balls alguna vez
     this.gastadas = new Set(rutas);  // rutas donde ya salió el salvaje que contaba, teniendo Poké Balls
+    this.segundas = new Map(segundas.map(x => [x.ruta, x.especie]));   // rutas gastadas donde una carta deja repetir, solo con esa especie
     this.anunciadas = new Set();
     this.alLlegar = alLlegar;
     this.sitio = { ruta: null, veces: 0 };
@@ -135,7 +136,7 @@ export class Rastreador {
       if (++c.edad <= ASENTAR) c.pos = g.pos;
       c.ausente = [...c.claves].some(k => enfrente.has(k)) ? 0 : c.ausente + 1;
       if (ganados.length) this.#acabar('ganado', ganados);
-      else if (g.pos !== c.pos || nuevos.length || c.ausente >= ESPERA) this.#acabar(c.perdido ? 'perdido' : c.vivos.size && !(ocultaVida(g) && g.dinero > c.dinero) ? 'terminado' : 'ganado');
+      else if (g.pos !== c.pos || nuevos.length || c.ausente >= ESPERA) this.#acabar(this.#saldo(c, g));
     } else {
       // Sin combate a la vista solo se cuentan los importantes: el juego también da por vencidos a grupos enteros por la historia
       for (const n of ganados.filter(n => importante(n, g.gen))) this.emitir('combate_fin', { resultado: 'ganado', entrenadores: [n], lugar: g.lugar });
@@ -144,9 +145,10 @@ export class Rastreador {
     for (const m of nuevos) { this.rivales.set(m.clave, true); this.dudosos.delete(m.clave); }
     while (this.rivales.size > 200) this.rivales.delete(this.rivales.keys().next().value);
     const claves = new Set(nuevos.map(m => m.clave));
-    this.combate = { claves, vivos: new Set(claves), lugar: g.lugar, pos: g.pos, edad: 0, ausente: 0, perdido: false, quienes, dinero: g.dinero };
+    this.combate = { claves, vivos: new Set(claves), lugar: g.lugar, pos: g.pos, edad: 0, ausente: 0, perdido: false, quienes, dinero: g.dinero, tiempo: g.tiempo };
     this.emitir('combate', { ...(quienes.length && { entrenadores: quienes }), rivales: nuevos.slice(0, 12).map(m => ({ especie: m.especie, nivel: m.nivel })), lugar: g.lugar, gen: g.gen });
   }
+  #saldo(c, g) { return c.perdido ? 'perdido' : c.vivos.size && !(ocultaVida(g) && g.dinero > c.dinero) ? 'terminado' : 'ganado'; }
   #acabar(resultado, entrenadores = []) {
     const c = this.combate; if (!c) return;
     this.combate = null;
@@ -234,7 +236,7 @@ export class Rastreador {
       this.propios.add(k); this.lineas.add(lineaDe(s.m.especie));
       // Un repetido no gasta la ruta al salir, pero sí al capturarlo. Fuera de eso y de los variocolores, no contaba
       const ruta = nombreLugar(s.lugar, g.gen), primero = !s.primero && s.repetido && !this.gastadas.has(ruta);
-      if (primero) this.gastadas.add(ruta);
+      if (primero) { this.gastadas.add(ruta); this.segundas.delete(ruta); }
       const fuera = s.cuenta && !s.primero && !primero && !s.m.variocolor;
       this.emitir('captura', { ...ficha(atrapados.get(k)), nivel: s.m.nivel, lugar: s.lugar, ...(primero && { primero }), ...(fuera && { fuera }) });
     };
@@ -247,11 +249,11 @@ export class Rastreador {
       if (n < CONFIRMAR || m.ps === 0) continue;
       this.posibles.delete(k);
       const ruta = nombreLugar(g.lugar, g.gen), cuenta = this.balls && !!ruta, libre = cuenta && !this.gastadas.has(ruta);
-      const repetido = libre && this.lineas.has(lineaDe(m.especie)), primero = libre && !repetido;
-      this.salvajes.set(k, { m, cuenta, repetido, primero, lugar: g.lugar, pos: g.pos, ausente: 0, cero: 0, edad: 0, nuevo: true, exp: experiencia(g) });
+      const segunda = cuenta && !libre && this.segundas.get(ruta) === m.especie, repetido = libre && this.lineas.has(lineaDe(m.especie)), primero = segunda || (libre && !repetido);
+      this.salvajes.set(k, { m, cuenta, repetido, primero, lugar: g.lugar, pos: g.pos, ausente: 0, cero: 0, edad: 0, nuevo: true, tiempo: g.tiempo, exp: experiencia(g) });
       nuevo = true;
-      if (primero) this.gastadas.add(ruta);
-      this.emitir('salvaje', { ...ficha(m), lugar: g.lugar, ...(primero && { primero }), ...(repetido && { repetido }) });
+      if (primero) { this.gastadas.add(ruta); this.segundas.delete(ruta); }
+      this.emitir('salvaje', { ...ficha(m), lugar: g.lugar, ...(primero && { primero }), ...(segunda && { segunda }), ...(repetido && { repetido }) });
     }
     for (const k of this.posibles.keys()) if (!vistos.has(k)) this.posibles.delete(k);
 
@@ -267,7 +269,7 @@ export class Rastreador {
       let final = null;
       if (s.cero >= CONFIRMAR) final = 'debilitado';
       // Se ha movido, ha empezado otro combate o ya no está en memoria: el combate acabó sin captura
-      else if (s.ausente >= PERDER || g.pos !== s.pos || (nuevo && !s.nuevo)) final = ocultaVida(g) && g.equipo.some(m => m.exp > s.exp.get(m.clave)) ? 'debilitado' : 'escapado';
+      else if (s.ausente >= PERDER || g.pos !== s.pos || (nuevo && !s.nuevo)) final = this.#final(s, g);
       s.nuevo = false;
       if (final) this.#cerrar(k, s, final);
     }
@@ -275,6 +277,7 @@ export class Rastreador {
     for (const [k, s] of this.resueltos) if (atrapados.has(k) && !this.propios.has(k)) { capturar(k, s); this.resueltos.delete(k); }
   }
 
+  #final(s, g) { return ocultaVida(g) && g.equipo.some(m => m.exp > s.exp.get(m.clave)) ? 'debilitado' : 'escapado'; }
   #cerrar(k, s, resultado) {
     this.salvajes.delete(k);
     this.resueltos.set(k, s);
@@ -292,6 +295,13 @@ export class Rastreador {
     if (this.empezando && this.propios.size <= 1) { this.propios.clear(); this.lineas.clear(); }   // puede elegir otro inicial
     this.medallas = g ? g.medallas : null;
     this.ultimo = null;
+  }
+
+  /** Ha guardado con ese tiempo de juego. En combate no se puede: los que empezaron antes ya habían acabado, aunque no se haya movido y sigan en la memoria. */
+  guardado(tiempo) {
+    const g = this.ultimo; if (!g) return;
+    for (const [k, s] of this.salvajes) if (s.tiempo < tiempo) this.#cerrar(k, s, this.#final(s, g));
+    if (this.combate?.tiempo < tiempo) this.#acabar(this.#saldo(this.combate, g));
   }
 
   /** Al cerrar el juego: lo que siga abierto queda sin capturar. */

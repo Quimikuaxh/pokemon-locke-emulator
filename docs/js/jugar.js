@@ -10,6 +10,7 @@ import { crearPar, recibirLlave, cifrar, descifrar } from './nucleo/cifrado.js';
 import { crearAvisos } from './avisos.js';
 import { crearMandos } from './mandos.js';
 import { panelCofres } from './cofres.js';
+import { panelOverlay } from './overlay.js';
 
 pie();
 const app = $('#app');
@@ -64,13 +65,14 @@ async function elegirRom(aviso) {
   const input = h('input', { type: 'file', accept: '.nds', hidden: true, onchange: () => input.files[0] && usar(input.files[0]) });
   if (guardada) botones.push(h('button', { class: 'principal', onclick: () => usar(guardada.archivo, guardada.sha) }, 'Continuar con ' + guardada.nombre));
   botones.push(h('button', { class: guardada ? '' : 'principal', onclick: () => input.click() }, guardada ? 'Elegir otro archivo' : 'Elegir archivo .nds'));
-  const cofres = panelCofres(async e => { if (!caducada(e)) return false; await salir(); await empezar(e.message); return true; }); cofres.cargar();
+  const alFallar = async e => { if (!caducada(e)) return false; await salir(); await empezar(e.message); return true; };
+  const cofres = panelCofres(alFallar); cofres.cargar();
   app.replaceChildren(h('div', { class: 'antes' }, h('section', { class: 'panel' },
     h('h2', {}, 'Elige la ROM del locke'),
     h('p', {}, 'Es el archivo .nds de tu copia del juego. Se queda en tu navegador: no se sube a ningún sitio. Tiene que ser exactamente la misma que han elegido los administradores.'),
     err, h('div', { class: 'fila', style: 'margin-top:1rem' }, botones.filter(b => b !== borrar), input), progreso,
     h('ul', { class: 'suave' }, h('li', {}, 'Tu partida se guarda en el servidor cuando guardas dentro del juego.'), h('li', {}, 'Se registran tus sesiones, encuentros, capturas y muertes para los administradores.')),
-    h('div', { class: 'fila' }, borrar)), cofres.nodo));
+    h('div', { class: 'fila' }, borrar)), cofres.nodo, panelOverlay(alFallar)));
 }
 
 const resumen = b => { const u = new Uint32Array(b.buffer, b.byteOffset, b.byteLength >> 2); let a = 0x811C9DC5, c = 7; for (let i = 0; i < u.length; i++) { a = Math.imul(a ^ u[i], 0x01000193); c = (Math.imul(c, 31) + u[i]) | 0; } return a + ':' + c; };
@@ -122,9 +124,9 @@ async function jugar(sitio, p, llave) {
   volumen.value = Math.round(juego.volumen() * 20) * 5; pintarVolumen(); ajustes.disabled = false;
 
   /* ── Sucesos ── */
-  let cola = [], enviando = false, ultimoEnvio = Date.now();
+  let cola = [], enviando = false, ultimoEnvio = Date.now(), enOverlay = null;   // enOverlay: el equipo que ya enseña su overlay de OBS
   let contaba = null, quitarRuta = () => {};
-  const rastro = new Rastreador({ propios: p.propios, especies: p.especies, muertos: p.muertos, perdonados: p.perdonados, reglas: p.reglas, medallas: p.medallas, balls: p.balls, rutas: p.rutas, alLlegar: rutaNueva, emitir: (tipo, datos) => {
+  const rastro = new Rastreador({ propios: p.propios, especies: p.especies, muertos: p.muertos, perdonados: p.perdonados, reglas: p.reglas, medallas: p.medallas, balls: p.balls, rutas: p.rutas, segundas: p.segundas, alLlegar: rutaNueva, emitir: (tipo, datos) => {
     cola.push({ uid: uid(), tipo, datos, momento: new Date().toISOString() });
     // El recordatorio de la ruta sobra en cuanto se resuelve el encuentro que contaba
     if (tipo === 'salvaje' && datos.primero) contaba = datos.clave;
@@ -144,9 +146,10 @@ async function jugar(sitio, p, llave) {
   };
   async function latir() {
     if (enviando || subiendo || fin) return;
-    if (!cola.length && Date.now() - ultimoEnvio < 60000) return;
+    const equipo = p.overlay && rastro.ultimo ? rastro.ultimo.equipo.map(({ clave, especie, nivel, ps, variocolor, esHuevo }) => ({ clave, especie, nivel, ps, variocolor, esHuevo })) : null, visto = equipo && JSON.stringify(equipo.map(m => ({ ...m, ps: m.ps === 0 })));
+    if (!cola.length && visto === enOverlay && Date.now() - ultimoEnvio < 60000) return;
     enviando = true; const lote = cola.slice(0, 100);
-    try { const r = await llamar('latido', { sesion: p.sesion, tiempo: jugado(), eventos: lote }); cola.splice(0, lote.length); ultimoEnvio = Date.now(); red.hidden = true; if (!cola.length) ponerVidas(r); }
+    try { const r = await llamar('latido', { sesion: p.sesion, tiempo: jugado(), eventos: lote, ...(visto !== enOverlay && { equipo }) }); cola.splice(0, lote.length); enOverlay = visto; ultimoEnvio = Date.now(); red.hidden = true; if (!cola.length) ponerVidas(r); }
     catch (e) { ultimoEnvio = Date.now(); fallo(e); } finally { enviando = false; }
   }
 
@@ -172,7 +175,7 @@ async function jugar(sitio, p, llave) {
     const datos = s.slice(0, 0x80000), a = analizarPartida(datos, p.perfil), quieta = r === anterior;
     anterior = r; aMedias = a.motivo === 'a medio guardar'; pendiente = a.valida; pintarEstado();
     if (!a.valida || !quieta) return;
-    subiendo = true; pintarEstado();
+    subiendo = true; pintarEstado(); rastro.guardado(a.tiempo);
     while (enviando) await new Promise(x => setTimeout(x, 100));
     const lote = cola.slice(0, 100);
     try {

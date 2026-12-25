@@ -43,11 +43,11 @@ export function experiencia(crece, n) {
 
 export function nivelDe(crece, exp) { let n = 1; while (n < 100 && experiencia(crece, n + 1) <= exp) n++; return n; }
 
-/** PS, ataque, defensa, velocidad, at. esp. y def. esp. de uno sin entrenar. ivs: los 30 bits, en ese mismo orden. */
-export function caracteristicas(base, ivs, nivel, nat) {
+/** PS, ataque, defensa, velocidad, at. esp. y def. esp. ivs: los 30 bits, en ese mismo orden. evs: igual, uno por característica. */
+export function caracteristicas(base, ivs, nivel, nat, evs = []) {
   const sube = nat / 5 | 0, baja = nat % 5;
   return base.map((b, i) => {
-    const x = Math.floor((2 * b + (ivs >>> i * 5 & 31)) * nivel / 100);
+    const x = Math.floor((2 * b + (ivs >>> i * 5 & 31) + Math.floor((evs[i] || 0) / 4)) * nivel / 100);
     if (!i) return b === 1 ? 1 : x + nivel + 10;   // Shedinja
     return Math.floor((x + 5) * (sube === baja ? 10 : i - 1 === sube ? 11 : i - 1 === baja ? 9 : 10) / 10);
   });
@@ -57,6 +57,10 @@ export function caracteristicas(base, ivs, nivel, nat) {
 export function primerosAtaques(datos, especie) {
   const n = datos.especies[especie].n;
   return [...new Set(n.filter((_, i) => i % 2))].slice(0, 4);
+}
+/** Cuál de las dos habilidades de su especie (0 o 1) no es la que tiene, o null si solo hay una. */
+export function otraHabilidad(datos, especie, tiene) {
+  const [a, z] = datos.especies[especie]?.h || []; return !a || !z || a === z ? null : a === tiene ? 1 : 0;
 }
 export const primeraHabilidad = (datos, especie) => datos.especies[especie].h.find(Boolean) || 0;
 
@@ -153,6 +157,24 @@ export function abrirPartida(original, perfil, azar = alAzar) {
     }
     throw new NoSePuede('Ese Pokémon ya no está en la partida guardada.');
   }
+  /** Cambia el color, la naturaleza o la habilidad sin tocar lo demás. Casi todo sale del número de personalidad, así que hay que buscarle otro. */
+  function rehacer(datos, clave, { vario, nat, cual }) {
+    const { o, tam, c } = buscar(clave), viejo = u32(c, 0), suyo = u32(c, 0x0C), especie = u16(c, 8), s = datos.especies[especie]?.s, bit = p => (g5 ? p >>> 16 & 1 : p & 1);
+    if (u32(c, 0x38) >>> 30 & 1) throw new NoSePuede('Los huevos no se pueden cambiar.');
+    const gusano = p => (p >>> 16) % 10 < 5;   // de esto depende en qué evoluciona Wurmple
+    const suNat = nat ?? (g5 ? c[0x41] : viejo % 25), suBit = cual ?? bit(viejo), color = vario ?? esVario(viejo, suyo);
+    const vale = p => (g5 || p % 25 === suNat) && bit(p) === suBit && sexoDe(s, p) === sexoDe(s, viejo) && (especie !== 265 || gusano(p) === gusano(viejo));
+    if (color !== esVario(viejo, suyo) || !vale(viejo)) p32(c, 0, buscarPid(suyo, color, vale, azar));
+    if (g5) c[0x41] = suNat;
+    if (cual !== undefined) { c[0x15] = datos.especies[especie].h[cual]; if (g5) c[0x42] &= ~1; }   // deja de ser la oculta
+    let detras = b.slice(o + TAM_CAJA, o + tam);
+    if (nat !== undefined && detras.length) {
+      const d = mezclarDetras(detras, viejo); caracteristicas(datos.especies[especie].b, u32(c, 0x38), d[4], suNat, c.subarray(0x18, 0x1E)).slice(1).forEach((x, i) => p16(d, 10 + i * 2, x));
+      detras = mezclarDetras(d, viejo);
+    }
+    b.set(cifrarPokemon(c, detras, viejo), o);
+    return { clave: claveDe(c), especie, naturaleza: suNat, habilidad: c[0x15] };
+  }
   const claveDe = c => hex8(u32(c, 0)) + '-' + hex8(u32(c, 0x0C));
 
   return {
@@ -184,16 +206,28 @@ export function abrirPartida(original, perfil, azar = alAzar) {
       return { clave: claveDe(c), caja: (sitio / 30 | 0) + 1 };
     },
 
+    /** Cuántos lleva de un objeto en la mochila. */
+    tiene(n) {
+      const bol = bolsilloDe(perfil, n); if (bol === null) return 0;
+      for (let i = H[bol][0]; i < H[bol][0] + H[bol][1]; i++) if (u16(b, mochila + i * 4) === n) return u16(b, mochila + i * 4 + 2);
+      return 0;
+    },
+
     /** Convierte en variocolor uno del jugador. Cambia su número de personalidad, y con él su clave: devuelve la nueva. */
     variocolor(datos, clave) {
-      const { o, tam, c } = buscar(clave), viejo = u32(c, 0), suyo = u32(c, 0x0C), especie = u16(c, 8), s = datos.especies[especie]?.s;
-      if (u32(c, 0x38) >>> 30 & 1) throw new NoSePuede('Los huevos no se pueden convertir.');
-      if (esVario(viejo, suyo)) throw new NoSePuede('Ese Pokémon ya es variocolor.');
-      const gusano = p => (p >>> 16) % 10 < 5;   // de esto depende en qué evoluciona Wurmple
-      const pid = buscarPid(suyo, true, p => (g5 ? (p >>> 16 & 1) === (viejo >>> 16 & 1) : p % 25 === viejo % 25 && (p & 1) === (viejo & 1)) && sexoDe(s, p) === sexoDe(s, viejo) && (especie !== 265 || gusano(p) === gusano(viejo)), azar);
-      const detras = b.slice(o + TAM_CAJA, o + tam); p32(c, 0, pid);
-      b.set(cifrarPokemon(c, detras, viejo), o);
-      return { clave: claveDe(c), especie };
+      const { c } = buscar(clave); if (esVario(u32(c, 0), u32(c, 0x0C))) throw new NoSePuede('Ese Pokémon ya es variocolor.');
+      return rehacer(datos, clave, { vario: true });
+    },
+    naturaleza: (datos, clave, nat) => rehacer(datos, clave, { nat }),
+    /** Le pone la otra habilidad de su especie en esa ROM. */
+    habilidad(datos, clave) {
+      const { c } = buscar(clave), cual = otraHabilidad(datos, u16(c, 8), c[0x15]); if (cual === null) throw new NoSePuede('Ese Pokémon no tiene otra habilidad.');
+      return rehacer(datos, clave, { cual });
+    },
+    /** Todos los PS y sin problemas de estado. En las cajas no se guarda ninguno de los dos. */
+    curar(clave) {
+      const { o, tam, c } = buscar(clave); if (tam === TAM_CAJA) return;
+      const pid = u32(c, 0), d = mezclarDetras(b.slice(o + TAM_CAJA, o + tam), pid); p32(d, 0, 0); p16(d, 6, u16(d, 8)); b.set(mezclarDetras(d, pid), o + TAM_CAJA);
     },
 
     /** Quita uno del jugador y pone en su mismo hueco otro nuevo de su nivel, con el objeto que llevaba. */

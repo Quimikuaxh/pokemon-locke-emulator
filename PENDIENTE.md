@@ -41,6 +41,7 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 - **Muertes que no cuentan y muertos que pelean.** Hechas (`README.md`, «Muertes»). Falta verlas en el juego: la medalla, la marca de liga pasada y la alerta al pelear con un muerto revivido solo están probadas con memoria fabricada. La marca de la liga sale de pret (4.ª generación) y PKHeX (5.ª).
 - **Cartas y cofres.** Hechos (`README.md`, «Cofres, ruleta y wondertrade»). Falta:
   - sacar de una caja del PC un Pokémon de premio, y uno de nivel 1. En Sacred Gold ya se han visto en el juego los objetos (también 999 de uno), el dinero y un variocolor; en Negro, los objetos y un variocolor; y en los dos, seguir guardando después de un premio en una caja
+  - ver en una partida de verdad los efectos que cambian la partida guardada (naturaleza, habilidad, revivir) y las cartas de repetir ruta: solo se han probado con partidas fabricadas
   - poder poner una imagen propia a cada carta, como en «Cartas Stream». Hoy el dibujo sale solo de lo que da
 - **Música y sonido en la ruleta** (Jose, 25/12/2026). Los premios (nombre, color, peso y qué dan), la rueda que gira y la entrega del premio ya están (`docs/js/ruleta.js`, pestaña «Premios»). Falta:
   - música de fondo mientras está abierta, por ejemplo la del casino de Rojo Fuego y Verde Hoja, con botón para silenciarla que se recuerde, y sonido al girar y al salir el premio
@@ -48,12 +49,7 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 
   El archivo de audio no va en el repositorio, que es público: decidir antes de dónde sale y dónde se guarda. No debe sonar a la vez que el juego.
 - **Premios por ganar a un entrenador.** Hechos (`README.md`, «Cofres, ruleta y wondertrade»). Falta verlos en el juego con un líder, un rival y el Alto Mando: solo se han probado con partidas y combates fabricados. Si la historia da por vencidas a la vez las variantes de un rival, cuentan como un solo combate por guardado.
-- **Overlay de cada jugador para OBS** (Jose, 25/12/2026). Una dirección propia de cada jugador, para ponerla en OBS como fuente de navegador, con los 6 Pokémon de su equipo al día. Lleva:
-  - una plantilla con el sitio del juego, el de la cámara (opcional) y los de los 6 Pokémon, que se pueda exportar para dibujar encima
-  - poder cargar una imagen hecha sobre esa plantilla, que quede como overlay por defecto para que lo use cualquiera
-  - una opción para mostrar cada Pokémon al capturarlo y otra para los muertos cuando mueren
-
-  No es la página para OBS de los cofres, que se quitó porque no tenía sentido tal como estaba. Por decidir antes de empezar: dónde se guardan las imágenes y su tamaño máximo (comparten el límite de 1 GB con las partidas), quién puede cargarlas, y que la dirección enseña el equipo a quien la tenga, así que debe ser difícil de adivinar y poder cambiarse.
+- **Overlay para OBS.** Hecho (`README.md`, «Overlay para OBS»). Decidido por Jose (25/12/2026): la imagen de detrás la carga solo la administración, la misma para todos. Falta verlo en un OBS de verdad y con una partida en marcha, y hacer la imagen.
 - **Ruleta y wondertrade.** Hechos (`README.md`, «Cofres, ruleta y wondertrade») y visto en Sacred Gold un Pokémon recibido en el equipo: ficha, ataques, PS, características, subida de nivel y guardado. Falta hacerlo desde la web en una partida de verdad.
 
 ## Otras plataformas (valorado el 23/12/2026, sin probar)

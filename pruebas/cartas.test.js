@@ -1,7 +1,10 @@
 // Reparto de cartas y comprobación de sus premios.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { girarRuleta, especieAlAzar, sacarCartas, limpiarEfecto, paraEstaRom, limpiarObjetos, limpiarRarezas, limpiarPorEntrenador, premiosPorEntrenador, RAREZAS } from '../servidor/fuente/cartas.ts';
+import { girarRuleta, especieAlAzar, sacarCartas, limpiarEfecto, paraEstaRom, limpiarObjetos, limpiarRarezas, limpiarPorEntrenador, premiosPorEntrenador, RAREZAS, DE_PORTADA } from '../servidor/fuente/cartas.ts';
+import { deLista, enTexto, expandir, LISTAS } from '../docs/js/nucleo/listas.js';
+import { bolsilloDe } from '../docs/js/nucleo/premios.js';
+import { nombreObjeto } from '../docs/js/nucleo/pk.js';
 import { cargoEntrenador, ganadosEn, premiables } from '../docs/js/nucleo/entrenadores.js';
 
 const mazo = [['a', 'comun'], ['b', 'rara'], ['c', 'epica'], ['d', 'legendaria']].map(([id, rareza]) => ({ id, rareza }));
@@ -30,7 +33,10 @@ test('la ruleta sale según los pesos, y el wondertrade no devuelve la misma esp
   const r = [{ id: 1, peso: 1 }, { id: 2, peso: 3 }];
   assert.deepEqual([0, .24, .26, .999].map(x => girarRuleta(r, () => x).id), [1, 1, 2, 2]);
   const d = { especies: [null, ...Array(493).fill({})] }, todas = l => new Set(Array.from({ length: 493 }, (_, i) => especieAlAzar(d, 25, l, () => i / 493)));
-  assert.ok(!todas(true).has(25)); assert.ok(todas(true).has(150)); assert.ok(todas(true).has(493)); assert.ok(!todas(false).has(150)); assert.ok(!todas(false).has(493)); assert.ok(todas(false).has(1));
+  assert.ok(!todas(true).has(25)); assert.ok(todas(true).has(144)); assert.ok(todas(true).has(493)); assert.ok(!todas(false).has(144)); assert.ok(!todas(false).has(493)); assert.ok(todas(false).has(1));
+  // Los de portada no son legales: no salen nunca
+  for (const l of [true, false, 'solo']) for (const n of DE_PORTADA) assert.ok(!todas(l).has(n), n);
+  assert.ok(todas('solo').has(245)); assert.ok(!todas('solo').has(1));
 });
 test('un premio imposible no se puede guardar, y de lo demás solo queda lo que hace falta', () => {
   const limpia = (e, d = datos) => limpiarEfecto(e, 'hgss', d, falla);
@@ -71,4 +77,23 @@ test('premios por entrenador: la primera vez o en cada combate', () => {
   assert.deepEqual(que([], [263]), ['cofres', 'tiradas']); assert.deepEqual(que([263], [264, 265]), ['tiradas']); assert.deepEqual(que([20], [712]), []); assert.deepEqual(que([], [21]), []);
   assert.deepEqual(limpiarPorEntrenador([{ e: 'Líder Pegaso', que: 'cofres', n: '2', x: 1 }], 'hgss', falla), [{ e: 'Líder Pegaso', que: 'cofres', n: 2, cada: false }]);
   for (const x of [null, [{ e: 'Líder Aloe', que: 'cofres', n: 1 }], [{ e: 'Líder Pegaso', que: 'vidas', n: 1 }], [{ e: 'Líder Pegaso', que: 'cofres', n: 0 }], [null], Array(61).fill(r[0])]) assert.throws(() => limpiarPorEntrenador(x, 'hgss', falla));
+});
+
+test('listas de objetos: solo lo que se puede dar en cada juego, y la poción según las medallas', () => {
+  for (const perfil of ['hgss', 'bw']) for (const l of Object.keys(LISTAS)) { const x = deLista(l, perfil); assert.ok(x.length, l); assert.equal(new Set(x).size, x.length, l); for (const n of x) assert.ok(bolsilloDe(perfil, n) !== null && !/n\.º|\(\?\)/.test(nombreObjeto(n)), `${l} ${n}`); }
+  assert.ok(deLista('bayas', 'hgss').every(n => /^Baya /.test(nombreObjeto(n)))); assert.equal(deLista('bayas', 'hgss').length, 64); assert.equal(deLista('mt', 'hgss').length, 92); assert.equal(deLista('piedras', 'hgss').length, 9);
+  assert.ok(!deLista('balls', 'hgss').includes(1)); assert.deepEqual([0, 1, 4, 5, 7, 8, 16].map(m => nombreObjeto(deLista('pocion', 'hgss', m)[0])), ['Poción', 'Superpoción', 'Superpoción', 'Hiperpoción', 'Poción Máxima', 'Restaurar Todo', 'Restaurar Todo']);
+  // Lo concreto manda sobre la lista, y de cada uno lo que quepa
+  const x = expandir([{ l: 'bayas', c: 2 }, { n: 158, c: 5 }], 'hgss'); assert.equal(x.length, 64); assert.equal(x.find(o => o.n === 158).c, 5); assert.equal(expandir([{ l: 'mt', c: 5 }], 'bw')[0].c, 1);
+  assert.deepEqual(enTexto([{ l: 'bayas', c: 2 }, { n: 17, c: 1 }]), ['todas las bayas ×2', 'Poción']);
+});
+test('efectos que piden elegir, van al azar o los aplica la administración', () => {
+  const limpia = e => limpiarEfecto(e, 'hgss', datos, falla), igual = e => assert.deepEqual(limpia({ ...e, sobra: 1 }), e);
+  igual({ tipo: 'objetos', objetos: [{ l: 'bayas', c: 1 }], modo: 'elige' }); igual({ tipo: 'objetos', objetos: [{ n: 17, c: 1 }], reparto: 'ambos' }); igual({ tipo: 'pokemon', azar: true, legendarios: 'solo' }); igual({ tipo: 'pokemon', especies: [1, 2], sorteo: true });
+  igual({ tipo: 'naturaleza' }); igual({ tipo: 'naturaleza', azar: true }); igual({ tipo: 'naturaleza', naturaleza: 3 }); igual({ tipo: 'habilidad' }); igual({ tipo: 'revivir' }); igual({ tipo: 'vida', cantidad: -1 }); igual({ tipo: 'dar_vida' }); igual({ tipo: 'ruta', mismo: true }); igual({ tipo: 'ruta' }); igual({ tipo: 'manual', jugador: true });
+  igual({ tipo: 'premios', que: 'cofres', n: 1, cartas: 2 }); assert.deepEqual(limpia({ tipo: 'premios', que: 'tiradas', n: 1, cartas: 2 }), { tipo: 'premios', que: 'tiradas', n: 1 });
+  igual({ tipo: 'sorteo', efectos: [{ tipo: 'vida', cantidad: 1 }, { tipo: 'objetos', objetos: [{ l: 'pocion', c: 1 }] }, { tipo: 'nada' }] });
+  for (const [e, m] of [[{ tipo: 'objetos', objetos: [{ l: 'constructor', c: 1 }] }, /lista/], [{ tipo: 'objetos', objetos: [{ l: 'todos', c: 1 }] }, /solo vale/], [{ tipo: 'objetos', objetos: [{ n: 17, c: 1 }], modo: 'elige' }, /al menos dos/], [{ tipo: 'objetos', objetos: [{ l: 'bayas', c: 1 }], modo: 'elige', reparto: 'ambos' }, /repartir/],
+    [{ tipo: 'sorteo', efectos: [{ tipo: 'nada' }] }, /entre 2 y 10/], [{ tipo: 'sorteo', efectos: [{ tipo: 'nada' }, { tipo: 'sorteo', efectos: [] }] }, /no puede ir/], [{ tipo: 'sorteo', efectos: [{ tipo: 'nada' }, { tipo: 'objetos', objetos: [{ l: 'mt', c: 1 }], modo: 'elige' }] }, /no puede pedir/], [{ tipo: 'premios', que: 'vidas', n: 1 }, /qué dar/]]) assert.throws(() => limpia(e), m);
+  assert.throws(() => limpiarEfecto({ tipo: 'pokemon', especies: [1, 150] }, 'hgss', { ...datos, especies: Array(494).fill(datos.especies[1]) }, falla), /Mewtwo es un legendario de portada/);
 });

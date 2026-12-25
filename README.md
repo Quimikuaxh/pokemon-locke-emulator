@@ -106,7 +106,7 @@ En **Ajustes del locke > Objetos con los que se empieza** se ponen hasta 20 obje
 ## Cofres, ruleta y wondertrade
 Los administradores dan cofres; de cada uno salen cartas, que el jugador guarda y usa cuando quiere. Todo está en la pestaña **Premios** del panel.
 1. **Leer los ataques y habilidades**: se hace solo al elegir la ROM del locke o cargar una randomizada. Si falta alguna, la pestaña lo pide. Salen de la ROM con la que juega cada uno, y sin ellos no funcionan el wondertrade ni los premios de Pokémon.
-2. **Crear cartas**: nombre, texto (vacío, dice lo que da), color, rareza y qué da: objetos y dinero, un Pokémon (uno concreto, uno al azar o el que elija el jugador entre 2 y 24, con botones para poner los iniciales de cada generación), convertir uno en variocolor, recuperar vidas o repetir la captura de una ruta. Cambiar o borrar una carta no toca las que ya están repartidas.
+2. **Crear cartas**: nombre, texto (vacío, dice lo que da), color, rareza y qué da (ver «Qué puede dar una carta»). Cambiar o borrar una carta no toca las que ya están repartidas.
 3. **Dar cofres** a uno, a varios o a todos. Cuántas cartas salen de cada cofre se elige en la misma pestaña (3 por defecto) y el jugador se las queda todas. La probabilidad de cada rareza (normal, rara, épica y legendaria) se pone ahí mismo, en porcentajes que suman 100; por defecto, 60, 25, 10 y 5. Para cada carta se sortea primero la rareza, entre las que tienen cartas, y luego una de las suyas: así, crear más cartas normales no hace más difíciles las legendarias. No se repite ninguna mientras haya otras.
 
 El jugador los ve en la página de jugar, antes de abrir el juego. A tener en cuenta:
@@ -117,16 +117,40 @@ El jugador los ve en la página de jugar, antes de abrir el juego. A tener en cu
 - Funciona en HeartGold/SoulSilver y Negro/Blanco. En los demás juegos, solo las cartas de vidas y rutas.
 - No se pueden dar objetos clave, cartas del juego ni MO.
 
-**Ruleta**: tiene su propia lista de premios, aparte de las cartas (hasta 16 en uso). Cada uno lleva un peso: cuanto más, más sale, y el panel enseña la probabilidad. Puede dar lo mismo que una carta, o nada. Lo que toca lo decide el servidor, y le llega al jugador como una carta más, para usarla cuando quiera.
+### Qué puede dar una carta
+| Qué da | Opciones |
+|---|---|
+| Objetos y dinero | Todo, uno a elegir o uno al azar. Para quien la usa, para otro jugador o para los dos |
+| Un Pokémon | Uno concreto, uno al azar de todos (con, sin o solo legendarios), o de una lista de 2 a 24: a elegir o al azar |
+| Variocolor, naturaleza o habilidad | El jugador elige uno de los suyos que siga vivo. La naturaleza, a elegir, al azar o fija; la habilidad, la otra de su especie en su ROM |
+| Revivir | Elige un muerto que siga en su partida guardada: vuelve a contar como vivo y se cura. La vida perdida solo se recupera si se marca |
+| Vidas | Ganar o perder. También dar una a otro jugador, si le queda al menos una |
+| Repetir la captura de una ruta | Con lo próximo que salga o, si se marca, solo de una captura fallida y con el mismo Pokémon |
+| Cofres, tiradas o wondertrades | Cuántos y, en los cofres, de cuántas cartas |
+| Una cosa al azar | Entre 2 y 10 resultados de objetos, vidas, cofres y demás, o nada. Lo que sale queda escrito en la carta: si falla al aplicarlo, no se puede volver a tirar |
+| Lo aplica la administración | Para lo que la web no puede hacer sola. Al usarla llega una notificación |
 
-**Wondertrade**: el jugador elige uno de sus Pokémon vivos y recibe otro al azar, con naturaleza al azar, el mismo nivel y el objeto que llevaba el suyo, en el mismo hueco del equipo o del PC. No es entre jugadores. Pueden tocar legendarios, salvo que se desmarque. El que da se pierde, y el nuevo cuenta como los de premio. No vale para muertos ni huevos.
+- **Listas de objetos**: donde se pone un objeto, también en los iniciales, se puede escribir «Lista: Bayas», MT, piedras evolutivas, objetos evolutivos, competitivos, medicinas, vitaminas, Poké Balls, fósiles o cualquier objeto. «La mejor poción que se puede comprar» depende de las medallas del jugador. Al elegir una MT solo salen las que no tiene. Están en `docs/js/nucleo/listas.js`.
+- **Legendarios de portada** (Mewtwo, Lugia, Ho-Oh, Kyogre, Groudon, Rayquaza, Dialga, Palkia, Giratina, Reshiram, Zekrom y Kyurem): no son legales. No salen al azar ni en el wondertrade, y no se pueden poner en un premio. Los demás, sí.
+- **Repetir una ruta en el registro**: la carta queda apuntada con la ruta. El siguiente salvaje que cuente sale como el de la ruta y su captura no se marca con «OJO». Con la de «mismo Pokémon», solo vale esa especie en esa ruta y una vez: capturar otro allí sí se marca. No distingue los Pokémon estáticos.
+
+**Ruleta**: tiene su propia lista de premios, aparte de las cartas, sin límite: con más de 60, los nombres apenas se leen en la rueda. Cada uno lleva un peso: cuanto más, más sale, y el panel enseña la probabilidad. Puede dar lo mismo que una carta, o nada. Lo que toca lo decide el servidor. Los cofres, tiradas, wondertrades y vidas se aplican al momento; lo demás el jugador lo guarda en «Premios de la ruleta», aparte de sus cartas, para usarlo cuando quiera.
+
+**Wondertrade**: el jugador elige uno de sus Pokémon vivos y recibe otro al azar, con naturaleza al azar, el mismo nivel y el objeto que llevaba el suyo, en el mismo hueco del equipo o del PC. No es entre jugadores. Pueden tocar legendarios legales, salvo que se desmarque. El que da se pierde, y el nuevo cuenta como los de premio. No vale para muertos ni huevos.
 
 **Cómo se consiguen tiradas y wondertrades**: solos al guardar con una medalla nueva, en la cantidad que ponga la administración (0 por defecto), o a mano, como los cofres. Cada medalla se paga una vez, aunque se restaure o se empiece de nuevo; solo vuelve a contar si un administrador reinicia al jugador. Las que ya tenía antes de poner los premios no se pagan.
 
 **Premios por ganar a un entrenador** (pestaña «Premios», solo en HeartGold/SoulSilver y Negro/Blanco): a cada líder, rival, miembro del Alto Mando, campeón u otro importante se le pueden poner cofres, tiradas o wondertrades. El jugador los recibe al guardar después de ganarle, sumados a los de la medalla. «Solo la primera vez» paga el primer combate ganado; «En cada combate distinto» paga también los siguientes encuentros con el rival y las revanchas, como mucho uno por guardado y sin repetir el mismo combate. Si reinicia sin guardar, no lo cobra. Se sabe a quién ha ganado por la partida (marca de vencido y medalla) y por el registro del combate.
 
+## Overlay para OBS
+Cada jugador puede crear el suyo en la página de jugar, en «Overlay para OBS». Le da una dirección propia que enseña los 6 Pokémon de su equipo al día y, si quiere, cada captura y cada muerte cuando pasan. Puede llevar hueco para la cámara o no.
+- **En OBS**: fuente «Navegador» con esa dirección, 1920×1080. La captura del juego y la cámara van en los huecos, por encima o por debajo.
+- Los que han muerto en el locke salen apagados aunque se curen. El equipo se actualiza a los pocos segundos; si el overlay se crea con el juego ya abierto, solo al guardar.
+- Quien tenga la dirección ve ese equipo sin entrar en la web. El jugador puede cambiarla o quitarla cuando quiera.
+- **La imagen de detrás** es la misma para todos y solo la carga la administración, en «Ajustes», una con cámara y otra sin ella. Se diseña sobre la plantilla (PNG de 1920×1080 que se descarga ahí mismo o en la página de jugar). Se guarda en la base de datos, no en el almacén de las partidas. Las medidas están en `docs/js/plantilla.js`: si se cambian, hay que rehacer las imágenes.
+
 ## Notificaciones
-La campanita del panel, arriba a la derecha, abre las notificaciones. Reúne lo que un administrador debería mirar, con un contador de las que tiene sin leer: muertos que pelean, salidas sin guardar, capturas que no contaban y partidas guardadas con «OJO». Todo ello sigue también en el registro. Cada administrador marca las suyas como leídas, una a una o todas, sin afectar a los demás. Se actualiza cada 15 segundos con el panel abierto; no se envían correos ni avisos fuera de la web. Las copias de seguridad no guardan cuáles estaban leídas.
+La campanita del panel, arriba a la derecha, abre las notificaciones. Reúne lo que un administrador debería mirar, con un contador de las que tiene sin leer: muertos que pelean, salidas sin guardar, capturas que no contaban, cartas que tiene que aplicar la administración y partidas guardadas con «OJO». Todo ello sigue también en el registro. Cada administrador marca las suyas como leídas, una a una o todas, sin afectar a los demás. Se actualiza cada 15 segundos con el panel abierto; no se envían correos ni avisos fuera de la web. Las copias de seguridad no guardan cuáles estaban leídas.
 
 ## Juegos compatibles
 Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco 2, y los hacks que mantengan el formato original de partida. El registro completo (rutas, objetos, dinero, Poké Balls, medallas y nombres de líderes, rivales y Alto Mando) está hecho para HeartGold/SoulSilver y Negro/Blanco. Se sabe contra quién se lucha desde que empieza el combate, también si se pierde. En los demás juegos solo hay rutas en 4.ª generación, y ni eso en Negro 2/Blanco 2. Los hacks que añadan especies nuevas no son compatibles.

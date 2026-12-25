@@ -4,6 +4,7 @@ import { $, h, pie, hace, fecha, tiempo, duracion, plural, tabla, fila } from '.
 import { entrada, menu } from './acceso.js';
 import { clasificacion, refrescar } from './clasificacion.js';
 import { huella, leerRom, recordarRom, olvidarRom } from './almacen.js';
+import { panelFondos } from './overlay.js';
 import { exportar, PARTES } from './exportar.js';
 import { panelCartas, premiosDe } from './cartas-admin.js';
 import { cargarRandomizado, mandarDatos, mb } from './randomizado.js';
@@ -113,7 +114,7 @@ const TIPOS = {
   sin_guardar: ['Salió sin guardar', d => `Perdió ${d.tiempo ? duracion(d.tiempo) + ' de juego' : 'lo último que hizo'}${hubo(d) ? ': ' + hubo(d) : ''}. Esa vez, ${MOTIVO[d.motivo] || d.motivo}`, 'aviso-f'],
   sesion_reanudada: ['Vuelve la señal', d => `Sin señal desde ${fecha(d.sin_senal_desde)}`, 'sesion'],
   partida_guardada: ['Guarda la partida', d => `${tiempo(d.tiempo)} jugadas, ${plural(d.medallas, 'medalla', 'medallas')}${en(d)}. Equipo: ${(d.equipo || []).join(', ') || 'vacío'}${d.avisos?.length ? '. OJO: ' + d.avisos.map(a => avisoDe(d, a)).join('; ') : ''}`, d => d.avisos?.length ? 'aviso-f' : ''],
-  salvaje: ['Aparece salvaje', d => `${ficha(d)}${en(d)} (${rasgos(d)})${d.primero ? '. Es el que cuenta en la ruta' : d.repetido ? '. Ya tiene su línea evolutiva: la ruta sigue libre si no lo captura' : ''}`],
+  salvaje: ['Aparece salvaje', d => `${ficha(d)}${en(d)} (${rasgos(d)})${d.segunda ? '. Repite la captura fallida con su carta' : d.primero ? '. Es el que cuenta en la ruta' : d.repetido ? '. Ya tiene su línea evolutiva: la ruta sigue libre si no lo captura' : ''}`],
   captura: ['Captura', d => `${ficha(d)}${en(d)} (${rasgos(d)})${d.fuera ? '. OJO: la captura de esta ruta ya estaba gastada' : ''}`, d => d.fuera ? 'aviso-f' : 'captura'],
   no_capturado: ['No lo captura', d => `${ficha(d)}${en(d)}: ${RESULTADO[d.resultado] || d.resultado}`],
   obtenido: ['Pokémon nuevo en la partida', d => `${ficha(d)}${en(d)} (${rasgos(d)}). Origen: ${ORIGEN[d.origen]}`],
@@ -126,11 +127,11 @@ const TIPOS = {
   poke_balls: ['Primeras Poké Balls', d => `Tiene ${d.cantidad}${en(d)}. Desde aquí cuentan las capturas`, 'captura'],
   medalla: ['Medalla', d => `${d.nombres ? d.nombres.join(' y ') + '. ' : ''}Ya tiene ${d.total}${en(d)}`],
   reinicio: ['Reinicia la consola', d => d.tiempo_ahora === null || d.tiempo_ahora === undefined ? 'Volvió a la pantalla de título' : `Volvió atrás ${duracion(Math.max(0, d.tiempo_antes - d.tiempo_ahora))} de juego sin guardar`, 'sesion'],
-  vidas_cambiadas: ['Vidas cambiadas', d => `De ${d.antes} a ${d.ahora}`], muerte_anulada: ['Muerte anulada', d => d.pokemon], muerte_restaurada: ['Muerte restaurada', d => d.pokemon],
-  cofres_dados: ['Recibe cofres', d => `Un administrador le ha dado ${plural(d.cantidad, 'cofre', 'cofres')}`, 'captura'], cofre_abierto: ['Abre un cofre', d => `Le salen: ${d.cartas.join(', ')}`, 'captura'], carta_usada: ['Usa una carta', d => `${d.nombre}. ${d.resumen}`, 'captura'],
+  vidas_cambiadas: ['Vidas cambiadas', d => `De ${d.antes} a ${d.ahora}${d.de ? `: se la da ${d.de}` : ''}`], muerte_anulada: ['Muerte anulada', d => d.pokemon], muerte_restaurada: ['Muerte restaurada', d => d.pokemon],
+  cofres_dados: ['Recibe cofres', d => `Un administrador le ha dado ${plural(d.cantidad, 'cofre', 'cofres')}`, 'captura'], cofre_abierto: ['Abre un cofre', d => `Le salen: ${d.cartas.join(', ')}`, 'captura'], carta_usada: [d => d.manual ? 'OJO: carta que os toca aplicar' : 'Usa una carta', d => `${d.nombre}. ${d.resumen}`, d => d.manual ? 'aviso-f' : 'captura'],
   objetos_iniciales: ['Objetos iniciales', d => `Recibe: ${d.objetos.join(', ')}`, 'captura'],
-  premios_dados: ['Recibe premios', d => [d.cofres && plural(d.cofres, 'cofre', 'cofres'), d.tiradas && plural(d.tiradas, 'tirada de ruleta', 'tiradas de ruleta'), d.intercambios && plural(d.intercambios, 'wondertrade', 'wondertrades')].filter(Boolean).join(', ') + (d.por ? `, por ganar a ${d.por.join(', ')}` : d.medallas ? `, por ${plural(d.medallas, 'medalla nueva', 'medallas nuevas')}` : ', de un administrador'), 'captura'],
-  ruleta: ['Gira la ruleta', d => `Le sale: ${d.premio}`, 'captura'], wondertrade: ['Wondertrade', d => `Da ${d.da} y recibe ${ficha(d)} (${rasgos(d)})`, 'captura'],
+  premios_dados: ['Recibe premios', d => d.carta ? `La carta «${d.carta}», de ${d.de}` : [d.cofres && plural(d.cofres, 'cofre', 'cofres'), d.tiradas && plural(d.tiradas, 'tirada de ruleta', 'tiradas de ruleta'), d.intercambios && plural(d.intercambios, 'wondertrade', 'wondertrades')].filter(Boolean).join(', ') + (d.por ? `, por ganar a ${d.por.join(', ')}` : d.medallas ? `, por ${plural(d.medallas, 'medalla nueva', 'medallas nuevas')}` : ', de un administrador'), 'captura'],
+  ruleta: ['Gira la ruleta', d => `Le sale: ${d.premio}${d.resumen ? '. ' + d.resumen : ''}`, 'captura'], wondertrade: ['Wondertrade', d => `Da ${d.da} y recibe ${ficha(d)} (${rasgos(d)})`, 'captura'],
   partida_borrada: ['Borra la partida', d => `${d.quien === 'jugador' ? 'La borró el propio jugador' : 'La borró un administrador'}. Tenía ${tiempo(d.tiempo)} jugadas y ${plural(d.medallas, 'medalla', 'medallas')}`, 'aviso-f'],
   partida_restaurada: ['Copia restaurada', d => `La del ${fecha(d.de)} (${tiempo(d.tiempo)} jugadas)`, 'sesion'], randomizado: [d => d.nombre ? 'ROM randomizada cargada' : 'ROM randomizada quitada', d => d.nombre || 'Juega con la ROM del locke', 'sesion'], jugador_reiniciado: ['Jugador reiniciado', () => 'Partidas, capturas y muertes borradas', 'sesion']
 };
@@ -273,7 +274,7 @@ function ajustes() {
     h('button', { class: 'principal' }, 'Guardar ajustes')),
   h('form', { class: 'panel', onsubmit: e => { e.preventDefault(); const v = e.target.v.value; if (confirm(`Todos los jugadores pasarán a tener ${v} vidas totales. ¿Seguir?`)) hacer('admin_vidas_todos', { vidas: v }, 'Vidas actualizadas para todos.'); } },
     h('h3', {}, 'Cambiar las vidas de todos a la vez'), h('div', { class: 'campos' }, h('label', {}, 'Vidas totales', h('input', { name: 'v', type: 'number', min: 0, max: 999, value: cfg.vidas_iniciales, required: true })), h('button', {}, 'Aplicar a todos'))),
-  panelIniciales(), panelExportar(), panelNuevo());
+  panelIniciales(), panelFondos(avisar), panelExportar(), panelNuevo());
 }
 
 function panelIniciales() {
@@ -281,7 +282,7 @@ function panelIniciales() {
   const objetos = objetosDe(cfg.perfil);
   if (!objetos.size) return h('section', { class: 'panel' }, cab, h('p', { class: 'suave' }, cfg.perfil ? 'En este juego no se pueden dar objetos.' : 'Antes hay que elegir la ROM del locke.'));
   const lista = editorObjetos(objetos, cfg.objetos_iniciales, { filas: 20, cantidad: 999 });
-  return h('form', { class: 'panel', onsubmit: e => { e.preventDefault(); let l; try { l = lista.lee(true); } catch (x) { return avisar(x.message, true); } hacer('admin_config', { objetos_iniciales: l }, 'Objetos iniciales guardados.'); } }, cab, lista.nodos, listaObjetos(objetos), h('div', { class: 'fila iniciales' }, h('button', { class: 'principal' }, 'Guardar objetos')));
+  return h('form', { class: 'panel', onsubmit: e => { e.preventDefault(); let l; try { l = lista.lee(true); } catch (x) { return avisar(x.message, true); } hacer('admin_config', { objetos_iniciales: l }, 'Objetos iniciales guardados.'); } }, cab, lista.nodos, listaObjetos(objetos, cfg.perfil), h('div', { class: 'fila iniciales' }, h('button', { class: 'principal' }, 'Guardar objetos')));
 }
 function panelExportar() {
   const est = h('p', { class: 'suave', role: 'status' }), base = h('input', { type: 'file', accept: '.nds' }), campo = h('div', { class: 'campos', hidden: true }, h('label', {}, 'ROM del locke, para incluir las ROM randomizadas', base));
