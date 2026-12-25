@@ -150,7 +150,7 @@ export function detectar(b) {
   return null;
 }
 // El bloque de sumas de 5.ª gen. lleva su propio CRC en 0x23F9A / 0x25FA2
-const sumas5 = (b, d, P) => {
+export const sumas5 = (b, d, P) => {
   const s = d + P.sumas, c = u16(b, s + P.sumasTam + 0xE);
   return c !== 0 && c !== 0xFFFF && crc16(b, s, s + P.sumasTam) === c;
 };

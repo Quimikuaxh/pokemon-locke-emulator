@@ -97,3 +97,21 @@ test('después de un premio, la siguiente partida no parece manipulada', () => {
   assert.deepEqual(comparar(a, a, { objetos: {}, medallas: 0 }), {});
   assert.notDeepEqual(comparar(analizarPartida(s, 'hgss'), a, { objetos: {}, medallas: 0 }), {});
 });
+
+// Al guardar, el juego escribe en la otra copia solo las cajas que ha tocado él, pero suma todas: las que cambia la web tienen que estar en las dos
+const CAJAS = { hgss: [0xF700, 0x40000], bw: [0x400, 0x24000] };
+for (const id of ['hgss', 'bw']) for (const segunda of [true, false]) {
+  test(`${id}: las cajas cambiadas quedan ${segunda ? 'en las dos copias' : 'puestas aunque la otra copia esté vacía'}`, () => {
+    const gen = PERFILES[id].gen, [ini, salto] = CAJAS[id], yo = pokemon({ pid: 0x00C0FF01, especie: 19, gen }), datos = { equipo: [pokemon({ pid: 0x1234567A, especie: 16, gen })], cajas: [yo] };
+    let s = partida(id, datos);
+    if (segunda) { if (gen === 5) s.copyWithin(salto, 0, salto); else s = partida(id, datos, { copia: 1, contador: 2, previa: s }); }
+    const p = abrirPartida(s, id), [de, a] = segunda && gen === 4 ? [salto, 0] : [0, salto];
+    p.pokemon(DATOS, { especie: 17, nivel: 1 }); p.variocolor(DATOS, analizarPartida(s, id).cajas[0].clave);
+    const b = p.cerrar(), caja = d => Buffer.from(b.subarray(d + ini, d + ini + 0x1000));
+    assert.equal(analizarPartida(b, id).cajas.length, 2);
+    assert.ok(caja(de).equals(caja(a)));
+    if (!segunda) return;
+    // La otra copia, sola, también se lee entera: su suma está rehecha
+    const otra = b.slice(); otra.fill(0xFF, de, de + salto); assert.equal(analizarPartida(otra, id).cajas.length, 2);
+  });
+}

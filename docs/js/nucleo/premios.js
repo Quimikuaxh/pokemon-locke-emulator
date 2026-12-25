@@ -1,6 +1,6 @@
 // Escribe premios en una partida guardada: objetos, dinero, un Pokémon en una caja o convertir uno en variocolor.
 // Solo lo usa el servidor, con el juego cerrado. Trabaja sobre una copia y recalcula las sumas de control; quien llama vuelve a analizar el resultado.
-import { PERFILES, crc16, ubicar, tamEquipo } from './partida.js';
+import { PERFILES, crc16, ubicar, tamEquipo, sumas5 } from './partida.js';
 import { cifrarPokemon, descifrar, mezclarDetras, hex8, TAM_CAJA } from './pk.js';
 import { BOLSILLOS4, BOLSILLOS5 } from './datos-premios.js';
 
@@ -104,6 +104,24 @@ export function abrirPartida(original, perfil, azar = alAzar) {
     p16(b, base + P.sumas + P.sumasTam + 0xE, crc16(b, base + P.sumas, base + P.sumas + P.sumasTam));
   }
 
+  /** Lleva a la otra copia de la partida las cajas cambiadas. Al guardar, HeartGold/SoulSilver escribe en la otra copia solo las cajas que
+      ha tocado él, pero suma todas: con la nuestra vieja allí, la partida quedaba corrupta en el primer guardado después del premio. */
+  function repetirCajas() {
+    if (!g5 && perfil !== 'hgss') return;
+    const salto = g5 ? (base ? -P.ranura : P.ranura) : base ? -0x40000 : 0x40000, finAlm = cajas + salto + P.almTam;
+    const sana = g5 ? sumas5(original, base + salto, P) : crc16(original, finAlm - P.almTam, finAlm - P.pie) === u16(original, finAlm - 2);
+    let hubo = false;
+    for (let c = 0; c < nHuecos / 30; c++) {
+      const o = cajas + c * tamCaja, fin = o + 30 * TAM_CAJA; let k = o; while (k < fin && b[k] === original[k]) k++;
+      if (k === fin) continue;
+      hubo = true; b.copyWithin(o + salto, o, o + tamCaja);
+      if (g5 && sana) p16(b, base + salto + P.sumas + (1 + c) * 2, u16(b, base + P.sumas + (1 + c) * 2));
+    }
+    if (!hubo || !sana) return;   // sin una segunda copia buena no hay suma que rehacer
+    if (g5) { const s = base + salto + P.sumas; p16(b, s + P.sumasTam + 0xE, crc16(b, s, s + P.sumasTam)); }
+    else p16(b, finAlm - 2, crc16(b, finAlm - P.almTam, finAlm - P.pie));
+  }
+
   /** Los 136 bytes de uno nuevo de este entrenador. m: ver `pokemon`. */
   function crear(datos, m, lugar, dia) {
     const falla = fallaPokemon(datos, m); if (falla) throw new NoSePuede(falla);
@@ -193,6 +211,6 @@ export function abrirPartida(original, perfil, azar = alAzar) {
       return { clave: claveDe(c), nivel, naturaleza: nat, habilidad: c[0x15] };
     },
 
-    cerrar() { sumas(); return b; }
+    cerrar() { sumas(); repetirCajas(); return b; }
   };
 }

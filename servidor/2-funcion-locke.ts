@@ -616,6 +616,26 @@ function abrirPartida(original, perfil, azar = alAzar) {
     pon(52, 135680, 236);
     p16(b, base + P.sumas + P.sumasTam + 14, crc16(b, base + P.sumas, base + P.sumas + P.sumasTam));
   }
+  function repetirCajas() {
+    if (!g5 && perfil !== "hgss") return;
+    const salto = g5 ? base ? -P.ranura : P.ranura : base ? -262144 : 262144, finAlm = cajas + salto + P.almTam;
+    const sana = g5 ? sumas5(original, base + salto, P) : crc16(original, finAlm - P.almTam, finAlm - P.pie) === u162(original, finAlm - 2);
+    let hubo = false;
+    for (let c = 0; c < nHuecos / 30; c++) {
+      const o = cajas + c * tamCaja, fin = o + 30 * TAM_CAJA;
+      let k = o;
+      while (k < fin && b[k] === original[k]) k++;
+      if (k === fin) continue;
+      hubo = true;
+      b.copyWithin(o + salto, o, o + tamCaja);
+      if (g5 && sana) p16(b, base + salto + P.sumas + (1 + c) * 2, u162(b, base + P.sumas + (1 + c) * 2));
+    }
+    if (!hubo || !sana) return;
+    if (g5) {
+      const s = base + salto + P.sumas;
+      p16(b, s + P.sumasTam + 14, crc16(b, s, s + P.sumasTam));
+    } else p16(b, finAlm - 2, crc16(b, finAlm - P.almTam, finAlm - P.pie));
+  }
   function crear(datos, m, lugar, dia) {
     const falla = fallaPokemon(datos, m);
     if (falla) throw new NoSePuede(falla);
@@ -728,6 +748,7 @@ function abrirPartida(original, perfil, azar = alAzar) {
     },
     cerrar() {
       sumas();
+      repetirCajas();
       return b;
     }
   };

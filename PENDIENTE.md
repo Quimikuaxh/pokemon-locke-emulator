@@ -40,9 +40,15 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 
 - **Muertes que no cuentan y muertos que pelean.** Hechas (`README.md`, «Muertes»). Falta verlas en el juego: la medalla, la marca de liga pasada y la alerta al pelear con un muerto revivido solo están probadas con memoria fabricada. La marca de la liga sale de pret (4.ª generación) y PKHeX (5.ª).
 - **Cartas y cofres.** Hechos (`README.md`, «Cofres, ruleta y wondertrade»). Falta:
-  - verlos en una partida real: objetos y un Pokémon variocolor ya se han visto en Sacred Gold y en Negro; el dinero y sacar el Pokémon de la caja del PC, solo en las pruebas
+  - sacar de una caja del PC un Pokémon de premio, y uno de nivel 1. En Sacred Gold ya se han visto en el juego los objetos (también 999 de uno), el dinero y un variocolor; en Negro, los objetos y un variocolor; y en los dos, seguir guardando después de un premio en una caja
   - poder poner una imagen propia a cada carta, como en «Cartas Stream». Hoy el dibujo sale solo de lo que da
-- **Ruleta y wondertrade.** Hechos (`README.md`, «Cofres, ruleta y wondertrade»). Falta ver en el juego real un Pokémon recibido por wondertrade, sobre todo en el equipo, donde la web escribe también sus PS y características.
+- **Overlay de cada jugador para OBS** (Jose, 25/12/2026). Una dirección propia de cada jugador, para ponerla en OBS como fuente de navegador, con los 6 Pokémon de su equipo al día. Lleva:
+  - una plantilla con el sitio del juego, el de la cámara (opcional) y los de los 6 Pokémon, que se pueda exportar para dibujar encima
+  - poder cargar una imagen hecha sobre esa plantilla, que quede como overlay por defecto para que lo use cualquiera
+  - una opción para mostrar cada Pokémon al capturarlo y otra para los muertos cuando mueren
+
+  No es la página para OBS de los cofres, que se quitó porque no tenía sentido tal como estaba. Por decidir antes de empezar: dónde se guardan las imágenes y su tamaño máximo (comparten el límite de 1 GB con las partidas), quién puede cargarlas, y que la dirección enseña el equipo a quien la tenga, así que debe ser difícil de adivinar y poder cambiarse.
+- **Ruleta y wondertrade.** Hechos (`README.md`, «Cofres, ruleta y wondertrade») y visto en Sacred Gold un Pokémon recibido en el equipo: ficha, ataques, PS, características, subida de nivel y guardado. Falta hacerlo desde la web en una partida de verdad.
 
 ## Otras plataformas (valorado el 23/12/2026, sin probar)
 
