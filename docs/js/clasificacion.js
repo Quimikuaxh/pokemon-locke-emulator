@@ -27,7 +27,7 @@ async function cargarRutas() {
   rutas = await todo(() => sb.from('clasificacion_capturas').select('*').order('id')); firmaRutas = f;
 }
 
-const ORIGEN = { huevo: 'Huevo', intercambio: 'Intercambio' };
+const ORIGEN = { premio: 'Premio', huevo: 'Huevo', intercambio: 'Intercambio' };
 const pokemon = c => h('div', { class: 'conpoke' }, iconoPokemon(0, c.especie_actual) || iconoPokemon(c.especie), h('span', {}, h('span', { class: 'poke' }, h('strong', {}, c.especie_nombre)),
   c.especie_actual !== c.especie_nombre && h('span', { class: 'suave' }, ' → ' + c.especie_actual)),
   c.variocolor && h('span', { class: 'eti oro' }, 'Variocolor'), ORIGEN[c.origen] && h('span', { class: 'eti' }, ORIGEN[c.origen]),

@@ -191,3 +191,38 @@ body.tactil .ajustes>button:last-child:nth-child(even){grid-column:1/-1}
 .capturas td:nth-child(n+3){font-size:var(--mini);color:var(--suave)}.capturas td:nth-child(n+3)::before{content:attr(data-t) ": "}.capturas td:nth-child(4){text-align:right}
 .reg tr{grid-template-columns:auto minmax(0,1fr) auto;padding:.5rem .6rem}.reg td:nth-child(1){grid-area:1/3;font-size:var(--mini);align-self:center}.reg td:nth-child(2){grid-area:1/1}.reg td:nth-child(3){grid-area:1/2;color:var(--suave);white-space:normal}.reg td:nth-child(4){grid-column:1/-1}.suceso{min-width:0}
 }
+textarea{font:inherit;font-size:1rem;padding:.5rem .65rem;border:1px solid var(--control);border-radius:6px;background:var(--panel2);color:var(--tinta);display:block;width:100%;margin-top:.25rem;resize:vertical}
+input[type=color]{padding:.2rem;width:100%}
+/* Cartas: diseño de «Cartas Stream». La carta mide 300×420 y --e la escala entera */
+.marco-carta{--e:.7;width:calc(300px*var(--e));height:calc(420px*var(--e));flex:none}
+.carta,.dorso{position:relative;width:300px;height:420px;border-radius:20px;overflow:hidden;transform:scale(var(--e));transform-origin:0 0}
+.carta{background:var(--c);color:#1b1a17;padding:12px;display:flex;flex-direction:column;gap:10px;text-align:center;line-height:1.15}
+.carta .arte{flex:1;min-height:0;border-radius:11px;background:#0000003d;display:grid;place-items:center;overflow:hidden;color:#fff}
+.carta .arte .icono-i{transform:scale(5);image-rendering:pixelated}.carta .arte .poke-i{transform:translateY(-14px) scale(5)}.carta .arte svg{display:block;width:150px;height:150px}
+.carta .txt{background:#fbf5e6;border-radius:11px;padding:12px 10px;min-height:136px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.carta strong{font-size:28px;line-height:1.05;overflow-wrap:anywhere}.carta strong.largo{font-size:22px}.carta .des{font-size:19px;overflow-wrap:anywhere}
+.carta .rar{position:absolute;top:22px;right:22px;background:#fbf5e6;border-radius:99px;padding:3px 12px;font-size:18px}
+.carta.legendaria{box-shadow:inset 0 0 0 6px #f4c542}
+.dorso{background:#1d4a41;border:12px solid #fbf5e6;display:grid;place-items:center}.dorso i{width:150px;height:150px;background:#f4c542;transform:rotate(45deg);border-radius:18px;box-shadow:0 0 0 14px #1d4a41,0 0 0 20px #f4c542}
+.mano{display:flex;flex-wrap:wrap;gap:1.25rem;margin-top:1rem}.enmano{width:210px;display:flex;flex-direction:column;gap:.5rem}.enmano p{margin:0;font-size:var(--mini)}.enmano>button{width:100%}.enmano>.fila{margin-top:auto}.enmano>.fila button{flex:1}.apagada .marco-carta{opacity:.45}
+.antes{max-width:620px;margin:2rem auto}.antes .mano{justify-content:center}
+.cofres{margin-top:1rem}.cofre{width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:1rem;align-items:center;text-align:left;padding:.75rem 1rem;border-color:var(--oro)}.cofre svg{width:58px;height:48px;display:block}.cofre small{font-size:var(--mini);color:var(--suave)}
+.ventana{background:var(--panel);color:var(--tinta);border:2px solid var(--borde);border-radius:6px;padding:1.25rem;max-width:min(94vw,1120px);max-height:92dvh;overflow:auto;overscroll-behavior:contain}.ventana::backdrop{background:#0a0e14d9}
+.ventana form{width:min(420px,100%)}.ventana form>label{margin:1rem 0}.ventana>button{display:block;margin:1.25rem auto 0}
+.reparto{display:flex;flex-wrap:wrap;justify-content:center;gap:1.25rem;margin-top:1rem}
+.naipe{perspective:1400px;animation:llega .5s ease-out calc(var(--i)*.14s) backwards}.giro{position:relative;transform-style:preserve-3d;animation:gira .6s cubic-bezier(.3,.1,.2,1) calc(.65s + var(--n)*.14s + var(--i)*.26s) backwards}
+.giro>*{backface-visibility:hidden;-webkit-backface-visibility:hidden}.giro>.dorso-c{position:absolute;inset:0;transform:rotateY(180deg)}
+@keyframes llega{from{opacity:0;transform:translateY(60px) scale(.3) rotate(-14deg)}}@keyframes gira{from{transform:rotateY(180deg)}}
+/* En móvil, dos por fila: la letra crece dentro de la carta para que se lea */
+@media(max-width:800px){:is(.ventana,.mano) .marco-carta{--e:.46}.ventana .reparto,.mano{gap:.75rem}.mano{justify-content:center}.enmano{width:138px}
+:is(.ventana,.mano) :is(.carta strong,.carta strong.largo){font-size:32px}:is(.ventana,.mano) .carta .des{font-size:27px}:is(.ventana,.mano) .carta .rar{font-size:26px;top:18px;right:18px}:is(.ventana,.mano) .carta .txt{padding:10px 6px;min-height:190px}:is(.ventana,.mano) .carta .arte svg{width:120px;height:120px}}
+@media(prefers-reduced-motion:reduce){.naipe,.giro{animation:none}}
+.quien{border:0;padding:0;margin:.75rem 0;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 1rem}.quien legend{padding:0}.quien .marca{margin:.35rem 0}
+.editor{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.5rem;align-items:start}.editor .campos.arriba{align-items:start}.muestra{position:sticky;top:1rem;margin-top:1rem}.muestra .marco-carta{--e:.8}
+.objetos{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;margin:.75rem 0}.objetos .fila{flex-wrap:nowrap}.objetos input:first-child{flex:1;min-width:0}.objetos input[type=number]{width:5rem}
+.paleta{display:grid;grid-template-columns:repeat(8,1fr);gap:.3rem;margin-top:.4rem}.paleta button{min-height:26px;padding:0}
+@media(max-width:800px){.editor{grid-template-columns:minmax(0,1fr)}.muestra{position:static;justify-self:center;order:-1}}
+/* Página para OBS */
+html:has(body.obs){color-scheme:light}/* con el oscuro, el navegador pinta un fondo opaco */body.obs{background:none;overflow:hidden}.obs .pie,.obs .franja{display:none}#obs{max-width:none;padding:0;height:100vh;display:grid;place-items:center}
+.obs-tanda{text-align:center;transition:opacity .4s}.obs-tanda.fuera-obs{opacity:0}.obs-tanda>p{display:inline-block;font-size:var(--enorme);line-height:1.2;color:#fff;background:#0a0e14d9;border-radius:8px;padding:.3rem 1.2rem;margin:0 0 1.5rem}.obs .reparto{gap:40px;margin:0;max-width:1880px}.obs .marco-carta{--e:1}.obs .reparto:has(>:nth-child(6)) .marco-carta{--e:.85}.obs .carta,.obs .dorso{box-shadow:0 10px 24px #0008}
+.obs-aviso{background:var(--vida-f);padding:1rem;border-radius:6px}

@@ -100,6 +100,22 @@ La web se usa por ediciones: se juega un locke, se termina y el siguiente empiez
 - **Partidas manipuladas**: al guardar, el servidor compara la partida con la anterior y con lo registrado. Si algo no cuadra, el registro lo marca con «OJO» y dice qué es. Es un aviso para que lo mire un administrador, no una prueba ni una sanción: la partida se guarda igual.
 - **Salir sin guardar**: si el jugador avanzó en el juego y se fue sin guardar, cuando vuelve a entrar sale «Salió sin guardar» en el registro, con el tiempo perdido y lo que había pasado. Es un aviso, no una sanción: también salta con un corte de luz. Con menos de 2 minutos sin guardar y sin nada registrado, no avisa.
 
+## Cofres y cartas
+Los administradores dan cofres; de cada uno salen cartas, que el jugador guarda y usa cuando quiere. Todo está en la pestaña **Cartas** del panel.
+1. **Leer los ataques y habilidades**: se hace solo al elegir la ROM del locke o cargar una randomizada. Si falta alguna, la pestaña lo pide. Salen de la ROM con la que juega cada uno, y sin ellos no funcionan las cartas de Pokémon.
+2. **Crear cartas**: nombre, texto (vacío, dice lo que da), color, rareza y qué da: objetos y dinero, un Pokémon, convertir uno en variocolor, recuperar vidas o repetir la captura de una ruta. Cambiar o borrar una carta no toca las que ya están repartidas.
+3. **Dar cofres** a uno, a varios o a todos. Cuántas cartas salen de cada cofre se elige en la misma pestaña (3 por defecto) y el jugador se las queda todas. Pesos por rareza: común 10, rara 5, épica 2, legendaria 1; no se repite ninguna mientras haya otras.
+
+El jugador los ve en la página de jugar, antes de abrir el juego. A tener en cuenta:
+- Se usan **con el juego cerrado** y el premio se escribe en su última partida guardada: si estuviera abierto, el siguiente guardado lo pisaría. Si algo falla (no hay sitio, aún no ha guardado…), la carta no se gasta. Usarla no se puede deshacer; un administrador puede restaurar la partida anterior, pero la carta sigue gastada.
+- Los **Pokémon de premio** llegan al PC con los 4 primeros ataques que su especie aprende por nivel y su primera habilidad, en la ROM de ese jugador. Es así siempre, sin elegirlos, para que valgan también en las randomizadas. Cuentan como los regalos: no gastan ruta, y si mueren quitan vida.
+- **Variocolor**: conserva sexo, naturaleza, habilidad, nivel y ataques. No vale para muertos ni huevos.
+- Los premios quedan en el registro y no hacen saltar los avisos de partida manipulada.
+- Funciona en HeartGold/SoulSilver y Negro/Blanco. En los demás juegos, solo las cartas de vidas y rutas.
+- No se pueden dar objetos clave, cartas del juego ni MO.
+
+**OBS**: al final de la pestaña se crea la dirección de una página para añadir como fuente de navegador, de 1920×1080. Enseña cada cofre cuando alguien lo abre, con el nombre del jugador y sus cartas. No pide cuenta, porque OBS no puede entrar con Google: quien tenga la dirección puede verla. Se puede cambiar, y la anterior deja de valer.
+
 ## Notificaciones
 La campanita del panel, arriba a la derecha, abre las notificaciones. Reúne lo que un administrador debería mirar, con un contador de las que tiene sin leer: muertos que pelean, salidas sin guardar, capturas que no contaban y partidas guardadas con «OJO». Todo ello sigue también en el registro. Cada administrador marca las suyas como leídas, una a una o todas, sin afectar a los demás. Se actualiza cada 15 segundos con el panel abierto; no se envían correos ni avisos fuera de la web. Las copias de seguridad no guardan cuáles estaban leídas.
 
@@ -123,11 +139,12 @@ Los nombres de los entrenadores de HeartGold/SoulSilver siguen a Sacred Gold: in
 - `npm run test:e2e`: pruebas de la web en Chromium, WebKit y móvil (unos 2-3 min; la primera vez, `npm run test:e2e:instalar`). Van siempre en modo prueba, aunque `config.js` tenga los datos reales, y con un juego propio (`pruebas/juego-de-prueba.js`), sin ROM comerciales. `npm run test:e2e:humo` lanza solo lo básico, que es lo que corre GitHub en cada subida.
 - Para probar la página a mano sin ROM: `node pruebas/juego-de-prueba.js prueba.nds` y elegir ese archivo en modo prueba. `__xd.avisar({ titulo: 'Hola' })` en la consola enseña una ventanita.
 - `python3 herramientas/generar-datos-bw.py ROM.nds`: regenera `docs/js/nucleo/datos-bw.js` (rutas, zonas con salvajes y objetos) con una ROM española de Negro o Blanco sin randomizar, y escribe por pantalla los números de los entrenadores importantes, que van a mano en `docs/js/nucleo/entrenadores.js`.
+- `node herramientas/generar-premios.mjs HEARTGOLD.nds NEGRO.nds`: regenera `docs/js/nucleo/datos-premios.js`, con el bolsillo de la mochila en el que va cada objeto.
 - `node herramientas/generar-lineas.mjs CARPETA`: regenera `docs/js/nucleo/lineas.js` (líneas evolutivas) con el paquete `@pkmn/dex` de una carpeta que lo tenga instalado.
 - `npm install && npm run construir`: regenera los ficheros generados. Hay que lanzarlo **después de tocar cualquier script o estilo de `docs/`**, porque también pone en las páginas la versión de cada archivo (`?v=…`). Sin ella, tras publicar, el navegador puede mezclar archivos viejos y nuevos durante 10 minutos y dejar la página en «Cargando…». `npm test` falla si las versiones no están al día. La web y la función se publican a la vez: si solo se actualiza una, no se puede entrar a jugar.
 
 ## Licencia y créditos
-GPL-3.0. Emulación: EmulatorJS 4.2.3 y DeSmuME (GPL-2.0). Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Líneas evolutivas: @pkmn/dex (MIT). Tipografía: réplica de la de Diamante y Perla, de hexparrot/pokemon-assets (MIT). Iconos de Pokémon y retratos de entrenadores: Pokémon Showdown. Iconos de objetos y medallas: PokeAPI.
+GPL-3.0. Emulación: EmulatorJS 4.2.3 y DeSmuME (GPL-2.0). Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Diseño de las cartas: «Cartas Stream», de Ignacio Pérez López. Líneas evolutivas: @pkmn/dex (MIT). Tipografía: réplica de la de Diamante y Perla, de hexparrot/pokemon-assets (MIT). Iconos de Pokémon y retratos de entrenadores: Pokémon Showdown. Iconos de objetos y medallas: PokeAPI.
 
 ---
 **Ignacio Pérez López**

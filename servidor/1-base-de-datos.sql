@@ -15,6 +15,9 @@ create table if not exists public.config (
 -- Las muertes que quitan vida: desde cuántas medallas (0, desde el principio) y si dejan de quitarla al pasarse la liga
 alter table public.config add column if not exists muertes_desde int not null default 1 check (muertes_desde between 0 and 8);
 alter table public.config add column if not exists muertes_hasta_liga boolean not null default true;
+-- Cuántas cartas salen de un cofre, y la clave de la página para OBS
+alter table public.config add column if not exists cofre_cartas int not null default 3 check (cofre_cartas between 1 and 10);
+alter table public.config add column if not exists obs_clave text;
 insert into public.config (id) values (1) on conflict do nothing;
 
 create table if not exists public.admins (
@@ -126,6 +129,41 @@ create table if not exists public.notificaciones_leidas (
 );
 create index if not exists notificaciones_leidas_evento on public.notificaciones_leidas (evento);
 
+-- Habilidades, ataques y demás de cada ROM en uso, leídos de la propia ROM (docs/js/nucleo/rom.js)
+create table if not exists public.datos_rom (
+  sha256 text primary key check (sha256 ~ '^[0-9a-f]{64}$'),
+  datos jsonb not null
+);
+
+-- Las cartas que pueden salir. efecto: qué da (servidor/fuente/cartas.ts)
+create table if not exists public.cartas (
+  id bigint generated always as identity primary key,
+  nombre text not null,
+  texto text not null default '',
+  color text not null,
+  rareza text not null check (rareza in ('comun','rara','epica','legendaria')),
+  efecto jsonb not null,
+  activa boolean not null default true
+);
+create table if not exists public.cofres (
+  id bigint generated always as identity primary key,
+  jugador uuid not null references public.jugadores on delete cascade,
+  dado timestamptz not null default now(),
+  abierto timestamptz
+);
+create index if not exists cofres_jugador on public.cofres (jugador, id);
+create index if not exists cofres_abierto on public.cofres (abierto desc) where abierto is not null;
+-- Las que han tocado. Llevan su propia copia: cambiar o borrar una carta no cambia las que ya están repartidas
+create table if not exists public.cartas_jugador (
+  id bigint generated always as identity primary key,
+  jugador uuid not null references public.jugadores on delete cascade,
+  cofre bigint not null references public.cofres on delete cascade,
+  carta jsonb not null,
+  usada timestamptz
+);
+create index if not exists cartas_jugador_jugador on public.cartas_jugador (jugador, id);
+create index if not exists cartas_jugador_cofre on public.cartas_jugador (cofre);
+
 -- ───────────── Permisos: por defecto nadie ve nada ─────────────
 create or replace function public.es_admin() returns boolean
 language sql stable security definer set search_path = '' as
@@ -134,7 +172,7 @@ $$ select exists (select 1 from public.admins where user_id = auth.uid()) $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['config','admins','jugadores','sesiones','eventos','partidas','capturas','muertes','randomizados','notificaciones_leidas'] loop
+  foreach t in array array['config','admins','jugadores','sesiones','eventos','partidas','capturas','muertes','randomizados','notificaciones_leidas','datos_rom','cartas','cofres','cartas_jugador'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant select on public.%I to authenticated', t);

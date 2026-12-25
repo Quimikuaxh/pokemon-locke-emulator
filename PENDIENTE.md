@@ -39,19 +39,15 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
   - el tiempo de arranque y la memoria, sobre todo en móvil: durante un momento están en memoria la ROM base y la randomizada
 
 - **Muertes que no cuentan y muertos que pelean.** Hechas (`README.md`, «Muertes»). Falta verlas en el juego: la medalla, la marca de liga pasada y la alerta al pelear con un muerto revivido solo están probadas con memoria fabricada. La marca de la liga sale de pret (4.ª generación) y PKHeX (5.ª).
-- **Cartas y cofres** (Jose, 25/12/2026; sin hacer). Los administradores dan cofres a los jugadores desde el panel; de ellos salen cartas, que cada uno guarda y usa cuando quiere. Una carta es un premio configurable por la administración: objetos, un Pokémon o algo del estilo. Al usarla, el efecto se aplica solo en la partida del jugador.
-  - Punto de partida: «Cartas Stream», un programa aparte de Ignacio Pérez López para OBS (Windows, sin conexión con esta web). Sirven su aspecto de carta y dorso, la animación de reparto, las rarezas con su peso (común 10, rara 5, épica 2, legendaria 1) y el editor con vista previa. No tiene jugadores, cofres ni efectos: sus cartas son solo nombre, texto, color, rareza e imagen.
-  - Decidido: al abrir un cofre salen varias cartas al azar según su rareza y el jugador se las queda todas; cuántas, se configura. Se usan en la página de jugar con el juego cerrado y el efecto se aplica en la última partida guardada.
-  - Efectos de la primera versión: objetos y dinero, un Pokémon (a una caja), recuperar una vida, poder repetir la captura de una ruta y convertir un Pokémon en variocolor.
-  - Convertir en variocolor cambia el número de personalidad, que es con lo que la web reconoce a cada Pokémon (`clave`) y de donde salen naturaleza, sexo y habilidad: hay que buscar uno que los conserve y pasar la clave nueva a capturas y muertes, o parecería un Pokémon distinto.
-  - Para el directo, la web tendrá también una página para OBS que muestre los cofres al abrirse.
-  - Comparte con la ruleta y el wondertrade lo que falta por construir: escribir en el save desde el servidor y saber qué es válido en la ROM. Sus condiciones, en el punto siguiente, valen también aquí.
+- **Cartas y cofres.** Hechos (`README.md`, «Cofres y cartas»). Falta:
+  - verlos en una partida real: objetos y un Pokémon variocolor ya se han visto en Sacred Gold y en Negro; el dinero y sacar el Pokémon de la caja del PC, solo en las pruebas
+  - poder poner una imagen propia a cada carta, como en «Cartas Stream». Hoy el dibujo sale solo de lo que da
 - **Ruleta de premios y wondertrade** (Jose, 23/12/2026; más adelante, detalle por definir). Se podrán usar tras ciertos puntos de la partida, se verán en la web, y la propia web meterá el premio o el Pokémon en el save, como con PKHeX. A tener en cuenta:
   - lo hace el servidor sobre la última partida guardada, nunca el navegador, y queda en el registro
   - solo con el juego cerrado: si está abierto, su siguiente guardado pisaría el premio. El jugador lo recibe al volver a entrar
-  - falta escribir en el save (hoy solo se lee): Pokémon a una caja, objetos a la mochila, y recalcular las sumas de control. Se guarda copia antes, como en cualquier partida
+  - escribir en el save ya está hecho para las cartas (`docs/js/nucleo/premios.js` y `archivarPremio` en la función): se reutiliza
   - el wondertrade cambia dos partidas a la vez: o se aplican las dos o ninguna
-  - hace falta leer de la ROM las habilidades y los ataques de cada Pokémon (Jose, 25/12/2026): qué habilidades puede tener y qué aprende por nivel, MT, huevo y tutor. Es para que los premios y los Pokémon del wondertrade sean válidos en ese juego. Tiene que salir de la ROM que usa el jugador, no de una tabla fija: Sacred Gold cambia datos de HeartGold y un randomizado puede cambiarlos para cada uno
+  - los Pokémon de wondertrade, ruleta o cartas llevan siempre los 4 primeros ataques y la primera habilidad de su especie en la ROM de quien los recibe (Jose, 25/12/2026). Así valen en cualquier randomizado sin comprobar cada ataque
   - los puntos de control salen de los eventos (ver «Comprobar con la ROM los eventos nuevos»), y la detección de partidas manipuladas tiene que reconocer estos cambios como propios
   - por definir: qué premios hay, qué puntos los dan, y cómo cuentan en vidas y capturas los Pokémon recibidos
 

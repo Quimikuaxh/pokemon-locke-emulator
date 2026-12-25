@@ -38,6 +38,19 @@ export function descifrar(b, o, claro = false) {
   return total === suma ? sal : null;
 }
 
+/** Lo contrario de descifrar: de 136 bytes en claro y ordenados a como van en la partida, con su suma. detras: lo que lleva además uno del equipo
+    (nivel, PS…), que va cifrado con el número de personalidad, y pidViejo, con cuál lo está ahora. */
+export function cifrarPokemon(claro, detras = null, pidViejo = 0) {
+  const v = new DataView(claro.buffer, claro.byteOffset, TAM_CAJA), pid = v.getUint32(0, true), orden = ORDEN[barajado(pid)];
+  const sal = new Uint8Array(TAM_CAJA + (detras ? detras.length : 0)), w = new DataView(sal.buffer);
+  let suma = 0; for (let i = 8; i < TAM_CAJA; i += 2) suma = (suma + v.getUint16(i, true)) & 0xFFFF;
+  sal.set(claro.subarray(0, 8)); w.setUint16(6, suma, true);
+  let s = suma;
+  for (let p = 0; p < 4; p++) for (let i = 0; i < 16; i++) { s = sig(s); w.setUint16(8 + p * 32 + i * 2, v.getUint16(8 + orden[p] * 32 + i * 2, true) ^ s >>> 16, true); }
+  if (detras) { let x = pidViejo, y = pid; for (let i = 0; i < detras.length; i += 2) { x = sig(x); y = sig(y); w.setUint16(TAM_CAJA + i, (detras[i] | detras[i + 1] << 8) ^ x >>> 16 ^ y >>> 16, true); } }
+  return sal;
+}
+
 /** Lee un Pokémon. conEquipo = lleva detrás nivel y PS (equipo o combate). */
 export function leerPokemon(b, o, gen, conEquipo, claro = false) {
   const c = descifrar(b, o, claro);

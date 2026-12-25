@@ -4,10 +4,12 @@ import { entrada, menu } from './acceso.js';
 import { clasificacion, refrescar } from './clasificacion.js';
 import { huella, leerRom, recordarRom, olvidarRom } from './almacen.js';
 import { exportar, PARTES } from './exportar.js';
-import { cargarRandomizado, mb } from './randomizado.js';
+import { panelCartas, premiosDe } from './cartas-admin.js';
+import { cargarRandomizado, mandarDatos, mb } from './randomizado.js';
 import { deB64 } from './nucleo/cifrado.js';
 import { iconoPokemon, iconoObjeto, iconoMedalla, iconoEntrenador } from './iconos.js';
 import { PERFILES, perfilPorCodigo } from './nucleo/partida.js';
+import { sabeLeerRom } from './nucleo/rom.js';
 
 pie();
 const app = $('#app');
@@ -38,9 +40,9 @@ function marco() {
   clearInterval(reloj);
   cuerpo = h('div');
   app.replaceChildren(
-    h('div', { class: 'pest', role: 'tablist' }, [['registro', 'Registro'], ['clasificacion', 'Clasificación'], ['jugadores', 'Jugadores'], ['ajustes', 'Ajustes del locke']].map(([k, t]) => h('button', { role: 'tab', 'aria-selected': String(vista === k), onclick: () => { vista = k; detalle = null; marco(); } }, t))), cuerpo);
+    h('div', { class: 'pest', role: 'tablist' }, [['registro', 'Registro'], ['clasificacion', 'Clasificación'], ['jugadores', 'Jugadores'], ['cartas', 'Cartas'], ['ajustes', 'Ajustes del locke']].map(([k, t]) => h('button', { role: 'tab', 'aria-selected': String(vista === k), onclick: () => { vista = k; detalle = null; marco(); } }, t))), cuerpo);
   if (!cfg.rom_sha256 && vista !== 'ajustes') cuerpo.before(h('div', { class: 'aviso' }, 'Todavía no has elegido la ROM del locke. Nadie puede jugar hasta que lo hagas en «Ajustes del locke».'));
-  ({ registro, clasificacion: verClasificacion, jugadores: verJugadores, ajustes })[vista]();
+  ({ registro, clasificacion: verClasificacion, jugadores: verJugadores, cartas: () => panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }), ajustes })[vista]();
 }
 const avisar = (t, mal) => { const a = h('div', { class: 'aviso ' + (mal ? 'mal' : 'bien'), role: 'status' }, t); cuerpo.before(a); setTimeout(() => a.remove(), mal ? 9000 : 4000); };
 /** Ejecuta una acción del servidor con aviso de resultado y refresco. */
@@ -91,13 +93,13 @@ function campana() {
 }
 
 /* ─────────── Registro ─────────── */
-const MOTIVO = { jugador: 'lo cerró el jugador', sin_senal: 'dejó de dar señal (corte, cierre brusco o equipo suspendido)', reemplazada: 'abrió el juego en otra pestaña o equipo', restauracion: 'se restauró una copia', desactivado: 'cuenta desactivada', reiniciado: 'jugador reiniciado', borrada: 'se borró su partida', randomizado: 'se cambió su ROM', correo: 'se cambió su correo' };
-const AVISOS = { tiempo_retrocede: 'el tiempo de juego ha retrocedido', tiempo_imposible: 'el tiempo de juego ha subido más de lo posible', medallas_bajan: 'tiene menos medallas que antes', restaurada: 'copia restaurada',
+const MOTIVO = { jugador: 'lo cerró el jugador', sin_senal: 'dejó de dar señal (corte, cierre brusco o equipo suspendido)', reemplazada: 'abrió el juego en otra pestaña o equipo', restauracion: 'se restauró una copia', desactivado: 'cuenta desactivada', reiniciado: 'jugador reiniciado', borrada: 'se borró su partida', premio: 'se usó una carta', randomizado: 'se cambió su ROM', correo: 'se cambió su correo' };
+const AVISOS = { tiempo_retrocede: 'el tiempo de juego ha retrocedido', tiempo_imposible: 'el tiempo de juego ha subido más de lo posible', medallas_bajan: 'tiene menos medallas que antes', restaurada: 'copia restaurada', premio: 'con el premio de una carta',
   pokemon_cambiado: 'cambia algo que en un Pokémon no puede cambiar', pokemon_imposible: 'Pokémon con más entrenamiento del posible', niveles_rapidos: 'ha subido niveles demasiado deprisa', medalla_sin_ver: 'medalla que no se vio conseguir', objetos_sin_ver: 'objetos que no se vieron conseguir' };
 const avisoDe = (d, a) => (AVISOS[a] || a) + (d.detalle?.[a]?.length ? ` (${d.detalle[a].join(', ')})` : '');
 const RESULTADO = { debilitado: 'lo debilitó', escapado: 'huyó o se escapó', reinicio: 'reinició el juego en mitad del combate', cierre: 'cerró el juego en mitad del combate' };
 const FINAL = { ganado: 'Lo gana', perdido: 'Lo pierde', terminado: 'Acaba sin saberse el resultado', reinicio: 'Reinicia el juego en mitad del combate', cierre: 'Cierra el juego en mitad del combate' };
-const ORIGEN = { huevo: 'huevo', intercambio: 'intercambio', otro: 'regalo, inicial o encuentro no visto', salvaje: 'salvaje' };
+const ORIGEN = { huevo: 'huevo', intercambio: 'intercambio', premio: 'premio de una carta', otro: 'regalo, inicial o encuentro no visto', salvaje: 'salvaje' };
 const ficha = d => `${d.pokemon}${d.nivel ? ' Nv. ' + d.nivel : ''}${d.variocolor ? ' (variocolor)' : ''}`;
 const rasgos = d => `${d.naturaleza}, ${d.habilidad}`;
 const en = d => d.ruta ? ` en ${d.ruta}` : '';
@@ -124,10 +126,11 @@ const TIPOS = {
   medalla: ['Medalla', d => `${d.nombres ? d.nombres.join(' y ') + '. ' : ''}Ya tiene ${d.total}${en(d)}`],
   reinicio: ['Reinicia la consola', d => d.tiempo_ahora === null || d.tiempo_ahora === undefined ? 'Volvió a la pantalla de título' : `Volvió atrás ${duracion(Math.max(0, d.tiempo_antes - d.tiempo_ahora))} de juego sin guardar`, 'sesion'],
   vidas_cambiadas: ['Vidas cambiadas', d => `De ${d.antes} a ${d.ahora}`], muerte_anulada: ['Muerte anulada', d => d.pokemon], muerte_restaurada: ['Muerte restaurada', d => d.pokemon],
+  cofres_dados: ['Recibe cofres', d => `Un administrador le ha dado ${plural(d.cantidad, 'cofre', 'cofres')}`, 'captura'], cofre_abierto: ['Abre un cofre', d => `Le salen: ${d.cartas.join(', ')}`, 'captura'], carta_usada: ['Usa una carta', d => `${d.nombre}. ${d.resumen}`, 'captura'],
   partida_borrada: ['Borra la partida', d => `${d.quien === 'jugador' ? 'La borró el propio jugador' : 'La borró un administrador'}. Tenía ${tiempo(d.tiempo)} jugadas y ${plural(d.medallas, 'medalla', 'medallas')}`, 'aviso-f'],
   partida_restaurada: ['Copia restaurada', d => `La del ${fecha(d.de)} (${tiempo(d.tiempo)} jugadas)`, 'sesion'], randomizado: [d => d.nombre ? 'ROM randomizada cargada' : 'ROM randomizada quitada', d => d.nombre || 'Juega con la ROM del locke', 'sesion'], jugador_reiniciado: ['Jugador reiniciado', () => 'Partidas, capturas y muertes borradas', 'sesion']
 };
-const GRUPOS = { todo: ['Todo', null], sesiones: ['Sesiones y guardados', ['sesion_inicio', 'sesion_cierre', 'sin_guardar', 'sesion_reanudada', 'partida_guardada', 'partida_borrada', 'reinicio']], encuentros: ['Salvajes y capturas', ['inicial', 'salvaje', 'captura', 'no_capturado', 'obtenido', 'poke_balls']], combates: ['Combates y medallas', ['combate', 'combate_fin', 'medalla']], objetos: ['Objetos', ['objeto', 'poke_balls']], muertes: ['Muertes', ['muerte', 'muerto_pelea', 'muerte_anulada', 'muerte_restaurada']] };
+const GRUPOS = { todo: ['Todo', null], sesiones: ['Sesiones y guardados', ['sesion_inicio', 'sesion_cierre', 'sin_guardar', 'sesion_reanudada', 'partida_guardada', 'partida_borrada', 'reinicio']], encuentros: ['Salvajes y capturas', ['inicial', 'salvaje', 'captura', 'no_capturado', 'obtenido', 'poke_balls']], combates: ['Combates y medallas', ['combate', 'combate_fin', 'medalla']], objetos: ['Objetos', ['objeto', 'poke_balls']], premios: ['Cofres y cartas', ['cofres_dados', 'cofre_abierto', 'carta_usada']], muertes: ['Muertes', ['muerte', 'muerto_pelea', 'muerte_anulada', 'muerte_restaurada']] };
 /** El detalle con su icono delante; el hueco se deja siempre para que los textos queden en columna. El equipo guardado va como 'Nombre nivel'. */
 const iconoDe = ({ tipo, datos: d }) => (d.pokemon ? iconoPokemon(d.especie, d.pokemon) : tipo === 'objeto' ? iconoObjeto(d.objeto) : tipo === 'poke_balls' ? iconoObjeto(4)
   : tipo === 'medalla' ? d.nuevas && iconoMedalla(d.nuevas[0]) : (tipo === 'combate_fin' || tipo === 'combate') && d.entrenadores ? iconoEntrenador(d.entrenadores[0]) : null);
@@ -199,7 +202,7 @@ function panelRandomizado(j, ran, empezada, recordada) {
   const enviar = async e => {
     e.preventDefault(); const f = e.target; boton.disabled = true; est.className = 'suave';
     try {
-      await cargarRandomizado({ jugador: j.id, sha: cfg.rom_sha256, nueva: f.nueva.files[0], base: f.base?.files[0], progreso: t => { est.textContent = t; } });
+      await cargarRandomizado({ jugador: j.id, sha: cfg.rom_sha256, nueva: f.nueva.files[0], base: f.base?.files[0], perfil: cfg.perfil, progreso: t => { est.textContent = t; } });
       await cargar(); marco(); avisar(`${j.nick} ya tiene su ROM randomizada.`);
     } catch (x) { est.className = 'aviso mal'; est.textContent = x.message; boton.disabled = false; }
   };
@@ -219,8 +222,8 @@ function panelRandomizado(j, ran, empezada, recordada) {
 async function verDetalle() {
   const id = detalle, j = jugadores.find(x => x.id === id); if (!j) { detalle = null; return verJugadores(); }
   cuerpo.replaceChildren(h('p', {}, 'Cargando…'));
-  const [mu, pa, ran, rom] = await Promise.all([todo(() => sb.from('muertes').select('*').eq('jugador', id).order('id')), todo(() => sb.from('partidas').select('*').eq('jugador', id).order('orden', { ascending: false })),
-    sb.from('randomizados').select('*').eq('jugador', id).maybeSingle().then(r => r.data), leerRom()]);
+  const [mu, pa, ran, rom, premios] = await Promise.all([todo(() => sb.from('muertes').select('*').eq('jugador', id).order('id')), todo(() => sb.from('partidas').select('*').eq('jugador', id).order('orden', { ascending: false })),
+    sb.from('randomizados').select('*').eq('jugador', id).maybeSingle().then(r => r.data), leerRom(), premiosDe(id)]);
   if (detalle !== id) return;
   const bajar = async p => { try { const { datos } = await llamar('admin_descargar', { partida: p.id }); const b = await new Response(new Blob([deB64(datos)]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();
     const a = h('a', { href: URL.createObjectURL(b), download: `${j.nick}-${p.momento.slice(0, 16).replace(/[:T]/g, '-')}.sav` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } catch (e) { avisar(e.message, true); } };
@@ -235,6 +238,7 @@ async function verDetalle() {
         h('button', { class: 'peligro', onclick: () => { if (confirm(`Se borrarán para siempre las partidas, capturas y muertes de ${j.nick}, y empezará de cero. ¿Seguir?`)) hacer('admin_reiniciar', { jugador: id }, 'Jugador reiniciado.'); } }, 'Empezar de cero'),
         h('button', { class: 'peligro', onclick: async () => { if (prompt(`Se borrará para siempre a ${j.nick} con todo su registro. Escribe su nombre para confirmar.`) === j.nick) { detalle = null; hacer('admin_borrar', { jugador: id }, 'Jugador borrado.'); } } }, 'Borrar jugador'))),
     panelRandomizado(j, ran, pa.length > 0, rom?.sha === cfg.rom_sha256),
+    premios,
     h('section', { class: 'panel' }, h('h2', {}, 'Muertes'), mu.length ? tabla(MUE, mu.map(m => fila(MUE, [[h('span', { class: 'poke' }, `${m.especie_nombre} Nv. ${m.nivel ?? '?'}`), m.anulada && h('span', { class: 'eti' }, 'Anulada: no quita vida')].filter(Boolean), m.ruta || '-', num(fecha(m.momento)),
       h('button', { class: 'chico', onclick: () => hacer('admin_muerte', { muerte: m.id, anulada: !m.anulada }) }, m.anulada ? 'Volver a contar' : 'Anular')], m.anulada ? 'muerto' : ''))) : h('p', { class: 'suave' }, 'Ninguna por ahora.')),
     h('section', { class: 'panel' }, h('h2', {}, 'Partidas guardadas'), h('p', { class: 'suave' }, 'Se conservan las 3 últimas. Si restauras una, el jugador seguirá desde ella la próxima vez que entre.'),
@@ -253,7 +257,8 @@ function ajustes() {
     if (rom && !sel.value) return avisar('Elige en qué juego está basada la ROM.', true);
     if (rom && cfg.rom_sha256 && rom.rom_sha256 !== cfg.rom_sha256 && jugadores.some(j => j.ultimo_guardado) && !confirm('Ya hay partidas empezadas con la ROM anterior y todos tendrán que usar la nueva. ¿Cambiarla?')) return;
     const r = await hacer('admin_config', { titulo: f.titulo.value, vidas_iniciales: f.vidas_iniciales.value, muertes_desde: f.muertes_desde.value, muertes_hasta_liga: f.muertes_hasta_liga.checked, ...(sel.value && { perfil: sel.value }), turbo: f.turbo.checked, bloquear_sin_vidas: f.bloquear_sin_vidas.checked, abierto: f.abierto.checked, ...rom }, 'Ajustes guardados.'); if (r) $('#titulo').textContent = cfg.titulo;
-    if (r && rom) await recordarRom({ archivo: new Blob([archivo]), nombre: archivo.name, sha: rom.rom_sha256 }); } },   // para no volver a pedirla al cargar randomizados
+    if (r && rom) await recordarRom({ archivo: new Blob([archivo]), nombre: archivo.name, sha: rom.rom_sha256 });
+    if (r && rom && sabeLeerRom(sel.value)) try { await mandarDatos(new Uint8Array(await archivo.arrayBuffer()), sel.value, rom.rom_sha256); } catch (x) { console.error(x); } } },   // para no volver a pedirla al cargar randomizados
     h('h2', {}, 'Ajustes del locke'),
     h('div', { class: 'campos' }, h('label', {}, 'Título', h('input', { name: 'titulo', value: cfg.titulo, maxLength: 60, required: true })), h('label', {}, 'Vidas de los jugadores nuevos', h('input', { name: 'vidas_iniciales', type: 'number', min: 0, max: 999, value: cfg.vidas_iniciales, required: true }))),
     h('h3', {}, 'ROM del locke'), h('p', {}, cfg.rom_nombre ? ['Ahora se juega con ', h('strong', {}, cfg.rom_nombre), '.'] : 'Aún no hay ninguna elegida.', ' El archivo no se sube: solo se guarda su huella para comprobar que todos usan la misma.'),

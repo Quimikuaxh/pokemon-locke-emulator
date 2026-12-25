@@ -9,6 +9,7 @@ import { analizarPartida } from './nucleo/partida.js';
 import { crearPar, recibirLlave, cifrar, descifrar } from './nucleo/cifrado.js';
 import { crearAvisos } from './avisos.js';
 import { crearMandos } from './mandos.js';
+import { panelCofres } from './cofres.js';
 
 pie();
 const app = $('#app');
@@ -63,12 +64,13 @@ async function elegirRom(aviso) {
   const input = h('input', { type: 'file', accept: '.nds', hidden: true, onchange: () => input.files[0] && usar(input.files[0]) });
   if (guardada) botones.push(h('button', { class: 'principal', onclick: () => usar(guardada.archivo, guardada.sha) }, 'Continuar con ' + guardada.nombre));
   botones.push(h('button', { class: guardada ? '' : 'principal', onclick: () => input.click() }, guardada ? 'Elegir otro archivo' : 'Elegir archivo .nds'));
-  app.replaceChildren(h('section', { class: 'panel', style: 'max-width:620px;margin:2rem auto' },
+  const cofres = panelCofres(async e => { if (!caducada(e)) return false; await salir(); await empezar(e.message); return true; }); cofres.cargar();
+  app.replaceChildren(h('div', { class: 'antes' }, h('section', { class: 'panel' },
     h('h2', {}, 'Elige la ROM del locke'),
     h('p', {}, 'Es el archivo .nds de tu copia del juego. Se queda en tu navegador: no se sube a ningún sitio. Tiene que ser exactamente la misma que han elegido los administradores.'),
     err, h('div', { class: 'fila', style: 'margin-top:1rem' }, botones.filter(b => b !== borrar), input), progreso,
     h('ul', { class: 'suave' }, h('li', {}, 'Tu partida se guarda en el servidor cuando guardas dentro del juego.'), h('li', {}, 'Se registran tus sesiones, encuentros, capturas y muertes para los administradores.')),
-    h('div', { class: 'fila' }, borrar)));
+    h('div', { class: 'fila' }, borrar)), cofres.nodo));
 }
 
 const resumen = b => { const u = new Uint32Array(b.buffer, b.byteOffset, b.byteLength >> 2); let a = 0x811C9DC5, c = 7; for (let i = 0; i < u.length; i++) { a = Math.imul(a ^ u[i], 0x01000193); c = (Math.imul(c, 31) + u[i]) | 0; } return a + ':' + c; };

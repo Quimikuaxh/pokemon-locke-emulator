@@ -156,28 +156,30 @@ const sumas5 = (b, d, P) => {
 };
 const equipo5ok = (b, d) => crc16(b, d + 0x18E00, d + 0x18E00 + 0x534) === u16(b, d + 0x19336);
 
+/** Dónde está la copia buena de la partida: { base, cajas } o { motivo } si no hay ninguna. */
+export function ubicar(b, id) {
+  const P = PERFILES[id];
+  if (P.gen === 4) {
+    const base = id === 'hgss' ? copiaHgss(b, P) : elegir(b, 0, P.general, P.pie);
+    if (base === -2) return { motivo: 'a medio guardar' };
+    const alm = id === 'hgss' ? base : elegir(b, P.alm, P.almTam, P.pie);
+    return base < 0 || alm < 0 ? { motivo: 'suma' } : { base, cajas: alm + P.alm + P.cajas };
+  }
+  const base = [0, P.ranura].find(d => sumas5(b, d, P) && equipo5ok(b, d));
+  return base === undefined ? { motivo: 'suma' } : { base, cajas: base + P.cajasDe };
+}
+
 /** Analiza un .sav completo. {valida:false, motivo} si está vacío, a medias o manipulado sin recalcular sumas. */
 export function analizarPartida(b, idForzado) {
   if (!b || b.length < 0x80000) return { valida: false, motivo: 'tamaño' };
   const id = (idForzado && PERFILES[idForzado]) ? idForzado : detectar(b);
   if (!id) return { valida: false, motivo: 'vacia' };
   const P = PERFILES[id];
-  let g, cajas = [], base, baseAlm, tamCaja;
-  if (P.gen === 4) {
-    base = id === 'hgss' ? copiaHgss(b, P) : elegir(b, 0, P.general, P.pie);
-    if (base === -2) return { valida: false, motivo: 'a medio guardar', perfil: id };
-    baseAlm = id === 'hgss' ? base : elegir(b, P.alm, P.almTam, P.pie);
-    if (base < 0 || baseAlm < 0) return { valida: false, motivo: 'suma', perfil: id };
-    g = leerGeneral(b, base, id);
-    baseAlm += P.alm + P.cajas; tamCaja = P.cajaTam;
-  } else {
-    base = [0, P.ranura].find(d => sumas5(b, d, P) && equipo5ok(b, d));
-    if (base === undefined) return { valida: false, motivo: 'suma', perfil: id };
-    g = leerGeneral(b, base, id);
-    // Al empezar, estos juegos formatean la tarjeta con una partida en blanco de sumas correctas: aún no hay nada guardado
-    if (!g.tid && !g.sid && !g.tiempo && !g.numEquipo) return { valida: false, motivo: 'vacia', perfil: id };
-    baseAlm = base + P.cajasDe; tamCaja = 0x1000;
-  }
+  const { base, cajas: baseAlm, motivo } = ubicar(b, id);
+  if (motivo) return { valida: false, motivo, perfil: id };
+  const g = leerGeneral(b, base, id), cajas = [], tamCaja = P.gen === 5 ? 0x1000 : P.cajaTam;
+  // Al empezar, los de 5.ª formatean la tarjeta con una partida en blanco de sumas correctas: aún no hay nada guardado
+  if (P.gen === 5 && !g.tid && !g.sid && !g.tiempo && !g.numEquipo) return { valida: false, motivo: 'vacia', perfil: id };
   for (let c = 0; c < (P.nCajas || 24); c++) for (let i = 0; i < 30; i++) {
     const o = baseAlm + c * tamCaja + i * TAM_CAJA;
     if (!u32(b, o) && !u16(b, o + 6)) continue;

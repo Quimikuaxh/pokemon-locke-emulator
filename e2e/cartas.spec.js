@@ -1,0 +1,108 @@
+// Cofres y cartas: el administrador las crea y da cofres; el jugador los abre, usa las cartas y el premio queda en su partida. Y la página para OBS.
+import AxeBuilder from '@axe-core/playwright';
+import { test, expect } from './apoyo.js';
+import { partida, pokemon } from '../pruebas/fabrica.js';
+
+const save = Buffer.from(partida('hgss', { equipo: [pokemon({ pid: 0x1234ABCD, especie: 155, lugar: 7 })], tiempo: 600, mochila: { 17: 5 }, dinero: 3000 }));
+const panel = (page, n) => page.locator('.panel', { has: page.getByRole('heading', { name: n }) });
+/** Deja el locke con una ROM ya leída (datos inventados), un jugador con partida y, si se pide, cartas en la mano. */
+async function preparar(page, { cartas = [], cofres = 0 } = {}) {
+  await page.goto('/jugar.html'); await expect(page.getByRole('button', { name: /Elegir/ })).toBeVisible();
+  await page.evaluate(async ({ s, cartas, cofres }) => {
+    const { transaccion, JUGADOR } = await import('/js/prueba/falso.js'), { sb } = await import('/js/api.js'), { flujo } = await import('/js/util.js'), momento = new Date().toISOString();
+    const especie = () => ({ c: 3, s: 127, a: 70, h: [51, 77], n: [1, 33, 1, 28, 9, 16, 13, 98, 17, 18], q: [300, 301] });
+    await sb.storage.from('partidas').upload(JUGADOR + '/p.sav.gz', await flujo(Uint8Array.from(atob(s), c => c.charCodeAt(0)), new CompressionStream('gzip')));
+    await transaccion(d => {
+      Object.assign(d.config[0], { rom_sha256: 'a'.repeat(64), rom_nombre: 'prueba.nds', perfil: 'hgss' });
+      d.datos_rom.push({ sha256: 'a'.repeat(64), datos: { v: 1, gen: 4, pp: Array(600).fill(35), especies: [null, ...Array.from({ length: 493 }, especie)] } });
+      d.partidas.push({ id: crypto.randomUUID(), orden: 1, jugador: JUGADOR, sesion: null, archivo: JUGADOR + '/p.sav.gz', sha256: 'x', tiempo: 600, medallas: 0, avisos: [], momento });
+      d.capturas.push({ id: 1, jugador: JUGADOR, clave: '1234abcd-d4313039', especie: 155, especie_nombre: 'Cyndaquil', especie_actual: 'Cyndaquil', nivel: 5, nivel_actual: 5, naturaleza: 'Firme', habilidad: 'x', lugar: 7, ruta: 'Ruta 29', origen: 'otro', variocolor: false, momento });
+      cartas.forEach((carta, i) => d.cartas_jugador.push({ id: 100 + i, jugador: JUGADOR, cofre: 1, carta: { texto: '', color: '#3f7fc4', rareza: 'comun', ...carta }, usada: null }));
+      for (let i = 0; i < cofres; i++) d.cofres.push({ id: 200 + i, jugador: JUGADOR, dado: momento, abierto: null });
+      d.sec = 500;
+    });
+  }, { s: save.toString('base64'), cartas, cofres });
+}
+/** La partida que tendría el jugador al entrar, ya leída, y el registro. */
+const estado = page => page.evaluate(async () => {
+  const { transaccion } = await import('/js/prueba/falso.js'), { sb } = await import('/js/api.js'), { flujo } = await import('/js/util.js'), { analizarPartida } = await import('/js/nucleo/partida.js');
+  const d = await transaccion(x => structuredClone(x)), u = d.partidas.sort((a, b) => b.orden - a.orden)[0], { data } = await sb.storage.from('partidas').download(u.archivo);
+  const a = analizarPartida(await flujo(new Uint8Array(await data.arrayBuffer()), new DecompressionStream('gzip')), 'hgss');
+  return { valida: a.valida, mochila: a.mochila, dinero: a.dinero, equipo: a.equipo, cajas: a.cajas, partidas: d.partidas.length, capturas: d.capturas, eventos: d.eventos, vidas: d.jugadores[0].vidas, manos: d.cartas_jugador };
+});
+const usar = async (page, nombre) => { await page.getByRole('button', { name: 'Usar la carta ' + nombre }).click(); return page.getByRole('dialog'); };
+
+test('el administrador crea una carta, da un cofre y el jugador se la queda y la usa', async ({ page }) => {
+  await preparar(page);
+  await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Cartas' }).click();
+  const nueva = panel(page, 'Nueva carta');
+  await nueva.getByLabel('Nombre', { exact: true }).fill('Merienda'); await nueva.getByLabel('Rareza').selectOption('rara');
+  await nueva.getByLabel('Objeto', { exact: true }).fill('Objeto inventado'); await nueva.getByRole('button', { name: 'Crear carta' }).click();
+  await expect(page.getByText('no es un objeto que se pueda dar')).toBeVisible();
+  await nueva.getByLabel('Objeto', { exact: true }).fill('Poción'); await nueva.getByLabel('Cantidad').fill('3'); await nueva.getByRole('spinbutton', { name: 'Dinero' }).fill('500');
+  await expect(nueva.locator('.muestra')).toContainText('Recibes Poción ×3, 500 ₽.');
+  await nueva.getByRole('button', { name: 'Crear carta' }).click(); await expect(page.getByText('Carta creada.')).toBeVisible();
+  await expect(panel(page, '1 carta')).toContainText('Merienda');
+  await page.setViewportSize({ width: 360, height: 740 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0); await page.setViewportSize({ width: 1280, height: 720 });
+  const dar = panel(page, 'Dar cofres'); await dar.getByLabel('Nacho').check(); await dar.getByRole('button', { name: 'Dar cofres' }).click();
+  await expect(page.getByText('1 cofre para 1 jugador.')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
+
+  await page.goto('/jugar.html'); await page.getByRole('button', { name: /Abrir un cofre/ }).click();
+  // Con una sola carta en el mazo, salen las tres iguales
+  await expect(page.getByRole('dialog')).toContainText('Has conseguido 3 cartas'); await page.getByRole('button', { name: 'Guardarlas' }).click();
+  await expect(page.locator('.enmano')).toHaveCount(3); await expect(page.getByRole('button', { name: /Abrir un cofre/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Usar la carta Merienda' }).first().click(); await page.getByRole('dialog').getByRole('button', { name: 'Usar la carta' }).click();
+  await expect(page.getByText('Recibes Poción ×3, 500 ₽.', { exact: true }).first()).toBeVisible(); await expect(page.locator('.enmano')).toHaveCount(2);
+  const e = await estado(page);
+  expect([e.valida, e.mochila[17], e.dinero, e.partidas]).toEqual([true, 8, 3500, 2]);
+  expect(e.eventos.map(x => x.tipo)).toEqual(['cofres_dados', 'cofre_abierto', 'carta_usada']);
+
+  await page.goto('/admin.html'); await expect(page.getByText('Merienda. Recibes Poción ×3, 500 ₽.')).toBeVisible();
+  await page.getByRole('tab', { name: 'Jugadores' }).click(); await page.getByRole('button', { name: 'Ver ficha' }).click();
+  await expect(panel(page, 'Cofres y cartas')).toContainText('Cartas sin usar: Merienda, Merienda.');
+});
+
+test('un Pokémon, uno que pasa a variocolor y una vida; varias seguidas no echan las copias del jugador', async ({ page }) => {
+  await preparar(page, { cartas: [{ nombre: 'Regalo', efecto: { tipo: 'pokemon', especie: 133, nivel: 20, variocolor: true } }, { nombre: 'Brillo', efecto: { tipo: 'variocolor' } }, { nombre: 'Otra vida', efecto: { tipo: 'vida', cantidad: 1 } }] });
+  await page.reload();
+  let d = await usar(page, 'Regalo'); await d.getByRole('button', { name: 'Usar la carta' }).click(); await expect(page.getByText('Eevee te espera en la caja 1 del PC.')).toBeVisible();
+  d = await usar(page, 'Brillo'); await expect(d.getByRole('option')).toHaveText(['Elige', /^Cyndaquil Nv\. 5, de /]); await d.getByLabel('Pokémon').selectOption({ index: 1 });
+  expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
+  await d.getByRole('button', { name: 'Usar la carta' }).click(); await expect(page.getByText('Tu Cyndaquil ahora es variocolor.')).toBeVisible();
+  d = await usar(page, 'Otra vida'); await d.getByRole('button', { name: 'Usar la carta' }).click(); await expect(page.locator('.aviso.bien')).toHaveText('Recuperas una vida.'); await expect(d).toHaveCount(0);
+  const e = await estado(page), eevee = e.cajas[0], quil = e.equipo[0];
+  expect([eevee.especie, eevee.movs, eevee.habilidad, eevee.variocolor]).toEqual([133, [33, 28, 16, 98], 51, true]);
+  expect([quil.especie, quil.variocolor, e.vidas, e.partidas]).toEqual([155, true, 11, 2]);
+  // Sigue siendo el mismo para el locke, y el regalo se apunta como premio
+  expect(e.capturas.map(c => [c.clave, c.origen, c.variocolor])).toEqual([[quil.clave, 'otro', true], [eevee.clave, 'premio', true]]);
+  expect(e.eventos.map(x => x.tipo)).toEqual(['carta_usada', 'carta_usada', 'carta_usada']);
+});
+
+test('repetir una ruta, y con el juego abierto no se puede ni se pierde la carta', async ({ page }) => {
+  await preparar(page, { cartas: [{ nombre: 'Segunda oportunidad', efecto: { tipo: 'ruta' } }] });
+  const evento = (tipo, datos) => page.evaluate(async ([tipo, datos]) => { const { transaccion, JUGADOR } = await import('/js/prueba/falso.js'); await transaccion(d => { d.eventos.push({ id: ++d.sec, uid: crypto.randomUUID(), jugador: JUGADOR, sesion: null, tipo, datos, momento: new Date().toISOString() }); }); }, [tipo, datos]);
+  await page.reload(); let d = await usar(page, 'Segunda oportunidad');
+  await expect(d.getByText('Todavía no has gastado la captura de ninguna ruta.')).toBeVisible(); await d.getByRole('button', { name: 'Ahora no' }).click();
+  await evento('salvaje', { ruta: 'Ruta 29', primero: true }); await evento('salvaje', { ruta: 'Ruta 30', primero: true });
+  const sesion = si => page.evaluate(async si => { const { transaccion, JUGADOR } = await import('/js/prueba/falso.js'); await transaccion(d => { d.sesiones = si ? [{ id: crypto.randomUUID(), jugador: JUGADOR, inicio: new Date().toISOString(), latido: new Date().toISOString(), fin: null, motivo: null }] : []; }); }, si);
+  await sesion(true); d = await usar(page, 'Segunda oportunidad'); await d.getByLabel('Ruta').selectOption('Ruta 29'); await d.getByRole('button', { name: 'Usar la carta' }).click();
+  await expect(d.getByText('Tienes el juego abierto')).toBeVisible(); expect((await estado(page)).manos[0].usada).toBeNull();
+  await sesion(false); await d.getByRole('button', { name: 'Usar la carta' }).click(); await expect(page.getByText('Puedes volver a capturar en Ruta 29.')).toBeVisible();
+  const rutas = await page.evaluate(async () => { const { llamar } = await import('/js/api.js'), { crearPar } = await import('/js/nucleo/cifrado.js'); return (await llamar('iniciar', { rom: 'a'.repeat(64), publica: (await crearPar()).publica })).rutas; });
+  expect(rutas).toEqual(['Ruta 30']);
+});
+
+test('la página para OBS enseña los cofres al abrirse, y sin su clave no', async ({ page, context }) => {
+  await preparar(page, { cofres: 1 });
+  await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Cartas' }).click();
+  await page.getByRole('button', { name: 'Crear la dirección' }).click(); await expect(page.getByText('Dirección creada.')).toBeVisible();
+  const clave = await page.evaluate(async () => { const { transaccion } = await import('/js/prueba/falso.js'); return transaccion(d => { d.cartas.push({ id: 1, nombre: 'Otra vida', texto: '', color: '#4b9a5b', rareza: 'legendaria', activa: true, efecto: { tipo: 'vida', cantidad: 1 } }); return d.config[0].obs_clave; }); });
+  expect(clave).toMatch(/^[0-9a-f]{48}$/);
+  const obs = await context.newPage(); await obs.route('**/js/config.js*', r => r.fulfill({ contentType: 'text/javascript', body: "export const SUPABASE_URL = '', CLAVE_PUBLICA = '', CLIENTE_GOOGLE = '';" }));
+  await obs.goto('/obs.html#mala'); await expect(obs.getByText('Esta dirección ya no vale')).toBeVisible();
+  await obs.goto('about:blank'); await obs.goto('/obs.html#' + clave); await obs.waitForTimeout(1500); await expect(obs.locator('.naipe')).toHaveCount(0);
+  await page.goto('/jugar.html'); await page.getByRole('button', { name: /Abrir un cofre/ }).click();
+  await expect(obs.getByText('Nacho abre un cofre')).toBeVisible({ timeout: 10_000 }); await expect(obs.locator('.naipe')).toHaveCount(3);
+  await expect(obs.locator('.naipe')).toHaveCount(0, { timeout: 20_000 });
+});
