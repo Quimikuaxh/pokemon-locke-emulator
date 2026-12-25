@@ -1,22 +1,27 @@
-// Página de jugar, con el juego cerrado: cofres por abrir y cartas por usar.
+// Página de jugar, con el juego cerrado: cofres, ruleta, wondertrade y cartas por usar.
 import { llamar } from './api.js';
 import { h, plural } from './util.js';
 import { hacerCarta, queDa, repartir } from './carta.js';
+import { dibujarRuleta } from './ruleta.js';
+import { iconoPokemon } from './iconos.js';
 
 const COFRE = '<svg viewBox="0 0 48 40" aria-hidden="true"><path fill="#8a5a2b" d="M4 14C4 7 9 3 15 3h18c6 0 11 4 11 11v3H4z"/><path fill="#6e4520" d="M4 19h40v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path fill="#f2c14e" d="M4 16h40v4H4zM10 3h4v34h-4zM34 3h4v34h-4zM20 13h8v11h-8z"/><path fill="#1a1405" d="M23 17h2v4h-2z"/></svg>';
+const RULETA = '<svg viewBox="0 0 48 40" aria-hidden="true"><circle cx="24" cy="21" r="18" fill="#f2c14e"/><path fill="#d9573f" d="M24 21V5a16 16 0 0 1 13.9 8zM24 21l13.9 8A16 16 0 0 1 24 37zM24 21 10.1 29a16 16 0 0 1 0-16z"/><path fill="#3f7fc4" d="M24 21 37.9 13a16 16 0 0 1 0 16zM24 21v16a16 16 0 0 1-13.9-8zM24 21 10.1 13A16 16 0 0 1 24 5z"/><circle cx="24" cy="21" r="4" fill="#fbf5e6"/><path fill="#fbf5e6" d="M20 0h8l-4 8z"/></svg>';
+const CAMBIO = '<svg viewBox="0 0 48 40" aria-hidden="true" fill="none" stroke="#6fd6b0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13h30M30 5l8 8-8 8"/><path d="M40 28H10M18 20l-8 8 8 8" stroke="#f2c14e"/></svg>';
 
 /** nodo: el panel, oculto mientras no haya nada. alFallar: para una sesión caducada; devuelve true si ya se ha ocupado. */
 export function panelCofres(alFallar) {
   const cofres = h('div', { class: 'cofres' }), mano = h('div', { class: 'mano' }), estado = h('p', { role: 'status', class: 'suave' });
-  const titulo = h('h2', { tabIndex: -1 }, 'Tus cofres y cartas');
-  const nodo = h('section', { class: 'panel', hidden: true }, titulo, h('p', { class: 'suave' }, 'Las cartas se usan con el juego cerrado y se aplican a tu última partida guardada.'), estado, cofres, mano);
+  const titulo = h('h2', { tabIndex: -1 }, 'Tus premios');
+  const nodo = h('section', { class: 'panel', hidden: true }, titulo, h('p', { class: 'suave' }, 'Se usan con el juego cerrado y se aplican a tu última partida guardada.'), estado, cofres, mano);
   const decir = (t, mal) => { estado.className = t ? 'aviso ' + (mal ? 'mal' : 'bien') : 'suave'; estado.textContent = t; };
   const falla = async e => { if (!await alFallar(e)) decir(e.message, true); };
 
-  function pintar({ cofres: c, cartas }) {
-    nodo.hidden = !c.length && !cartas.length && !estado.textContent;
-    const b = c.length > 0 && h('button', { class: 'cofre', onclick: () => abrirCofre(c[0], b) }); if (b) { b.innerHTML = COFRE; b.append(h('span', {}, 'Abrir un cofre'), h('small', {}, c.length === 1 ? 'Tienes 1' : `Tienes ${c.length}`)); }
-    cofres.replaceChildren(...(b ? [b] : [])); cofres.hidden = !b;
+  const lote = (dibujo, texto, n, alPulsar) => { const b = h('button', { class: 'cofre' }); b.innerHTML = dibujo; b.append(h('span', {}, texto), h('small', {}, `Tienes ${n}`)); b.onclick = () => alPulsar(b); return b; };
+  function pintar({ cofres: c, cartas, ruleta, tiradas, intercambios }) {
+    nodo.hidden = !c.length && !cartas.length && !tiradas && !intercambios && !estado.textContent;
+    cofres.replaceChildren(...[c.length && lote(COFRE, 'Abrir un cofre', c.length, b => abrirCofre(c[0], b)), tiradas && lote(RULETA, 'Girar la ruleta', tiradas, () => tirar(ruleta)), intercambios && lote(CAMBIO, 'Hacer un wondertrade', intercambios, () => cambiar())].filter(Boolean));
+    cofres.hidden = !cofres.children.length;
     mano.replaceChildren(...cartas.map(x => h('div', { class: 'enmano' }, hacerCarta(x), h('button', { 'aria-label': 'Usar la carta ' + x.nombre, onclick: () => usar(x) }, 'Usar')))); mano.hidden = !cartas.length;
   }
   function ventana(titulo, ...dentro) {
@@ -33,22 +38,49 @@ export function panelCofres(alFallar) {
     } catch (e) { boton.disabled = false; await falla(e); }
   }
 
-  async function usar(x) {
-    decir('');
-    const pide = ['variocolor', 'ruta'].includes(x.efecto.tipo), err = h('p', { class: 'aviso mal', role: 'alert', hidden: true });
-    const sel = pide && h('select', { required: true, disabled: true }, h('option', { value: '' }, 'Cargando…')), si = h('button', { class: 'principal', disabled: pide }, 'Usar la carta'), no = h('button', { type: 'button', onclick: () => d.close() }, 'Ahora no');
+  function tirar(premios) {
+    decir(''); if (!premios.length) return decir('La ruleta todavía no tiene premios. Avisa a un administrador.', true);
+    const r = dibujarRuleta(premios), sale = h('p', { class: 'sale', role: 'status' }), boton = h('button', { class: 'principal' }, 'Girar'); let hecho = false;
+    const d = ventana('Ruleta', r.nodo, sale, boton);
+    d.addEventListener('cancel', e => { if (boton.disabled) e.preventDefault(); });
+    boton.onclick = async () => {
+      if (hecho) return d.close(); boton.disabled = true;
+      try { const x = await llamar('girar'); await r.girar(x.sale); hecho = true; const p = premios.find(y => y.id === x.sale)?.nombre; sale.textContent = x.nada ? `${p}. Otra vez será.` : `¡${p}! Ya lo tienes entre tus cartas.`; boton.textContent = 'Cerrar'; pintar(x); }
+      catch (e) { if (await alFallar(e)) return d.close(); sale.textContent = e.message; hecho = true; boton.textContent = 'Cerrar'; }
+      boton.disabled = false; boton.focus();
+    };
+  }
+
+  /** Ventana que pide confirmar y, si hace falta, elegir algo que da el servidor. enviar(elegido, ventana) falla con el motivo. */
+  function confirmar(titulo, textos, { boton, pide, vacio, opciones, enviar }) {
+    const err = h('p', { class: 'aviso mal', role: 'alert', hidden: true }), sel = pide && h('select', { required: true, disabled: true }, h('option', { value: '' }, 'Cargando…'));
+    const si = h('button', { class: 'principal', disabled: !!pide }, boton), no = h('button', { type: 'button', onclick: () => d.close() }, 'Ahora no');
     const fallo = async e => { if (await alFallar(e)) return d.close(); err.textContent = e.message; err.hidden = false; };
-    const d = ventana(x.nombre, h('form', { onsubmit: async e => {
+    const d = ventana(titulo, h('form', { onsubmit: async e => {
       e.preventDefault(); si.disabled = no.disabled = true; si.textContent = 'Aplicando…'; err.hidden = true;
-      try { const r = await llamar('usar_carta', { carta: x.id, objetivo: sel ? sel.value : null }); decir(r.hecho); pintar(r); d.close(); }
-      catch (y) { si.disabled = no.disabled = false; si.textContent = 'Usar la carta'; await fallo(y); }
-    } }, h('p', {}, queDa(x.efecto)), x.texto && h('p', { class: 'suave' }, x.texto), sel && h('label', {}, x.efecto.tipo === 'ruta' ? 'Ruta' : 'Pokémon', sel), h('p', { class: 'suave' }, 'Se gasta al usarla y no se puede deshacer.'), err, h('div', { class: 'fila' }, si, no)));
-    if (!pide) return;
-    try {
-      const { opciones } = await llamar('opciones_carta', { carta: x.id });
-      if (!opciones.length) throw new Error(x.efecto.tipo === 'ruta' ? 'Todavía no has gastado la captura de ninguna ruta.' : 'No tienes ningún Pokémon vivo que no sea ya variocolor.');
-      sel.replaceChildren(h('option', { value: '' }, 'Elige'), ...opciones.map(o => h('option', { value: o.valor }, o.texto))); sel.disabled = si.disabled = false;
-    } catch (e) { sel.replaceChildren(h('option', { value: '' }, 'Nada que elegir')); await fallo(e); }
+      try { await enviar(sel ? sel.value : null, d); } catch (y) { si.disabled = no.disabled = false; si.textContent = boton; await fallo(y); }
+    } }, textos.filter(Boolean).map((t, i) => h('p', { class: i ? 'suave' : '' }, t)), sel && h('label', {}, pide, sel), h('p', { class: 'suave' }, 'Se gasta al hacerlo y no se puede deshacer.'), err, h('div', { class: 'fila' }, si, no)));
+    if (sel) opciones().then(({ opciones: l }) => {
+      if (!l.length) throw new Error(vacio);
+      sel.replaceChildren(h('option', { value: '' }, 'Elige'), ...l.map(o => h('option', { value: o.valor }, o.texto))); sel.disabled = si.disabled = false;
+    }).catch(e => { sel.replaceChildren(h('option', { value: '' }, 'Nada que elegir')); return fallo(e); });
+  }
+
+  function cambiar() {
+    decir('');
+    confirmar('Wondertrade', ['Das uno de tus Pokémon y recibes otro al azar, del mismo nivel y con naturaleza al azar.', 'El que das se pierde para siempre. Su objeto pasa al nuevo.'], { boton: 'Intercambiar', pide: 'Pokémon que das', vacio: 'No tienes ningún Pokémon vivo que dar.', opciones: () => llamar('opciones_intercambio'),
+      async enviar(objetivo, d) {
+        const r = await llamar('intercambiar', { objetivo }), x = r.recibe; pintar(r); d.close();
+        const v = ventana('Wondertrade', h('div', { class: 'trueque' }, h('div', { class: 'da' }, iconoPokemon(x.especie_da), h('span', {}, x.da)), h('span', { class: 'flecha', 'aria-hidden': 'true' }, '→'), h('div', { class: 'recibe' }, iconoPokemon(x.especie), h('span', {}, x.pokemon))),
+          h('p', { class: 'sale' }, `¡Recibes un ${x.pokemon}!`), h('p', { class: 'suave' }, `Nivel ${x.nivel}, naturaleza ${x.naturaleza}, ${x.habilidad}. Está ${x.equipo ? 'en tu equipo' : 'en el PC'}, donde estaba tu ${x.da}.`), h('button', { class: 'principal', onclick: () => v.close() }, 'Cerrar'));
+      } });
+  }
+
+  function usar(x) {
+    decir(''); const ruta = x.efecto.tipo === 'ruta';
+    confirmar(x.nombre, [queDa(x.efecto), x.texto], { boton: 'Usar la carta', pide: ruta ? 'Ruta' : x.efecto.tipo === 'variocolor' ? 'Pokémon' : null, opciones: () => llamar('opciones_carta', { carta: x.id }),
+      vacio: ruta ? 'Todavía no has gastado la captura de ninguna ruta.' : 'No tienes ningún Pokémon vivo que no sea ya variocolor.',
+      async enviar(objetivo, d) { const r = await llamar('usar_carta', { carta: x.id, objetivo }); decir(r.hecho); pintar(r); d.close(); } });
   }
   // Si falla, no se molesta a quien solo quiere jugar
   const cargar = () => llamar('cartas').then(pintar, e => { console.error(e); });

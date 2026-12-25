@@ -40,7 +40,7 @@ function marco() {
   clearInterval(reloj);
   cuerpo = h('div');
   app.replaceChildren(
-    h('div', { class: 'pest', role: 'tablist' }, [['registro', 'Registro'], ['clasificacion', 'Clasificación'], ['jugadores', 'Jugadores'], ['cartas', 'Cartas'], ['ajustes', 'Ajustes del locke']].map(([k, t]) => h('button', { role: 'tab', 'aria-selected': String(vista === k), onclick: () => { vista = k; detalle = null; marco(); } }, t))), cuerpo);
+    h('div', { class: 'pest', role: 'tablist' }, [['registro', 'Registro'], ['clasificacion', 'Clasificación'], ['jugadores', 'Jugadores'], ['cartas', 'Premios'], ['ajustes', 'Ajustes del locke']].map(([k, t]) => h('button', { role: 'tab', 'aria-selected': String(vista === k), onclick: () => { vista = k; detalle = null; marco(); } }, t))), cuerpo);
   if (!cfg.rom_sha256 && vista !== 'ajustes') cuerpo.before(h('div', { class: 'aviso' }, 'Todavía no has elegido la ROM del locke. Nadie puede jugar hasta que lo hagas en «Ajustes del locke».'));
   ({ registro, clasificacion: verClasificacion, jugadores: verJugadores, cartas: () => panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }), ajustes })[vista]();
 }
@@ -93,13 +93,13 @@ function campana() {
 }
 
 /* ─────────── Registro ─────────── */
-const MOTIVO = { jugador: 'lo cerró el jugador', sin_senal: 'dejó de dar señal (corte, cierre brusco o equipo suspendido)', reemplazada: 'abrió el juego en otra pestaña o equipo', restauracion: 'se restauró una copia', desactivado: 'cuenta desactivada', reiniciado: 'jugador reiniciado', borrada: 'se borró su partida', premio: 'se usó una carta', randomizado: 'se cambió su ROM', correo: 'se cambió su correo' };
-const AVISOS = { tiempo_retrocede: 'el tiempo de juego ha retrocedido', tiempo_imposible: 'el tiempo de juego ha subido más de lo posible', medallas_bajan: 'tiene menos medallas que antes', restaurada: 'copia restaurada', premio: 'con el premio de una carta',
+const MOTIVO = { jugador: 'lo cerró el jugador', sin_senal: 'dejó de dar señal (corte, cierre brusco o equipo suspendido)', reemplazada: 'abrió el juego en otra pestaña o equipo', restauracion: 'se restauró una copia', desactivado: 'cuenta desactivada', reiniciado: 'jugador reiniciado', borrada: 'se borró su partida', premio: 'se cambió su partida con un premio', randomizado: 'se cambió su ROM', correo: 'se cambió su correo' };
+const AVISOS = { tiempo_retrocede: 'el tiempo de juego ha retrocedido', tiempo_imposible: 'el tiempo de juego ha subido más de lo posible', medallas_bajan: 'tiene menos medallas que antes', restaurada: 'copia restaurada', premio: 'con un premio',
   pokemon_cambiado: 'cambia algo que en un Pokémon no puede cambiar', pokemon_imposible: 'Pokémon con más entrenamiento del posible', niveles_rapidos: 'ha subido niveles demasiado deprisa', medalla_sin_ver: 'medalla que no se vio conseguir', objetos_sin_ver: 'objetos que no se vieron conseguir' };
 const avisoDe = (d, a) => (AVISOS[a] || a) + (d.detalle?.[a]?.length ? ` (${d.detalle[a].join(', ')})` : '');
 const RESULTADO = { debilitado: 'lo debilitó', escapado: 'huyó o se escapó', reinicio: 'reinició el juego en mitad del combate', cierre: 'cerró el juego en mitad del combate' };
 const FINAL = { ganado: 'Lo gana', perdido: 'Lo pierde', terminado: 'Acaba sin saberse el resultado', reinicio: 'Reinicia el juego en mitad del combate', cierre: 'Cierra el juego en mitad del combate' };
-const ORIGEN = { huevo: 'huevo', intercambio: 'intercambio', premio: 'premio de una carta', otro: 'regalo, inicial o encuentro no visto', salvaje: 'salvaje' };
+const ORIGEN = { huevo: 'huevo', intercambio: 'intercambio', premio: 'premio de una carta', wondertrade: 'wondertrade', otro: 'regalo, inicial o encuentro no visto', salvaje: 'salvaje' };
 const ficha = d => `${d.pokemon}${d.nivel ? ' Nv. ' + d.nivel : ''}${d.variocolor ? ' (variocolor)' : ''}`;
 const rasgos = d => `${d.naturaleza}, ${d.habilidad}`;
 const en = d => d.ruta ? ` en ${d.ruta}` : '';
@@ -127,10 +127,12 @@ const TIPOS = {
   reinicio: ['Reinicia la consola', d => d.tiempo_ahora === null || d.tiempo_ahora === undefined ? 'Volvió a la pantalla de título' : `Volvió atrás ${duracion(Math.max(0, d.tiempo_antes - d.tiempo_ahora))} de juego sin guardar`, 'sesion'],
   vidas_cambiadas: ['Vidas cambiadas', d => `De ${d.antes} a ${d.ahora}`], muerte_anulada: ['Muerte anulada', d => d.pokemon], muerte_restaurada: ['Muerte restaurada', d => d.pokemon],
   cofres_dados: ['Recibe cofres', d => `Un administrador le ha dado ${plural(d.cantidad, 'cofre', 'cofres')}`, 'captura'], cofre_abierto: ['Abre un cofre', d => `Le salen: ${d.cartas.join(', ')}`, 'captura'], carta_usada: ['Usa una carta', d => `${d.nombre}. ${d.resumen}`, 'captura'],
+  premios_dados: ['Recibe premios', d => [d.tiradas && plural(d.tiradas, 'tirada de ruleta', 'tiradas de ruleta'), d.intercambios && plural(d.intercambios, 'wondertrade', 'wondertrades')].filter(Boolean).join(' y ') + (d.medallas ? `, por ${plural(d.medallas, 'medalla nueva', 'medallas nuevas')}` : ', de un administrador'), 'captura'],
+  ruleta: ['Gira la ruleta', d => `Le sale: ${d.premio}`, 'captura'], wondertrade: ['Wondertrade', d => `Da ${d.da} y recibe ${ficha(d)} (${rasgos(d)})`, 'captura'],
   partida_borrada: ['Borra la partida', d => `${d.quien === 'jugador' ? 'La borró el propio jugador' : 'La borró un administrador'}. Tenía ${tiempo(d.tiempo)} jugadas y ${plural(d.medallas, 'medalla', 'medallas')}`, 'aviso-f'],
   partida_restaurada: ['Copia restaurada', d => `La del ${fecha(d.de)} (${tiempo(d.tiempo)} jugadas)`, 'sesion'], randomizado: [d => d.nombre ? 'ROM randomizada cargada' : 'ROM randomizada quitada', d => d.nombre || 'Juega con la ROM del locke', 'sesion'], jugador_reiniciado: ['Jugador reiniciado', () => 'Partidas, capturas y muertes borradas', 'sesion']
 };
-const GRUPOS = { todo: ['Todo', null], sesiones: ['Sesiones y guardados', ['sesion_inicio', 'sesion_cierre', 'sin_guardar', 'sesion_reanudada', 'partida_guardada', 'partida_borrada', 'reinicio']], encuentros: ['Salvajes y capturas', ['inicial', 'salvaje', 'captura', 'no_capturado', 'obtenido', 'poke_balls']], combates: ['Combates y medallas', ['combate', 'combate_fin', 'medalla']], objetos: ['Objetos', ['objeto', 'poke_balls']], premios: ['Cofres y cartas', ['cofres_dados', 'cofre_abierto', 'carta_usada']], muertes: ['Muertes', ['muerte', 'muerto_pelea', 'muerte_anulada', 'muerte_restaurada']] };
+const GRUPOS = { todo: ['Todo', null], sesiones: ['Sesiones y guardados', ['sesion_inicio', 'sesion_cierre', 'sin_guardar', 'sesion_reanudada', 'partida_guardada', 'partida_borrada', 'reinicio']], encuentros: ['Salvajes y capturas', ['inicial', 'salvaje', 'captura', 'no_capturado', 'obtenido', 'poke_balls']], combates: ['Combates y medallas', ['combate', 'combate_fin', 'medalla']], objetos: ['Objetos', ['objeto', 'poke_balls']], premios: ['Premios', ['premios_dados', 'ruleta', 'wondertrade', 'cofres_dados', 'cofre_abierto', 'carta_usada']], muertes: ['Muertes', ['muerte', 'muerto_pelea', 'muerte_anulada', 'muerte_restaurada']] };
 /** El detalle con su icono delante; el hueco se deja siempre para que los textos queden en columna. El equipo guardado va como 'Nombre nivel'. */
 const iconoDe = ({ tipo, datos: d }) => (d.pokemon ? iconoPokemon(d.especie, d.pokemon) : tipo === 'objeto' ? iconoObjeto(d.objeto) : tipo === 'poke_balls' ? iconoObjeto(4)
   : tipo === 'medalla' ? d.nuevas && iconoMedalla(d.nuevas[0]) : (tipo === 'combate_fin' || tipo === 'combate') && d.entrenadores ? iconoEntrenador(d.entrenadores[0]) : null);
@@ -223,7 +225,7 @@ async function verDetalle() {
   const id = detalle, j = jugadores.find(x => x.id === id); if (!j) { detalle = null; return verJugadores(); }
   cuerpo.replaceChildren(h('p', {}, 'Cargando…'));
   const [mu, pa, ran, rom, premios] = await Promise.all([todo(() => sb.from('muertes').select('*').eq('jugador', id).order('id')), todo(() => sb.from('partidas').select('*').eq('jugador', id).order('orden', { ascending: false })),
-    sb.from('randomizados').select('*').eq('jugador', id).maybeSingle().then(r => r.data), leerRom(), premiosDe(id)]);
+    sb.from('randomizados').select('*').eq('jugador', id).maybeSingle().then(r => r.data), leerRom(), premiosDe(j)]);
   if (detalle !== id) return;
   const bajar = async p => { try { const { datos } = await llamar('admin_descargar', { partida: p.id }); const b = await new Response(new Blob([deB64(datos)]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();
     const a = h('a', { href: URL.createObjectURL(b), download: `${j.nick}-${p.momento.slice(0, 16).replace(/[:T]/g, '-')}.sav` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } catch (e) { avisar(e.message, true); } };

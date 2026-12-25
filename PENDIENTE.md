@@ -39,17 +39,10 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
   - el tiempo de arranque y la memoria, sobre todo en móvil: durante un momento están en memoria la ROM base y la randomizada
 
 - **Muertes que no cuentan y muertos que pelean.** Hechas (`README.md`, «Muertes»). Falta verlas en el juego: la medalla, la marca de liga pasada y la alerta al pelear con un muerto revivido solo están probadas con memoria fabricada. La marca de la liga sale de pret (4.ª generación) y PKHeX (5.ª).
-- **Cartas y cofres.** Hechos (`README.md`, «Cofres y cartas»). Falta:
+- **Cartas y cofres.** Hechos (`README.md`, «Cofres, ruleta y wondertrade»). Falta:
   - verlos en una partida real: objetos y un Pokémon variocolor ya se han visto en Sacred Gold y en Negro; el dinero y sacar el Pokémon de la caja del PC, solo en las pruebas
   - poder poner una imagen propia a cada carta, como en «Cartas Stream». Hoy el dibujo sale solo de lo que da
-- **Ruleta de premios y wondertrade** (Jose, 23/12/2026; más adelante, detalle por definir). Se podrán usar tras ciertos puntos de la partida, se verán en la web, y la propia web meterá el premio o el Pokémon en el save, como con PKHeX. A tener en cuenta:
-  - lo hace el servidor sobre la última partida guardada, nunca el navegador, y queda en el registro
-  - solo con el juego cerrado: si está abierto, su siguiente guardado pisaría el premio. El jugador lo recibe al volver a entrar
-  - escribir en el save ya está hecho para las cartas (`docs/js/nucleo/premios.js` y `archivarPremio` en la función): se reutiliza
-  - el wondertrade cambia dos partidas a la vez: o se aplican las dos o ninguna
-  - los Pokémon de wondertrade, ruleta o cartas llevan siempre los 4 primeros ataques y la primera habilidad de su especie en la ROM de quien los recibe (Jose, 25/12/2026). Así valen en cualquier randomizado sin comprobar cada ataque
-  - los puntos de control salen de los eventos (ver «Comprobar con la ROM los eventos nuevos»), y la detección de partidas manipuladas tiene que reconocer estos cambios como propios
-  - por definir: qué premios hay, qué puntos los dan, y cómo cuentan en vidas y capturas los Pokémon recibidos
+- **Ruleta y wondertrade.** Hechos (`README.md`, «Cofres, ruleta y wondertrade»). Falta ver en el juego real un Pokémon recibido por wondertrade, sobre todo en el equipo, donde la web escribe también sus PS y características.
 
 ## Otras plataformas (valorado el 23/12/2026, sin probar)
 

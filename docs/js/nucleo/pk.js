@@ -38,6 +38,13 @@ export function descifrar(b, o, claro = false) {
   return total === suma ? sal : null;
 }
 
+/** Lo que lleva de más uno del equipo (nivel, PS…) va cifrado con su número de personalidad. La misma operación cifra y descifra. */
+export function mezclarDetras(b, pid) {
+  const r = b.slice(); let s = pid;
+  for (let i = 0; i < r.length; i += 2) { s = sig(s); r[i] ^= s >>> 16; r[i + 1] ^= s >>> 24; }
+  return r;
+}
+
 /** Lo contrario de descifrar: de 136 bytes en claro y ordenados a como van en la partida, con su suma. detras: lo que lleva además uno del equipo
     (nivel, PS…), que va cifrado con el número de personalidad, y pidViejo, con cuál lo está ahora. */
 export function cifrarPokemon(claro, detras = null, pidViejo = 0) {
@@ -47,7 +54,7 @@ export function cifrarPokemon(claro, detras = null, pidViejo = 0) {
   sal.set(claro.subarray(0, 8)); w.setUint16(6, suma, true);
   let s = suma;
   for (let p = 0; p < 4; p++) for (let i = 0; i < 16; i++) { s = sig(s); w.setUint16(8 + p * 32 + i * 2, v.getUint16(8 + orden[p] * 32 + i * 2, true) ^ s >>> 16, true); }
-  if (detras) { let x = pidViejo, y = pid; for (let i = 0; i < detras.length; i += 2) { x = sig(x); y = sig(y); w.setUint16(TAM_CAJA + i, (detras[i] | detras[i + 1] << 8) ^ x >>> 16 ^ y >>> 16, true); } }
+  if (detras) sal.set(mezclarDetras(mezclarDetras(detras, pidViejo), pid), TAM_CAJA);
   return sal;
 }
 

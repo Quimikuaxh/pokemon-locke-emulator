@@ -3,11 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { partida, pokemon } from './fabrica.js';
 import { analizarPartida, PERFILES } from '../docs/js/nucleo/partida.js';
-import { abrirPartida, experiencia, primerosAtaques, bolsilloDe, NoSePuede, MAX_DINERO } from '../docs/js/nucleo/premios.js';
+import { abrirPartida, experiencia, nivelDe, caracteristicas, primerosAtaques, bolsilloDe, NoSePuede, MAX_DINERO } from '../docs/js/nucleo/premios.js';
 import { comparar } from '../docs/js/nucleo/comparar.js';
 
-const especie = (x = {}) => ({ c: 3, s: 127, a: 70, h: [51, 77], n: [1, 33, 1, 28, 9, 16, 9, 33, 13, 98, 17, 18], q: [80, 105, 100], ...x });
-const DATOS = { v: 1, gen: 4, pp: Array(600).fill(35), especies: [null, ...Array(649).fill(0).map(() => especie())] };
+const especie = (x = {}) => ({ c: 3, s: 127, a: 70, h: [51, 77], b: [55, 55, 50, 55, 45, 65], n: [1, 33, 1, 28, 9, 16, 9, 33, 13, 98, 17, 18], q: [80, 105, 100], ...x });
+const DATOS = { v: 2, gen: 4, pp: Array(600).fill(35), especies: [null, ...Array(649).fill(0).map(() => especie())] };
 DATOS.especies[17] = especie({ n: [1, 33, 20, 97] }); DATOS.especies[100] = especie({ s: 255, h: [43, 9] });
 const abrir = (id, datos = {}) => { const s = partida(id, { equipo: [pokemon({ pid: 0x1234567A, especie: 16, gen: PERFILES[id].gen, naturaleza: 7 })], ...datos }); return [s, abrirPartida(s, id)]; };
 const ver = (p, id) => { const a = analizarPartida(p.cerrar(), id); assert.equal(a.valida, true, a.motivo); return a; };
@@ -50,6 +50,15 @@ for (const id of ['hgss', 'bw']) {
       assert.throws(() => p.variocolor(DATOS, r.clave), /ya es variocolor/); assert.throws(() => p.variocolor(DATOS, m.clave), /ya no está/);
     }
   });
+
+  test(`${id}: cambiar uno por otro, en el mismo hueco y con su nivel`, () => {
+    const gen = PERFILES[id].gen, exp = experiencia(3, 30) + 5, [s, p] = abrir(id, { equipo: [pokemon({ pid: 9, especie: 16, gen }), pokemon({ pid: 0x1234567B, especie: 16, gen, objeto: 50, nivel: 30, exp, ps: 3, psMax: 60, estado: 8 })], cajas: [pokemon({ pid: 77, especie: 19, gen, exp })] }), antes = analizarPartida(s, id);
+    const r = p.cambiar(DATOS, antes.equipo[1].clave, { especie: 17, naturaleza: 3 }, 126), t = p.cambiar(DATOS, antes.cajas[0].clave, { especie: 100 }), a = ver(p, id), m = a.equipo[1], ps = caracteristicas([55, 55, 50, 55, 45, 65], m.ivs, 30, 3)[0];
+    assert.deepEqual([a.equipo.length, a.cajas.length, a.equipo[0].clave], [2, 1, antes.equipo[0].clave]);
+    assert.deepEqual([m.clave, m.especie, m.nivel, m.objeto, m.naturaleza, m.habilidad, m.movs, m.ps, m.psMax, m.envenenado, m.exp, m.nivelCaptura, m.lugar], [r.clave, 17, 30, 50, 3, 51, [33, 97, 0, 0], ps, ps, false, experiencia(3, 30), 30, 126]);
+    assert.deepEqual([a.cajas[0].clave, a.cajas[0].especie, t.nivel], [t.clave, 100, 30]);
+    assert.throws(() => p.cambiar(DATOS, antes.equipo[1].clave, { especie: 17 }), /ya no está/);
+  });
 }
 
 test('lo que no vale o no cabe se dice, y no se escribe', () => {
@@ -65,6 +74,13 @@ test('lo que no vale o no cabe se dice, y no se escribe', () => {
 
 test('los ataques son los cuatro primeros de su lista, sin repetir y aunque aún no tenga nivel', () => {
   assert.deepEqual(primerosAtaques(DATOS, 16), [33, 28, 16, 98]); assert.deepEqual(primerosAtaques(DATOS, 17), [33, 97]);
+});
+
+test('nivel y características', () => {
+  assert.deepEqual([nivelDe(0, 0), nivelDe(0, 7), nivelDe(0, 8), nivelDe(3, 1059860), nivelDe(1, 9e6)], [1, 1, 2, 100, 100]);
+  // Garchomp nv. 78 sin entrenar: con la naturaleza Firme (3) sube el ataque y baja el ataque especial
+  const base = [108, 130, 95, 102, 80, 85], ivs = [24, 12, 30, 5, 16, 23].reduce((r, v, i) => r | v << i * 5, 0);
+  assert.deepEqual(caracteristicas(base, ivs, 78, 3), [275, 238, 176, 168, 127, 155]); assert.equal(caracteristicas([1, 90, 45, 40, 30, 30], ivs, 50, 0)[0], 1);
 });
 
 test('experiencia a nivel 100 de cada crecimiento', () => {

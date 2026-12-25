@@ -1,7 +1,7 @@
 // Reparto de cartas y comprobación de sus premios.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sacarCartas, limpiarEfecto, paraEstaRom, PESOS } from '../servidor/fuente/cartas.ts';
+import { girarRuleta, especieAlAzar, sacarCartas, limpiarEfecto, paraEstaRom, PESOS } from '../servidor/fuente/cartas.ts';
 
 const mazo = [['a', 'comun'], ['b', 'rara'], ['c', 'epica'], ['d', 'legendaria']].map(([id, rareza]) => ({ id, rareza }));
 const datos = { v: 1, gen: 4, pp: [], especies: [null, { s: 255, h: [1, 2], n: [], q: [] }, { s: 127, h: [1, 2], n: [], q: [] }] };
@@ -15,6 +15,12 @@ test('de un cofre salen las pedidas, sin repetir mientras haya otras', () => {
 test('la rareza manda', () => {
   const n = { a: 0, b: 0, c: 0, d: 0 }, total = Object.values(PESOS).reduce((a, b) => a + b); for (let i = 0; i < 18000; i++) n[sacarCartas(mazo, 1)[0].id]++;
   for (const c of mazo) assert.ok(Math.abs(n[c.id] / 18000 - PESOS[c.rareza] / total) < .03, c.rareza);
+});
+test('la ruleta sale según los pesos, y el wondertrade no devuelve la misma especie', () => {
+  const r = [{ id: 1, peso: 1 }, { id: 2, peso: 3 }];
+  assert.deepEqual([0, .24, .26, .999].map(x => girarRuleta(r, () => x).id), [1, 1, 2, 2]);
+  const d = { especies: [null, ...Array(493).fill({})] }, todas = l => new Set(Array.from({ length: 493 }, (_, i) => especieAlAzar(d, 25, l, () => i / 493)));
+  assert.ok(!todas(true).has(25)); assert.ok(todas(true).has(150)); assert.ok(todas(true).has(493)); assert.ok(!todas(false).has(150)); assert.ok(!todas(false).has(493)); assert.ok(todas(false).has(1));
 });
 test('un premio imposible no se puede guardar, y de lo demás solo queda lo que hace falta', () => {
   const limpia = (e, d = datos) => limpiarEfecto(e, 'hgss', d, falla);

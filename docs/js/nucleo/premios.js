@@ -1,7 +1,7 @@
 // Escribe premios en una partida guardada: objetos, dinero, un Pokémon en una caja o convertir uno en variocolor.
 // Solo lo usa el servidor, con el juego cerrado. Trabaja sobre una copia y recalcula las sumas de control; quien llama vuelve a analizar el resultado.
 import { PERFILES, crc16, ubicar, tamEquipo } from './partida.js';
-import { cifrarPokemon, descifrar, hex8, TAM_CAJA } from './pk.js';
+import { cifrarPokemon, descifrar, mezclarDetras, hex8, TAM_CAJA } from './pk.js';
 import { BOLSILLOS4, BOLSILLOS5 } from './datos-premios.js';
 
 const u16 = (b, o) => b[o] | b[o + 1] << 8;
@@ -39,6 +39,18 @@ export function experiencia(crece, n) {
     case 5: return f(5 * c / 4);
     default: return c;
   }
+}
+
+export function nivelDe(crece, exp) { let n = 1; while (n < 100 && experiencia(crece, n + 1) <= exp) n++; return n; }
+
+/** PS, ataque, defensa, velocidad, at. esp. y def. esp. de uno sin entrenar. ivs: los 30 bits, en ese mismo orden. */
+export function caracteristicas(base, ivs, nivel, nat) {
+  const sube = nat / 5 | 0, baja = nat % 5;
+  return base.map((b, i) => {
+    const x = Math.floor((2 * b + (ivs >>> i * 5 & 31)) * nivel / 100);
+    if (!i) return b === 1 ? 1 : x + nivel + 10;   // Shedinja
+    return Math.floor((x + 5) * (sube === baja ? 10 : i - 1 === sube ? 11 : i - 1 === baja ? 9 : 10) / 10);
+  });
 }
 
 /** Los cuatro primeros ataques que aprende por nivel en esa ROM. Un Pokémon de premio lleva siempre estos, y su primera habilidad (decidido por Jose). */
@@ -92,6 +104,39 @@ export function abrirPartida(original, perfil, azar = alAzar) {
     p16(b, base + P.sumas + P.sumasTam + 0xE, crc16(b, base + P.sumas, base + P.sumas + P.sumasTam));
   }
 
+  /** Los 136 bytes de uno nuevo de este entrenador. m: ver `pokemon`. */
+  function crear(datos, m, lugar, dia) {
+    const falla = fallaPokemon(datos, m); if (falla) throw new NoSePuede(falla);
+    const e = datos.especies[m.especie], nat = m.naturaleza ?? azar() % 25;
+    // En 4.ª generación naturaleza y habilidad salen del número de personalidad; en 5.ª la naturaleza va aparte y la habilidad es otro bit
+    const pid = buscarPid(id, !!m.variocolor, p => (!m.sexo || sexoDe(e.s, p) === m.sexo) && (g5 || p % 25 === nat) && (g5 ? p >>> 16 & 1 : p & 1) === (e.h[0] ? 0 : 1), azar);
+    const c = new Uint8Array(TAM_CAJA), ataques = primerosAtaques(datos, m.especie), sexo = sexoDe(e.s, pid);
+    p32(c, 0, pid); p16(c, 8, m.especie); p16(c, 0x0A, m.objeto || 0); p32(c, 0x0C, id); p32(c, 0x10, experiencia(e.c, m.nivel));
+    c[0x14] = e.a; c[0x15] = primeraHabilidad(datos, m.especie); c[0x17] = b[t + (g5 ? 0x1E : 0x19)];
+    ataques.forEach((a, i) => { p16(c, 0x28 + i * 2, a); c[0x30 + i] = datos.pp[a]; });
+    p32(c, 0x38, Array.from({ length: 6 }, (_, i) => m.ivs?.[i] ?? azar() & 31).reduce((r, v, i) => r | v << i * 5, 0) >>> 0);
+    c[0x40] = sexo === 'h' ? 2 : sexo === null ? 4 : 0;
+    if (g5) c[0x41] = nat;
+    // El nombre va como lo escribe la ROM, acabado en 0xFFFF
+    for (let i = 0; i < 11; i++) p16(c, 0x48 + i * 2, i < e.q.length && i < 10 ? e.q[i] : 0xFFFF);
+    c[0x5F] = b[t + (g5 ? 0x1F : 0x1C)];
+    c.set(b.subarray(t + (g5 ? 4 : 0), t + (g5 ? 20 : 16)), 0x68);
+    c.set([dia.getUTCFullYear() - 2000, dia.getUTCMonth() + 1, dia.getUTCDate()], 0x7B);
+    if (g5) p16(c, 0x80, lugar); else { p16(c, 0x46, lugar); p16(c, 0x80, lugar > 111 ? 3002 : lugar); }   // Diamante y Perla no conocen los lugares nuevos: «Lugar lejano»
+    c[0x83] = 4; c[0x84] = m.nivel | (b[t + (g5 ? 0x21 : 0x18)] & 1) << 7;
+    return c;
+  }
+  /** Dónde está uno del jugador: { o, tam, c en claro }. Lo que lleva detrás solo lo tienen los del equipo. */
+  function buscar(clave) {
+    const sitios = [...Array.from({ length: Math.min(6, b[base + P.equipo - 4]) }, (_, i) => [equipo(i), tamEquipo(P.gen)]), ...Array.from({ length: nHuecos }, (_, i) => [hueco(i), TAM_CAJA])];
+    for (const [o, tam] of sitios) {
+      if (!u32(b, o) || hex8(u32(b, o)) !== clave.slice(0, 8)) continue;
+      const c = descifrar(b, o); if (c && hex8(u32(c, 0x0C)) === clave.slice(9)) return { o, tam, c };
+    }
+    throw new NoSePuede('Ese Pokémon ya no está en la partida guardada.');
+  }
+  const claveDe = c => hex8(u32(c, 0)) + '-' + hex8(u32(c, 0x0C));
+
   return {
     objeto(n, cantidad) {
       const bol = bolsilloDe(perfil, n); if (bol === null) throw new NoSePuede('Ese objeto no se puede dar.');
@@ -113,46 +158,38 @@ export function abrirPartida(original, perfil, azar = alAzar) {
 
     /** m: { especie, nivel, naturaleza?, sexo?, variocolor?, objeto?, ivs? }. Lo que no se dice sale al azar, como en uno capturado. Ataques y habilidad no se eligen: ver primerosAtaques. */
     pokemon(datos, m, lugar = 0, dia = new Date()) {
-      const falla = fallaPokemon(datos, m); if (falla) throw new NoSePuede(falla);
       let sitio = 0; while (sitio < nHuecos && (u32(b, hueco(sitio)) || u16(b, hueco(sitio) + 6))) sitio++;
       if (sitio === nHuecos) throw new NoSePuede('No queda sitio en las cajas del PC.');
-      const e = datos.especies[m.especie], nat = m.naturaleza ?? azar() % 25;
-      // En 4.ª generación naturaleza y habilidad salen del número de personalidad; en 5.ª la naturaleza va aparte y la habilidad es otro bit
-      const pid = buscarPid(id, !!m.variocolor, p => (!m.sexo || sexoDe(e.s, p) === m.sexo) && (g5 || p % 25 === nat) && (g5 ? p >>> 16 & 1 : p & 1) === (e.h[0] ? 0 : 1), azar);
-      const c = new Uint8Array(TAM_CAJA), ataques = primerosAtaques(datos, m.especie), sexo = sexoDe(e.s, pid);
-      p32(c, 0, pid); p16(c, 8, m.especie); p16(c, 0x0A, m.objeto || 0); p32(c, 0x0C, id); p32(c, 0x10, experiencia(e.c, m.nivel));
-      c[0x14] = e.a; c[0x15] = primeraHabilidad(datos, m.especie); c[0x17] = b[t + (g5 ? 0x1E : 0x19)];
-      ataques.forEach((a, i) => { p16(c, 0x28 + i * 2, a); c[0x30 + i] = datos.pp[a]; });
-      p32(c, 0x38, Array.from({ length: 6 }, (_, i) => m.ivs?.[i] ?? azar() & 31).reduce((r, v, i) => r | v << i * 5, 0) >>> 0);
-      c[0x40] = sexo === 'h' ? 2 : sexo === null ? 4 : 0;
-      if (g5) c[0x41] = nat;
-      // El nombre va como lo escribe la ROM, acabado en 0xFFFF
-      for (let i = 0; i < 11; i++) p16(c, 0x48 + i * 2, i < e.q.length && i < 10 ? e.q[i] : 0xFFFF);
-      c[0x5F] = b[t + (g5 ? 0x1F : 0x1C)];
-      c.set(b.subarray(t + (g5 ? 4 : 0), t + (g5 ? 20 : 16)), 0x68);
-      c.set([dia.getUTCFullYear() - 2000, dia.getUTCMonth() + 1, dia.getUTCDate()], 0x7B);
-      if (g5) p16(c, 0x80, lugar); else { p16(c, 0x46, lugar); p16(c, 0x80, lugar > 111 ? 3002 : lugar); }   // Diamante y Perla no conocen los lugares nuevos: «Lugar lejano»
-      c[0x83] = 4; c[0x84] = m.nivel | (b[t + (g5 ? 0x21 : 0x18)] & 1) << 7;
+      const c = crear(datos, m, lugar, dia);
       b.set(cifrarPokemon(c), hueco(sitio));
-      return { clave: hex8(pid) + '-' + hex8(id), caja: (sitio / 30 | 0) + 1 };
+      return { clave: claveDe(c), caja: (sitio / 30 | 0) + 1 };
     },
 
     /** Convierte en variocolor uno del jugador. Cambia su número de personalidad, y con él su clave: devuelve la nueva. */
     variocolor(datos, clave) {
-      const sitios = [...Array.from({ length: Math.min(6, b[base + P.equipo - 4]) }, (_, i) => [equipo(i), tamEquipo(P.gen)]), ...Array.from({ length: nHuecos }, (_, i) => [hueco(i), TAM_CAJA])];
-      for (const [o, tam] of sitios) {
-        if (!u32(b, o) || hex8(u32(b, o)) !== clave.slice(0, 8)) continue;
-        const c = descifrar(b, o); if (!c || hex8(u32(c, 0x0C)) !== clave.slice(9)) continue;
-        const viejo = u32(c, 0), suyo = u32(c, 0x0C), especie = u16(c, 8), s = datos.especies[especie]?.s;
-        if (u32(c, 0x38) >>> 30 & 1) throw new NoSePuede('Los huevos no se pueden convertir.');
-        if (esVario(viejo, suyo)) throw new NoSePuede('Ese Pokémon ya es variocolor.');
-        const gusano = p => (p >>> 16) % 10 < 5;   // de esto depende en qué evoluciona Wurmple
-        const pid = buscarPid(suyo, true, p => (g5 ? (p >>> 16 & 1) === (viejo >>> 16 & 1) : p % 25 === viejo % 25 && (p & 1) === (viejo & 1)) && sexoDe(s, p) === sexoDe(s, viejo) && (especie !== 265 || gusano(p) === gusano(viejo)), azar);
-        const detras = b.slice(o + TAM_CAJA, o + tam); p32(c, 0, pid);
-        b.set(cifrarPokemon(c, detras, viejo), o);
-        return { clave: hex8(pid) + '-' + clave.slice(9), especie };
+      const { o, tam, c } = buscar(clave), viejo = u32(c, 0), suyo = u32(c, 0x0C), especie = u16(c, 8), s = datos.especies[especie]?.s;
+      if (u32(c, 0x38) >>> 30 & 1) throw new NoSePuede('Los huevos no se pueden convertir.');
+      if (esVario(viejo, suyo)) throw new NoSePuede('Ese Pokémon ya es variocolor.');
+      const gusano = p => (p >>> 16) % 10 < 5;   // de esto depende en qué evoluciona Wurmple
+      const pid = buscarPid(suyo, true, p => (g5 ? (p >>> 16 & 1) === (viejo >>> 16 & 1) : p % 25 === viejo % 25 && (p & 1) === (viejo & 1)) && sexoDe(s, p) === sexoDe(s, viejo) && (especie !== 265 || gusano(p) === gusano(viejo)), azar);
+      const detras = b.slice(o + TAM_CAJA, o + tam); p32(c, 0, pid);
+      b.set(cifrarPokemon(c, detras, viejo), o);
+      return { clave: claveDe(c), especie };
+    },
+
+    /** Quita uno del jugador y pone en su mismo hueco otro nuevo de su nivel, con el objeto que llevaba. */
+    cambiar(datos, clave, m, lugar = 0, dia = new Date()) {
+      const { o, tam, c: v } = buscar(clave), e = datos.especies[u16(v, 8)];
+      if (u32(v, 0x38) >>> 30 & 1) throw new NoSePuede('Los huevos no se pueden cambiar.');
+      const nivel = nivelDe(e.c, u32(v, 0x10)), c = crear(datos, { ...m, nivel, objeto: u16(v, 0x0A) }, lugar, dia), pid = u32(c, 0), nat = g5 ? c[0x41] : pid % 25;
+      if (tam > TAM_CAJA) {
+        // En el equipo van además nivel, PS y características, que el juego no recalcula al cargar
+        const d = mezclarDetras(b.slice(o + TAM_CAJA, o + tam), u32(v, 0)), [ps, ...resto] = caracteristicas(datos.especies[m.especie].b, u32(c, 0x38), nivel, nat);
+        p32(d, 0, 0); d[4] = nivel; p16(d, 6, ps); p16(d, 8, ps); resto.forEach((x, i) => p16(d, 10 + i * 2, x));
+        b.set(mezclarDetras(d, pid), o + TAM_CAJA);
       }
-      throw new NoSePuede('Ese Pokémon ya no está en la partida guardada.');
+      b.set(cifrarPokemon(c), o);
+      return { clave: claveDe(c), nivel, naturaleza: nat, habilidad: c[0x15] };
     },
 
     cerrar() { sumas(); return b; }

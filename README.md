@@ -100,9 +100,9 @@ La web se usa por ediciones: se juega un locke, se termina y el siguiente empiez
 - **Partidas manipuladas**: al guardar, el servidor compara la partida con la anterior y con lo registrado. Si algo no cuadra, el registro lo marca con «OJO» y dice qué es. Es un aviso para que lo mire un administrador, no una prueba ni una sanción: la partida se guarda igual.
 - **Salir sin guardar**: si el jugador avanzó en el juego y se fue sin guardar, cuando vuelve a entrar sale «Salió sin guardar» en el registro, con el tiempo perdido y lo que había pasado. Es un aviso, no una sanción: también salta con un corte de luz. Con menos de 2 minutos sin guardar y sin nada registrado, no avisa.
 
-## Cofres y cartas
-Los administradores dan cofres; de cada uno salen cartas, que el jugador guarda y usa cuando quiere. Todo está en la pestaña **Cartas** del panel.
-1. **Leer los ataques y habilidades**: se hace solo al elegir la ROM del locke o cargar una randomizada. Si falta alguna, la pestaña lo pide. Salen de la ROM con la que juega cada uno, y sin ellos no funcionan las cartas de Pokémon.
+## Cofres, ruleta y wondertrade
+Los administradores dan cofres; de cada uno salen cartas, que el jugador guarda y usa cuando quiere. Todo está en la pestaña **Premios** del panel.
+1. **Leer los ataques y habilidades**: se hace solo al elegir la ROM del locke o cargar una randomizada. Si falta alguna, la pestaña lo pide. Salen de la ROM con la que juega cada uno, y sin ellos no funcionan el wondertrade ni los premios de Pokémon.
 2. **Crear cartas**: nombre, texto (vacío, dice lo que da), color, rareza y qué da: objetos y dinero, un Pokémon, convertir uno en variocolor, recuperar vidas o repetir la captura de una ruta. Cambiar o borrar una carta no toca las que ya están repartidas.
 3. **Dar cofres** a uno, a varios o a todos. Cuántas cartas salen de cada cofre se elige en la misma pestaña (3 por defecto) y el jugador se las queda todas. Pesos por rareza: común 10, rara 5, épica 2, legendaria 1; no se repite ninguna mientras haya otras.
 
@@ -113,6 +113,12 @@ El jugador los ve en la página de jugar, antes de abrir el juego. A tener en cu
 - Los premios quedan en el registro y no hacen saltar los avisos de partida manipulada.
 - Funciona en HeartGold/SoulSilver y Negro/Blanco. En los demás juegos, solo las cartas de vidas y rutas.
 - No se pueden dar objetos clave, cartas del juego ni MO.
+
+**Ruleta**: tiene su propia lista de premios, aparte de las cartas (hasta 16 en uso). Cada uno lleva un peso: cuanto más, más sale, y el panel enseña la probabilidad. Puede dar lo mismo que una carta, o nada. Lo que toca lo decide el servidor, y le llega al jugador como una carta más, para usarla cuando quiera.
+
+**Wondertrade**: el jugador elige uno de sus Pokémon vivos y recibe otro al azar, con naturaleza al azar, el mismo nivel y el objeto que llevaba el suyo, en el mismo hueco del equipo o del PC. No es entre jugadores. Pueden tocar legendarios, salvo que se desmarque. El que da se pierde, y el nuevo cuenta como los de premio. No vale para muertos ni huevos.
+
+**Cómo se consiguen tiradas y wondertrades**: solos al guardar con una medalla nueva, en la cantidad que ponga la administración (0 por defecto), o a mano, como los cofres. Cada medalla se paga una vez, aunque se restaure o se empiece de nuevo; solo vuelve a contar si un administrador reinicia al jugador. Las que ya tenía antes de poner los premios no se pagan.
 
 **OBS**: al final de la pestaña se crea la dirección de una página para añadir como fuente de navegador, de 1920×1080. Enseña cada cofre cuando alguien lo abre, con el nombre del jugador y sus cartas. No pide cuenta, porque OBS no puede entrar con Google: quien tenga la dirección puede verla. Se puede cambiar, y la anterior deja de valer.
 

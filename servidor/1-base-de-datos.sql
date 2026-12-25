@@ -18,6 +18,10 @@ alter table public.config add column if not exists muertes_hasta_liga boolean no
 -- Cuántas cartas salen de un cofre, y la clave de la página para OBS
 alter table public.config add column if not exists cofre_cartas int not null default 3 check (cofre_cartas between 1 and 10);
 alter table public.config add column if not exists obs_clave text;
+-- Lo que da cada medalla nueva, y si en el wondertrade pueden tocar legendarios
+alter table public.config add column if not exists medalla_tiradas int not null default 0 check (medalla_tiradas between 0 and 10);
+alter table public.config add column if not exists medalla_intercambios int not null default 0 check (medalla_intercambios between 0 and 10);
+alter table public.config add column if not exists wonder_legendarios boolean not null default true;
 insert into public.config (id) values (1) on conflict do nothing;
 
 create table if not exists public.admins (
@@ -37,6 +41,15 @@ create table if not exists public.jugadores (
   creado timestamptz not null default now()
 );
 alter table public.jugadores add column if not exists insignias int;   -- qué medallas tiene: un bit por cada una (0-7 Johto, 8-15 Kanto). Nulo si el juego no lo dice
+alter table public.jugadores add column if not exists tiradas int not null default 0 check (tiradas between 0 and 999);        -- de la ruleta
+alter table public.jugadores add column if not exists intercambios int not null default 0 check (intercambios between 0 and 999);   -- del wondertrade
+-- Cuántas medallas se han premiado ya. Al crearla, las que tiene cada uno: no se pagan las de antes
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'jugadores' and column_name = 'medallas_premiadas') then
+    alter table public.jugadores add column medallas_premiadas int not null default 0;
+    update public.jugadores set medallas_premiadas = medallas;
+  end if;
+end $$;
 create unique index if not exists jugadores_nick on public.jugadores (lower(nick));
 create unique index if not exists jugadores_correo on public.jugadores (lower(correo));
 
@@ -157,12 +170,22 @@ create index if not exists cofres_abierto on public.cofres (abierto desc) where 
 create table if not exists public.cartas_jugador (
   id bigint generated always as identity primary key,
   jugador uuid not null references public.jugadores on delete cascade,
-  cofre bigint not null references public.cofres on delete cascade,
+  cofre bigint references public.cofres on delete cascade,   -- nulo si salió en la ruleta
   carta jsonb not null,
   usada timestamptz
 );
+alter table public.cartas_jugador alter column cofre drop not null;
 create index if not exists cartas_jugador_jugador on public.cartas_jugador (jugador, id);
 create index if not exists cartas_jugador_cofre on public.cartas_jugador (cofre);
+
+create table if not exists public.ruleta (
+  id bigint generated always as identity primary key,
+  nombre text not null,
+  color text not null,
+  peso int not null check (peso between 1 and 1000),   -- cuanto más, más sale
+  efecto jsonb not null,                               -- como en las cartas, o { tipo: 'nada' }
+  activa boolean not null default true
+);
 
 -- ───────────── Permisos: por defecto nadie ve nada ─────────────
 create or replace function public.es_admin() returns boolean
@@ -172,7 +195,7 @@ $$ select exists (select 1 from public.admins where user_id = auth.uid()) $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['config','admins','jugadores','sesiones','eventos','partidas','capturas','muertes','randomizados','notificaciones_leidas','datos_rom','cartas','cofres','cartas_jugador'] loop
+  foreach t in array array['config','admins','jugadores','sesiones','eventos','partidas','capturas','muertes','randomizados','notificaciones_leidas','datos_rom','cartas','cofres','cartas_jugador','ruleta'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant select on public.%I to authenticated', t);

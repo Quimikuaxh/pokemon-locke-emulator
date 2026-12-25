@@ -8,6 +8,8 @@ const TABLAS = {
   hgss: { gen: 4, especies: 'a/0/0/2', movs: 'a/0/1/1', pp: 6, nivel: 'a/0/3/3', textos: 'a/0/2/7' },
   bw: { gen: 5, especies: 'a/0/1/6', movs: 'a/0/2/1', pp: 5, nivel: 'a/0/1/8', textos: 'a/0/0/2' }
 };
+/** Cambia al leer más cosas: los datos guardados con otra se vuelven a leer. */
+export const VERSION = 2;
 export const sabeLeerRom = perfil => !!TABLAS[perfil];
 const ULTIMA = { 4: 493, 5: 649 };
 
@@ -72,7 +74,7 @@ function nombres(textos, gen) {
   throw new Error('No se han encontrado los nombres de los Pokémon en la ROM.');
 }
 
-/** { v, gen, pp: [por ataque], especies: [por número] }. Cada especie: c crecimiento, s sexo, a amistad, h habilidades, n [nivel, ataque, …], q nombre en los códigos del juego. */
+/** { v, gen, pp: [por ataque], especies: [por número] }. Cada especie: c crecimiento, s sexo, a amistad, h habilidades, b características base (PS, ataque, defensa, velocidad, at. esp., def. esp.), n [nivel, ataque, …], q nombre en los códigos del juego. */
 export function leerDatosRom(b, perfil) {
   const T = TABLAS[perfil]; if (!T) throw new Error('De ese juego todavía no se pueden leer las habilidades ni los ataques.');
   const F = archivos(b), lee = k => narc(F.get(k)), datos = lee(T.especies), nivel = lee(T.nivel), nom = nombres(lee(T.textos), T.gen), g5 = T.gen === 5 ? 2 : 0, especies = [null];
@@ -80,7 +82,7 @@ export function leerDatosRom(b, perfil) {
     const d = datos[n], l = nivel[n], porNivel = [];
     if (!g5) for (let i = 0; i + 1 < l.length; i += 2) { const x = u16(l, i); if (x === 0xFFFF) break; porNivel.push(x >> 9, x & 511); }
     else for (let i = 0; i + 3 < l.length; i += 4) { if (u16(l, i) === 0xFFFF) break; porNivel.push(u16(l, i + 2), u16(l, i)); }
-    especies.push({ c: d[0x13 + g5], s: d[0x10 + g5], a: d[0x12 + g5], h: g5 ? [d[0x18], d[0x19], d[0x1A]] : [d[0x16], d[0x17]], n: porNivel, q: nom[n] });
+    especies.push({ c: d[0x13 + g5], s: d[0x10 + g5], a: d[0x12 + g5], h: g5 ? [d[0x18], d[0x19], d[0x1A]] : [d[0x16], d[0x17]], b: [...d.subarray(0, 6)], n: porNivel, q: nom[n] });
   }
-  return { v: 1, gen: T.gen, pp: lee(T.movs).map(m => m[T.pp] || 0), especies };
+  return { v: VERSION, gen: T.gen, pp: lee(T.movs).map(m => m[T.pp] || 0), especies };
 }

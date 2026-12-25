@@ -6,35 +6,36 @@ import { partida, pokemon } from '../pruebas/fabrica.js';
 const save = Buffer.from(partida('hgss', { equipo: [pokemon({ pid: 0x1234ABCD, especie: 155, lugar: 7 })], tiempo: 600, mochila: { 17: 5 }, dinero: 3000 }));
 const panel = (page, n) => page.locator('.panel', { has: page.getByRole('heading', { name: n }) });
 /** Deja el locke con una ROM ya leída (datos inventados), un jugador con partida y, si se pide, cartas en la mano. */
-async function preparar(page, { cartas = [], cofres = 0 } = {}) {
+async function preparar(page, { cartas = [], cofres = 0, ruleta = [], jugador = {} } = {}) {
   await page.goto('/jugar.html'); await expect(page.getByRole('button', { name: /Elegir/ })).toBeVisible();
-  await page.evaluate(async ({ s, cartas, cofres }) => {
+  await page.evaluate(async ({ s, cartas, cofres, ruleta, jugador }) => {
     const { transaccion, JUGADOR } = await import('/js/prueba/falso.js'), { sb } = await import('/js/api.js'), { flujo } = await import('/js/util.js'), momento = new Date().toISOString();
-    const especie = () => ({ c: 3, s: 127, a: 70, h: [51, 77], n: [1, 33, 1, 28, 9, 16, 13, 98, 17, 18], q: [300, 301] });
+    const especie = () => ({ c: 3, s: 127, a: 70, h: [51, 77], b: [55, 55, 50, 55, 45, 65], n: [1, 33, 1, 28, 9, 16, 13, 98, 17, 18], q: [300, 301] });
     await sb.storage.from('partidas').upload(JUGADOR + '/p.sav.gz', await flujo(Uint8Array.from(atob(s), c => c.charCodeAt(0)), new CompressionStream('gzip')));
     await transaccion(d => {
       Object.assign(d.config[0], { rom_sha256: 'a'.repeat(64), rom_nombre: 'prueba.nds', perfil: 'hgss' });
-      d.datos_rom.push({ sha256: 'a'.repeat(64), datos: { v: 1, gen: 4, pp: Array(600).fill(35), especies: [null, ...Array.from({ length: 493 }, especie)] } });
+      d.datos_rom.push({ sha256: 'a'.repeat(64), datos: { v: 2, gen: 4, pp: Array(600).fill(35), especies: [null, ...Array.from({ length: 493 }, especie)] } });
       d.partidas.push({ id: crypto.randomUUID(), orden: 1, jugador: JUGADOR, sesion: null, archivo: JUGADOR + '/p.sav.gz', sha256: 'x', tiempo: 600, medallas: 0, avisos: [], momento });
       d.capturas.push({ id: 1, jugador: JUGADOR, clave: '1234abcd-d4313039', especie: 155, especie_nombre: 'Cyndaquil', especie_actual: 'Cyndaquil', nivel: 5, nivel_actual: 5, naturaleza: 'Firme', habilidad: 'x', lugar: 7, ruta: 'Ruta 29', origen: 'otro', variocolor: false, momento });
       cartas.forEach((carta, i) => d.cartas_jugador.push({ id: 100 + i, jugador: JUGADOR, cofre: 1, carta: { texto: '', color: '#3f7fc4', rareza: 'comun', ...carta }, usada: null }));
       for (let i = 0; i < cofres; i++) d.cofres.push({ id: 200 + i, jugador: JUGADOR, dado: momento, abierto: null });
+      ruleta.forEach((p, i) => d.ruleta.push({ id: 300 + i, color: '#3f7fc4', peso: 10, activa: true, ...p })); Object.assign(d.jugadores[0], jugador);
       d.sec = 500;
     });
-  }, { s: save.toString('base64'), cartas, cofres });
+  }, { s: save.toString('base64'), cartas, cofres, ruleta, jugador });
 }
 /** La partida que tendría el jugador al entrar, ya leída, y el registro. */
 const estado = page => page.evaluate(async () => {
   const { transaccion } = await import('/js/prueba/falso.js'), { sb } = await import('/js/api.js'), { flujo } = await import('/js/util.js'), { analizarPartida } = await import('/js/nucleo/partida.js');
   const d = await transaccion(x => structuredClone(x)), u = d.partidas.sort((a, b) => b.orden - a.orden)[0], { data } = await sb.storage.from('partidas').download(u.archivo);
   const a = analizarPartida(await flujo(new Uint8Array(await data.arrayBuffer()), new DecompressionStream('gzip')), 'hgss');
-  return { valida: a.valida, mochila: a.mochila, dinero: a.dinero, equipo: a.equipo, cajas: a.cajas, partidas: d.partidas.length, capturas: d.capturas, eventos: d.eventos, vidas: d.jugadores[0].vidas, manos: d.cartas_jugador };
+  return { valida: a.valida, mochila: a.mochila, dinero: a.dinero, equipo: a.equipo, cajas: a.cajas, partidas: d.partidas.length, capturas: d.capturas, eventos: d.eventos, vidas: d.jugadores[0].vidas, jugador: d.jugadores[0], manos: d.cartas_jugador };
 });
 const usar = async (page, nombre) => { await page.getByRole('button', { name: 'Usar la carta ' + nombre }).click(); return page.getByRole('dialog'); };
 
 test('el administrador crea una carta, da un cofre y el jugador se la queda y la usa', async ({ page }) => {
   await preparar(page);
-  await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Cartas' }).click();
+  await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Premios' }).click();
   const nueva = panel(page, 'Nueva carta');
   await nueva.getByLabel('Nombre', { exact: true }).fill('Merienda'); await nueva.getByLabel('Rareza').selectOption('rara');
   await nueva.getByLabel('Objeto', { exact: true }).fill('Objeto inventado'); await nueva.getByRole('button', { name: 'Crear carta' }).click();
@@ -44,7 +45,7 @@ test('el administrador crea una carta, da un cofre y el jugador se la queda y la
   await nueva.getByRole('button', { name: 'Crear carta' }).click(); await expect(page.getByText('Carta creada.')).toBeVisible();
   await expect(panel(page, '1 carta')).toContainText('Merienda');
   await page.setViewportSize({ width: 360, height: 740 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0); await page.setViewportSize({ width: 1280, height: 720 });
-  const dar = panel(page, 'Dar cofres'); await dar.getByLabel('Nacho').check(); await dar.getByRole('button', { name: 'Dar cofres' }).click();
+  const dar = panel(page, 'Dar premios'); await dar.getByLabel('Nacho').check(); await dar.getByRole('button', { name: 'Dar', exact: true }).click();
   await expect(page.getByText('1 cofre para 1 jugador.')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
 
@@ -60,7 +61,7 @@ test('el administrador crea una carta, da un cofre y el jugador se la queda y la
 
   await page.goto('/admin.html'); await expect(page.getByText('Merienda. Recibes Poción ×3, 500 ₽.')).toBeVisible();
   await page.getByRole('tab', { name: 'Jugadores' }).click(); await page.getByRole('button', { name: 'Ver ficha' }).click();
-  await expect(panel(page, 'Cofres y cartas')).toContainText('Cartas sin usar: Merienda, Merienda.');
+  await expect(panel(page, 'Premios')).toContainText('Cartas sin usar: Merienda, Merienda.');
 });
 
 test('un Pokémon, uno que pasa a variocolor y una vida; varias seguidas no echan las copias del jugador', async ({ page }) => {
@@ -93,9 +94,64 @@ test('repetir una ruta, y con el juego abierto no se puede ni se pierde la carta
   expect(rutas).toEqual(['Ruta 30']);
 });
 
+test('la ruleta: se crea en el panel, se dan tiradas y el premio pasa a la mano', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await preparar(page);
+  await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Premios' }).click();
+  const nuevo = page.locator('form', { has: page.getByRole('heading', { name: 'Nuevo premio' }) });
+  await nuevo.getByLabel('Nombre', { exact: true }).fill('Vida extra'); await nuevo.getByLabel('Qué da').selectOption('vida'); await nuevo.getByRole('button', { name: 'Añadir premio' }).click();
+  await expect(page.getByText('Premio añadido.')).toBeVisible(); await expect(panel(page, 'Ruleta').getByRole('table')).toContainText('100 %');
+  await page.setViewportSize({ width: 360, height: 740 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0); await page.setViewportSize({ width: 1280, height: 720 });
+  const dar = panel(page, 'Dar premios'); await dar.getByLabel('Nacho').check(); await dar.getByRole('combobox', { name: 'Qué' }).selectOption('tiradas'); await dar.getByRole('button', { name: 'Dar', exact: true }).click();
+  await expect(page.getByText('1 tirada para 1 jugador.')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
+  await page.goto('/jugar.html'); await page.getByRole('button', { name: /Girar la ruleta/ }).click();
+  const d = page.getByRole('dialog'); await d.getByRole('button', { name: 'Girar' }).click(); await expect(d.getByText('¡Vida extra! Ya lo tienes entre tus cartas.')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
+  await d.getByRole('button', { name: 'Cerrar' }).click(); await expect(page.getByRole('button', { name: /Girar la ruleta/ })).toHaveCount(0);
+  await (await usar(page, 'Vida extra')).getByRole('button', { name: 'Usar la carta' }).click(); await expect(page.locator('.aviso.bien, [role=status]').getByText('Recuperas una vida.')).toBeVisible();
+  const e = await estado(page); expect([e.vidas, e.jugador.tiradas]).toEqual([11, 0]); expect(e.eventos.map(x => x.tipo)).toEqual(['premios_dados', 'ruleta', 'carta_usada']);
+});
+
+test('si no toca nada, se gasta la tirada y no deja carta; y sin tiradas no se puede', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await preparar(page, { ruleta: [{ nombre: 'Nada', efecto: { tipo: 'nada' } }], jugador: { tiradas: 1 } }); await page.reload();
+  await page.getByRole('button', { name: /Girar la ruleta/ }).click(); const d = page.getByRole('dialog'); await d.getByRole('button', { name: 'Girar' }).click();
+  await expect(d.getByText('Nada. Otra vez será.')).toBeVisible(); await d.getByRole('button', { name: 'Cerrar' }).click(); await expect(page.locator('.enmano')).toHaveCount(0);
+  expect(await page.evaluate(() => import('/js/api.js').then(m => m.llamar('girar')).catch(e => e.message))).toBe('No te quedan tiradas.');
+});
+
+test('wondertrade: da uno vivo y recibe otro en su hueco; con el juego abierto no se gasta', async ({ page }) => {
+  await preparar(page, { jugador: { intercambios: 2 } });
+  const sesion = si => page.evaluate(async si => { const { transaccion, JUGADOR } = await import('/js/prueba/falso.js'); await transaccion(d => { d.sesiones = si ? [{ id: crypto.randomUUID(), jugador: JUGADOR, inicio: new Date().toISOString(), latido: new Date().toISOString(), fin: null, motivo: null }] : []; }); }, si);
+  await sesion(true); await page.reload(); await page.getByRole('button', { name: /Hacer un wondertrade/ }).click();
+  const d = page.getByRole('dialog'); await d.getByLabel('Pokémon que das').selectOption({ index: 1 }); await d.getByRole('button', { name: 'Intercambiar' }).click();
+  await expect(d.getByText('Tienes el juego abierto')).toBeVisible(); expect((await estado(page)).jugador.intercambios).toBe(2);
+  await sesion(false); await d.getByRole('button', { name: 'Intercambiar' }).click(); await expect(d.getByText(/¡Recibes un /)).toBeVisible(); await expect(d.getByText(/Está en tu equipo, donde estaba tu Cyndaquil\./)).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
+  await d.getByRole('button', { name: 'Cerrar' }).click(); await expect(page.getByText('Tienes 1')).toBeVisible();
+  const e = await estado(page), m = e.equipo[0];
+  expect([e.valida, e.equipo.length, e.jugador.intercambios, e.partidas]).toEqual([true, 1, 1, 2]); expect(m.especie).not.toBe(155); expect([m.movs, m.habilidad]).toEqual([[33, 28, 16, 98], 51]); expect(m.ps).toBe(m.psMax);
+  expect(e.capturas.find(c => c.clave === m.clave).origen).toBe('wondertrade'); expect(e.eventos.map(x => x.tipo)).toEqual(['wondertrade']);
+});
+
+test('una medalla nueva da premios una sola vez, y las de antes no cuentan', async ({ page }) => {
+  await preparar(page, { jugador: { medallas_premiadas: 1 } });
+  const r = await page.evaluate(async savs => {
+    const { transaccion } = await import('/js/prueba/falso.js'), { llamar } = await import('/js/api.js'), { flujo } = await import('/js/util.js'), { crearPar, cifrar, recibirLlave } = await import('/js/nucleo/cifrado.js');
+    await transaccion(d => { Object.assign(d.config[0], { medalla_tiradas: 2, medalla_intercambios: 1 }); });
+    const par = await crearPar(), p = await llamar('iniciar', { rom: 'a'.repeat(64), publica: par.publica }), llave = await recibirLlave(par.privada, p.entrega, p.sesion), r = [];
+    for (const s of savs) {
+      const gz = await flujo(Uint8Array.from(atob(s), c => c.charCodeAt(0)), new CompressionStream('gzip'));
+      await llamar('guardar', { sesion: p.sesion, eventos: [], datos: await cifrar(llave, gz, p.sesion, 'subir') });
+      r.push(await transaccion(d => [d.jugadores[0].tiradas, d.jugadores[0].intercambios, d.jugadores[0].medallas_premiadas]));
+    }
+    return r;
+  }, [1, 3, 2, 3].map((n, i) => Buffer.from(partida('hgss', { equipo: [pokemon({ pid: 0x1234ABCD, especie: 155, lugar: 7 })], tiempo: 700 + i, medallas: 2 ** n - 1 })).toString('base64')));
+  expect(r).toEqual([[0, 0, 1], [4, 2, 3], [4, 2, 3], [4, 2, 3]]);
+});
+
 test('la página para OBS enseña los cofres al abrirse, y sin su clave no', async ({ page, context }) => {
   await preparar(page, { cofres: 1 });
-  await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Cartas' }).click();
+  await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Premios' }).click();
   await page.getByRole('button', { name: 'Crear la dirección' }).click(); await expect(page.getByText('Dirección creada.')).toBeVisible();
   const clave = await page.evaluate(async () => { const { transaccion } = await import('/js/prueba/falso.js'); return transaccion(d => { d.cartas.push({ id: 1, nombre: 'Otra vida', texto: '', color: '#4b9a5b', rareza: 'legendaria', activa: true, efecto: { tipo: 'vida', cantidad: 1 } }); return d.config[0].obs_clave; }); });
   expect(clave).toMatch(/^[0-9a-f]{48}$/);

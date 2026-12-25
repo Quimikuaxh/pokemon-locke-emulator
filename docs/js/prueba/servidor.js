@@ -69,6 +69,16 @@ function descifrar(b, o, claro = false) {
   }
   return total === suma ? sal : null;
 }
+function mezclarDetras(b, pid) {
+  const r = b.slice();
+  let s = pid;
+  for (let i = 0; i < r.length; i += 2) {
+    s = sig(s);
+    r[i] ^= s >>> 16;
+    r[i + 1] ^= s >>> 24;
+  }
+  return r;
+}
 function cifrarPokemon(claro, detras = null, pidViejo = 0) {
   const v = new DataView(claro.buffer, claro.byteOffset, TAM_CAJA), pid = v.getUint32(0, true), orden = ORDEN[barajado(pid)];
   const sal = new Uint8Array(TAM_CAJA + (detras ? detras.length : 0)), w = new DataView(sal.buffer);
@@ -81,14 +91,7 @@ function cifrarPokemon(claro, detras = null, pidViejo = 0) {
     s = sig(s);
     w.setUint16(8 + p * 32 + i * 2, v.getUint16(8 + orden[p] * 32 + i * 2, true) ^ s >>> 16, true);
   }
-  if (detras) {
-    let x = pidViejo, y = pid;
-    for (let i = 0; i < detras.length; i += 2) {
-      x = sig(x);
-      y = sig(y);
-      w.setUint16(TAM_CAJA + i, (detras[i] | detras[i + 1] << 8) ^ x >>> 16 ^ y >>> 16, true);
-    }
-  }
+  if (detras) sal.set(mezclarDetras(mezclarDetras(detras, pidViejo), pid), TAM_CAJA);
   return sal;
 }
 function leerPokemon(b, o, gen, conEquipo, claro = false) {
@@ -551,6 +554,19 @@ function experiencia(crece, n) {
       return c;
   }
 }
+function nivelDe(crece, exp) {
+  let n = 1;
+  while (n < 100 && experiencia(crece, n + 1) <= exp) n++;
+  return n;
+}
+function caracteristicas(base, ivs, nivel, nat) {
+  const sube = nat / 5 | 0, baja = nat % 5;
+  return base.map((b, i) => {
+    const x = Math.floor((2 * b + (ivs >>> i * 5 & 31)) * nivel / 100);
+    if (!i) return b === 1 ? 1 : x + nivel + 10;
+    return Math.floor((x + 5) * (sube === baja ? 10 : i - 1 === sube ? 11 : i - 1 === baja ? 9 : 10) / 10);
+  });
+}
 function primerosAtaques(datos, especie) {
   const n = datos.especies[especie].n;
   return [...new Set(n.filter((_, i) => i % 2))].slice(0, 4);
@@ -598,6 +614,50 @@ function abrirPartida(original, perfil, azar = alAzar) {
     pon(52, 135680, 236);
     p16(b, base + P.sumas + P.sumasTam + 14, crc16(b, base + P.sumas, base + P.sumas + P.sumasTam));
   }
+  function crear(datos, m, lugar, dia) {
+    const falla = fallaPokemon(datos, m);
+    if (falla) throw new NoSePuede(falla);
+    const e = datos.especies[m.especie], nat = m.naturaleza ?? azar() % 25;
+    const pid = buscarPid(id, !!m.variocolor, (p) => (!m.sexo || sexoDe(e.s, p) === m.sexo) && (g5 || p % 25 === nat) && (g5 ? p >>> 16 & 1 : p & 1) === (e.h[0] ? 0 : 1), azar);
+    const c = new Uint8Array(TAM_CAJA), ataques = primerosAtaques(datos, m.especie), sexo = sexoDe(e.s, pid);
+    p32(c, 0, pid);
+    p16(c, 8, m.especie);
+    p16(c, 10, m.objeto || 0);
+    p32(c, 12, id);
+    p32(c, 16, experiencia(e.c, m.nivel));
+    c[20] = e.a;
+    c[21] = primeraHabilidad(datos, m.especie);
+    c[23] = b[t + (g5 ? 30 : 25)];
+    ataques.forEach((a, i) => {
+      p16(c, 40 + i * 2, a);
+      c[48 + i] = datos.pp[a];
+    });
+    p32(c, 56, Array.from({ length: 6 }, (_, i) => m.ivs?.[i] ?? azar() & 31).reduce((r, v, i) => r | v << i * 5, 0) >>> 0);
+    c[64] = sexo === "h" ? 2 : sexo === null ? 4 : 0;
+    if (g5) c[65] = nat;
+    for (let i = 0; i < 11; i++) p16(c, 72 + i * 2, i < e.q.length && i < 10 ? e.q[i] : 65535);
+    c[95] = b[t + (g5 ? 31 : 28)];
+    c.set(b.subarray(t + (g5 ? 4 : 0), t + (g5 ? 20 : 16)), 104);
+    c.set([dia.getUTCFullYear() - 2e3, dia.getUTCMonth() + 1, dia.getUTCDate()], 123);
+    if (g5) p16(c, 128, lugar);
+    else {
+      p16(c, 70, lugar);
+      p16(c, 128, lugar > 111 ? 3002 : lugar);
+    }
+    c[131] = 4;
+    c[132] = m.nivel | (b[t + (g5 ? 33 : 24)] & 1) << 7;
+    return c;
+  }
+  function buscar2(clave) {
+    const sitios = [...Array.from({ length: Math.min(6, b[base + P.equipo - 4]) }, (_, i) => [equipo(i), tamEquipo(P.gen)]), ...Array.from({ length: nHuecos }, (_, i) => [hueco(i), TAM_CAJA])];
+    for (const [o, tam] of sitios) {
+      if (!u322(b, o) || hex8(u322(b, o)) !== clave.slice(0, 8)) continue;
+      const c = descifrar(b, o);
+      if (c && hex8(u322(c, 12)) === clave.slice(9)) return { o, tam, c };
+    }
+    throw new NoSePuede("Ese Pokémon ya no está en la partida guardada.");
+  }
+  const claveDe = (c) => hex8(u322(c, 0)) + "-" + hex8(u322(c, 12));
   return {
     objeto(n, cantidad) {
       const bol = bolsilloDe(perfil, n);
@@ -626,61 +686,41 @@ function abrirPartida(original, perfil, azar = alAzar) {
     },
     /** m: { especie, nivel, naturaleza?, sexo?, variocolor?, objeto?, ivs? }. Lo que no se dice sale al azar, como en uno capturado. Ataques y habilidad no se eligen: ver primerosAtaques. */
     pokemon(datos, m, lugar = 0, dia = /* @__PURE__ */ new Date()) {
-      const falla = fallaPokemon(datos, m);
-      if (falla) throw new NoSePuede(falla);
       let sitio = 0;
       while (sitio < nHuecos && (u322(b, hueco(sitio)) || u162(b, hueco(sitio) + 6))) sitio++;
       if (sitio === nHuecos) throw new NoSePuede("No queda sitio en las cajas del PC.");
-      const e = datos.especies[m.especie], nat = m.naturaleza ?? azar() % 25;
-      const pid = buscarPid(id, !!m.variocolor, (p) => (!m.sexo || sexoDe(e.s, p) === m.sexo) && (g5 || p % 25 === nat) && (g5 ? p >>> 16 & 1 : p & 1) === (e.h[0] ? 0 : 1), azar);
-      const c = new Uint8Array(TAM_CAJA), ataques = primerosAtaques(datos, m.especie), sexo = sexoDe(e.s, pid);
-      p32(c, 0, pid);
-      p16(c, 8, m.especie);
-      p16(c, 10, m.objeto || 0);
-      p32(c, 12, id);
-      p32(c, 16, experiencia(e.c, m.nivel));
-      c[20] = e.a;
-      c[21] = primeraHabilidad(datos, m.especie);
-      c[23] = b[t + (g5 ? 30 : 25)];
-      ataques.forEach((a, i) => {
-        p16(c, 40 + i * 2, a);
-        c[48 + i] = datos.pp[a];
-      });
-      p32(c, 56, Array.from({ length: 6 }, (_, i) => m.ivs?.[i] ?? azar() & 31).reduce((r, v, i) => r | v << i * 5, 0) >>> 0);
-      c[64] = sexo === "h" ? 2 : sexo === null ? 4 : 0;
-      if (g5) c[65] = nat;
-      for (let i = 0; i < 11; i++) p16(c, 72 + i * 2, i < e.q.length && i < 10 ? e.q[i] : 65535);
-      c[95] = b[t + (g5 ? 31 : 28)];
-      c.set(b.subarray(t + (g5 ? 4 : 0), t + (g5 ? 20 : 16)), 104);
-      c.set([dia.getUTCFullYear() - 2e3, dia.getUTCMonth() + 1, dia.getUTCDate()], 123);
-      if (g5) p16(c, 128, lugar);
-      else {
-        p16(c, 70, lugar);
-        p16(c, 128, lugar > 111 ? 3002 : lugar);
-      }
-      c[131] = 4;
-      c[132] = m.nivel | (b[t + (g5 ? 33 : 24)] & 1) << 7;
+      const c = crear(datos, m, lugar, dia);
       b.set(cifrarPokemon(c), hueco(sitio));
-      return { clave: hex8(pid) + "-" + hex8(id), caja: (sitio / 30 | 0) + 1 };
+      return { clave: claveDe(c), caja: (sitio / 30 | 0) + 1 };
     },
     /** Convierte en variocolor uno del jugador. Cambia su número de personalidad, y con él su clave: devuelve la nueva. */
     variocolor(datos, clave) {
-      const sitios = [...Array.from({ length: Math.min(6, b[base + P.equipo - 4]) }, (_, i) => [equipo(i), tamEquipo(P.gen)]), ...Array.from({ length: nHuecos }, (_, i) => [hueco(i), TAM_CAJA])];
-      for (const [o, tam] of sitios) {
-        if (!u322(b, o) || hex8(u322(b, o)) !== clave.slice(0, 8)) continue;
-        const c = descifrar(b, o);
-        if (!c || hex8(u322(c, 12)) !== clave.slice(9)) continue;
-        const viejo = u322(c, 0), suyo = u322(c, 12), especie = u162(c, 8), s = datos.especies[especie]?.s;
-        if (u322(c, 56) >>> 30 & 1) throw new NoSePuede("Los huevos no se pueden convertir.");
-        if (esVario(viejo, suyo)) throw new NoSePuede("Ese Pokémon ya es variocolor.");
-        const gusano = (p) => (p >>> 16) % 10 < 5;
-        const pid = buscarPid(suyo, true, (p) => (g5 ? (p >>> 16 & 1) === (viejo >>> 16 & 1) : p % 25 === viejo % 25 && (p & 1) === (viejo & 1)) && sexoDe(s, p) === sexoDe(s, viejo) && (especie !== 265 || gusano(p) === gusano(viejo)), azar);
-        const detras = b.slice(o + TAM_CAJA, o + tam);
-        p32(c, 0, pid);
-        b.set(cifrarPokemon(c, detras, viejo), o);
-        return { clave: hex8(pid) + "-" + clave.slice(9), especie };
+      const { o, tam, c } = buscar2(clave), viejo = u322(c, 0), suyo = u322(c, 12), especie = u162(c, 8), s = datos.especies[especie]?.s;
+      if (u322(c, 56) >>> 30 & 1) throw new NoSePuede("Los huevos no se pueden convertir.");
+      if (esVario(viejo, suyo)) throw new NoSePuede("Ese Pokémon ya es variocolor.");
+      const gusano = (p) => (p >>> 16) % 10 < 5;
+      const pid = buscarPid(suyo, true, (p) => (g5 ? (p >>> 16 & 1) === (viejo >>> 16 & 1) : p % 25 === viejo % 25 && (p & 1) === (viejo & 1)) && sexoDe(s, p) === sexoDe(s, viejo) && (especie !== 265 || gusano(p) === gusano(viejo)), azar);
+      const detras = b.slice(o + TAM_CAJA, o + tam);
+      p32(c, 0, pid);
+      b.set(cifrarPokemon(c, detras, viejo), o);
+      return { clave: claveDe(c), especie };
+    },
+    /** Quita uno del jugador y pone en su mismo hueco otro nuevo de su nivel, con el objeto que llevaba. */
+    cambiar(datos, clave, m, lugar = 0, dia = /* @__PURE__ */ new Date()) {
+      const { o, tam, c: v } = buscar2(clave), e = datos.especies[u162(v, 8)];
+      if (u322(v, 56) >>> 30 & 1) throw new NoSePuede("Los huevos no se pueden cambiar.");
+      const nivel = nivelDe(e.c, u322(v, 16)), c = crear(datos, { ...m, nivel, objeto: u162(v, 10) }, lugar, dia), pid = u322(c, 0), nat = g5 ? c[65] : pid % 25;
+      if (tam > TAM_CAJA) {
+        const d = mezclarDetras(b.slice(o + TAM_CAJA, o + tam), u322(v, 0)), [ps, ...resto] = caracteristicas(datos.especies[m.especie].b, u322(c, 56), nivel, nat);
+        p32(d, 0, 0);
+        d[4] = nivel;
+        p16(d, 6, ps);
+        p16(d, 8, ps);
+        resto.forEach((x, i) => p16(d, 10 + i * 2, x));
+        b.set(mezclarDetras(d, pid), o + TAM_CAJA);
       }
-      throw new NoSePuede("Ese Pokémon ya no está en la partida guardada.");
+      b.set(cifrarPokemon(c), o);
+      return { clave: claveDe(c), nivel, naturaleza: nat, habilidad: c[21] };
     },
     cerrar() {
       sumas();
@@ -689,10 +729,28 @@ function abrirPartida(original, perfil, azar = alAzar) {
   };
 }
 
+// docs/js/nucleo/rom.js
+var VERSION = 2;
+var PIKACHU = {
+  4: [314, 333, 335, 325, 327, 332, 345],
+  5: [..."Pikachu"].map((c) => c.charCodeAt(0))
+};
+
 // servidor/fuente/cartas.ts
 var PESOS = { comun: 10, rara: 5, epica: 2, legendaria: 1 };
-var FALTAN_DATOS = "Faltan los datos de tu ROM para esta carta. Avisa a un administrador.";
-function sacarCartas(mazo, n, azar = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) {
+var LEGENDARIOS = /* @__PURE__ */ new Set([144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251, ...Array.from({ length: 10 }, (_, i) => 377 + i), ...Array.from({ length: 15 }, (_, i) => 480 + i), ...Array.from({ length: 12 }, (_, i) => 638 + i)]);
+var MAX_RULETA = 16;
+var FALTAN_DATOS = "Faltan los datos de tu ROM para esto. Avisa a un administrador.";
+var alAzar2 = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+function girarRuleta(premios, azar = alAzar2) {
+  let x = azar() * premios.reduce((s, p) => s + p.peso, 0);
+  return premios.find((p) => (x -= p.peso) < 0) || premios.at(-1);
+}
+function especieAlAzar(datos, salvo, legendarios, azar = alAzar2) {
+  const l = datos.especies.map((_, n) => n).filter((n) => n && n !== salvo && (legendarios || !LEGENDARIOS.has(n)));
+  return l[Math.floor(azar() * l.length)];
+}
+function sacarCartas(mazo, n, azar = alAzar2) {
   const r = [];
   let pila = [];
   while (mazo.length && r.length < n) {
@@ -764,9 +822,47 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
     if (!c.abierto) throw new Fallo2(403, "El locke está cerrado por los administradores.");
     return c;
   };
+  async function sumar(id, campo, n) {
+    for (let i = 0; i < 20; i++) {
+      const hay = (await q2(db2.from("jugadores").select(campo).eq("id", id).single()))[campo];
+      if (hay + n < 0) return false;
+      if ((await q2(db2.from("jugadores").update({ [campo]: Math.min(999, hay + n) }).eq("id", id).eq(campo, hay).select("id"))).length) return true;
+    }
+    throw new Error("No se ha podido cambiar " + campo);
+  }
+  async function premiarMedallas(id, medallas) {
+    const j = await q2(db2.from("jugadores").select("medallas_premiadas").eq("id", id).single()), nuevas = medallas - j.medallas_premiadas;
+    if (nuevas <= 0) return;
+    if (!(await q2(db2.from("jugadores").update({ medallas_premiadas: medallas }).eq("id", id).eq("medallas_premiadas", j.medallas_premiadas).select("id"))).length) return;
+    const cfg = await conf(), tiradas = cfg.medalla_tiradas * nuevas, intercambios = cfg.medalla_intercambios * nuevas;
+    if (tiradas) await sumar(id, "tiradas", tiradas);
+    if (intercambios) await sumar(id, "intercambios", intercambios);
+    if (tiradas || intercambios) await suceso2(id, null, "premios_dados", { tiradas, intercambios, medallas: nuevas });
+  }
   async function cartas(j) {
-    const [cof, car] = await Promise.all([q2(db2.from("cofres").select("id").eq("jugador", j.id).is("abierto", null).order("id")), q2(db2.from("cartas_jugador").select("*").eq("jugador", j.id).is("usada", null).order("id"))]);
-    return { cofres: cof.map((c) => c.id), cartas: car.map(publica) };
+    const [cof, car, rul, yo] = await Promise.all([
+      q2(db2.from("cofres").select("id").eq("jugador", j.id).is("abierto", null).order("id")),
+      q2(db2.from("cartas_jugador").select("*").eq("jugador", j.id).is("usada", null).order("id")),
+      premiosRuleta(),
+      q2(db2.from("jugadores").select("tiradas, intercambios").eq("id", j.id).single())
+    ]);
+    return { cofres: cof.map((c) => c.id), cartas: car.map(publica), ruleta: rul.map((p) => ({ id: p.id, nombre: p.nombre, color: p.color })), tiradas: yo.tiradas, intercambios: yo.intercambios };
+  }
+  const premiosRuleta = () => q2(db2.from("ruleta").select("*").eq("activa", true).order("id").limit(MAX_RULETA));
+  async function girar(j) {
+    await abierto();
+    const premios = await premiosRuleta();
+    if (!premios.length) throw new Fallo2(409, "La ruleta todavía no tiene premios. Avisa a un administrador.");
+    if (!await sumar(j.id, "tiradas", -1)) throw new Fallo2(409, "No te quedan tiradas.");
+    const p = girarRuleta(premios);
+    try {
+      if (p.efecto.tipo !== "nada") await q2(db2.from("cartas_jugador").insert({ jugador: j.id, cofre: null, carta: { nombre: p.nombre, texto: "", color: p.color, rareza: "comun", efecto: p.efecto } }));
+    } catch (e) {
+      await sumar(j.id, "tiradas", 1);
+      throw e;
+    }
+    await suceso2(j.id, null, "ruleta", { premio: p.nombre });
+    return { sale: p.id, nada: p.efecto.tipo === "nada", ...await cartas(j) };
   }
   async function abrir_cofre(j, c) {
     const cfg = await abierto(), id = entero2(c.cofre, 1, 1e15);
@@ -790,17 +886,52 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
     const t = f.carta.efecto.tipo;
     if (t === "ruta") return { opciones: (await gastadas2(j.id)).sort().map((r) => ({ valor: r, texto: r })) };
     if (t !== "variocolor") return { opciones: null };
+    return susPokemon(j, (m) => !m.variocolor);
+  }
+  const opciones_intercambio = (j) => susPokemon(j, () => true);
+  async function susPokemon(j, vale) {
     const cfg = await conf(), p = await ultimaPartida2(j.id);
     if (!p) throw new Fallo2(409, "Antes tienes que guardar la partida dentro del juego.");
     const { a } = await leerPartida2(p, cfg.perfil), muertos = await susMuertos(j.id);
-    return { opciones: [...a.equipo, ...a.cajas].filter((m) => sirve(m, muertos)).map((m) => ({ valor: m.clave, especie: m.especie, texto: nombreEspecie(m.especie) + (m.nivel ? ` Nv. ${m.nivel}` : " (en el PC)") + (m.lugar ? `, de ${nombreLugar(m.lugar, m.gen)}` : "") })) };
+    return { opciones: [...a.equipo, ...a.cajas].filter((m) => sirve(m, muertos) && vale(m)).map((m) => ({ valor: m.clave, especie: m.especie, texto: nombreEspecie(m.especie) + (m.nivel ? ` Nv. ${m.nivel}` : " (en el PC)") + (m.lugar ? `, de ${nombreLugar(m.lugar, m.gen)}` : "") })) };
   }
   const susMuertos = async (id) => new Set((await q2(db2.from("muertes").select("clave").eq("jugador", id).eq("anulada", false))).map((m) => m.clave));
-  const sirve = (m, muertos) => !m.esHuevo && !m.variocolor && !muertos.has(m.clave) && m.ps !== 0;
+  const sirve = (m, muertos) => !m.esHuevo && !muertos.has(m.clave) && m.ps !== 0;
+  async function juegoCerrado(id) {
+    await q2(db2.rpc("cerrar_caducadas"));
+    if ((await q2(db2.from("sesiones").select("id").eq("jugador", id).is("fin", null).limit(1))).length) throw new Fallo2(409, "Tienes el juego abierto en otra pestaña o equipo. Ciérralo antes.");
+  }
+  const datosDelJugador = async (j, cfg) => {
+    const ran = await q2(db2.from("randomizados").select("sha256").eq("jugador", j.id).maybeSingle()), datos = await datosDe(ran ? ran.sha256 : cfg.rom_sha256);
+    if (datos?.v !== VERSION) throw new Fallo2(409, FALTAN_DATOS);
+    return datos;
+  };
+  async function intercambiar(j, c) {
+    const cfg = await abierto();
+    await juegoCerrado(j.id);
+    const previa = await ultimaPartida2(j.id);
+    if (!previa) throw new Fallo2(409, "Antes tienes que guardar la partida dentro del juego.");
+    const { sav, a } = await leerPartida2(previa, cfg.perfil), datos = await datosDelJugador(j, cfg), da = [...a.equipo, ...a.cajas].find((x) => x.clave === c.objetivo);
+    if (!da || !sirve(da, await susMuertos(j.id))) mal("Elige un Pokémon de tu partida que siga vivo");
+    if (!await sumar(j.id, "intercambios", -1)) throw new Fallo2(409, "No te quedan intercambios.");
+    let r;
+    const especie = especieAlAzar(datos, da.especie, cfg.wonder_legendarios);
+    try {
+      const p = abrirPartida(sav, cfg.perfil);
+      r = p.cambiar(datos, c.objetivo, { especie }, a.lugar || 0);
+      await archivarPremio2(j, previa, p.cerrar(), cfg.perfil, { regalo: r.clave, origen: "wondertrade" });
+    } catch (e) {
+      await sumar(j.id, "intercambios", 1);
+      if (e instanceof NoSePuede) throw new Fallo2(409, e.message);
+      throw e;
+    }
+    const datosSuceso = { especie, pokemon: nombreEspecie(especie), nivel: r.nivel, naturaleza: nombreNaturaleza(r.naturaleza), habilidad: nombreHabilidad(r.habilidad), clave: r.clave, da: nombreEspecie(da.especie), clave_da: da.clave };
+    await suceso2(j.id, null, "wondertrade", datosSuceso);
+    return { recibe: { ...datosSuceso, especie_da: da.especie, equipo: a.equipo.includes(da) }, ...await cartas(j) };
+  }
   async function usar_carta(j, c) {
     const cfg = await abierto(), id = entero2(c.carta, 1, 1e15);
-    await q2(db2.rpc("cerrar_caducadas"));
-    if ((await q2(db2.from("sesiones").select("id").eq("jugador", j.id).is("fin", null).limit(1))).length) throw new Fallo2(409, "Tienes el juego abierto en otra pestaña o equipo. Ciérralo para usar la carta.");
+    await juegoCerrado(j.id);
     const [f] = await q2(db2.from("cartas_jugador").update({ usada: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", id).eq("jugador", j.id).is("usada", null).select());
     if (!f) throw new Fallo2(409, "Esa carta ya se ha usado.");
     try {
@@ -827,8 +958,7 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
     if (!previa) throw new Fallo2(409, "Antes tienes que guardar la partida dentro del juego.");
     const { sav, a } = await leerPartida2(previa, cfg.perfil), p = abrirPartida(sav, cfg.perfil), extra = {};
     let resumen = "", claves = null;
-    const ran = await q2(db2.from("randomizados").select("sha256").eq("jugador", j.id).maybeSingle()), datos = e.tipo === "objetos" ? null : await datosDe(ran ? ran.sha256 : cfg.rom_sha256);
-    if (e.tipo !== "objetos" && !datos) throw new Fallo2(409, FALTAN_DATOS);
+    const datos = e.tipo === "objetos" ? null : await datosDelJugador(j, cfg);
     if (e.tipo === "objetos") {
       for (const o of e.objetos) p.objeto(o.n, o.c);
       if (e.dinero) p.dinero(e.dinero);
@@ -838,10 +968,10 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
       const r = p.pokemon(datos, paraEstaRom(e, datos), a.lugar || 0);
       Object.assign(extra, { especie: e.especie, pokemon: nombreEspecie(e.especie), nivel: e.nivel, clave: r.clave, ...e.variocolor && { variocolor: true } });
       resumen = `${nombreEspecie(e.especie)} te espera en la caja ${r.caja} del PC.`;
-      claves = { regalo: r.clave };
+      claves = { regalo: r.clave, origen: "premio" };
     } else {
       const m = [...a.equipo, ...a.cajas].find((x) => x.clave === objetivo);
-      if (!m || !sirve(m, await susMuertos(j.id))) mal("Elige un Pokémon de tu partida que siga vivo y no sea ya variocolor");
+      if (!m || m.variocolor || !sirve(m, await susMuertos(j.id))) mal("Elige un Pokémon de tu partida que siga vivo y no sea ya variocolor");
       const r = p.variocolor(datos, objetivo);
       Object.assign(extra, { especie: m.especie, pokemon: nombreEspecie(m.especie), clave: r.clave, antes: objetivo });
       resumen = `Tu ${nombreEspecie(m.especie)} ahora es variocolor.`;
@@ -872,24 +1002,43 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
       else await q2(db2.from("cartas").insert(x));
       return { ok: true };
     },
+    async admin_ruleta(c) {
+      const cfg = await conf(), nombre = String(c.nombre || "").trim().slice(0, 24);
+      if (!nombre) mal("Falta el nombre");
+      if (!/^#[0-9a-f]{6}$/i.test(c.color)) mal("Color no válido");
+      if (!cfg.perfil) mal("Antes hay que elegir la ROM del locke");
+      const x = { nombre, color: c.color, peso: entero2(c.peso, 1, 1e3), activa: c.activa !== false, efecto: c.efecto?.tipo === "nada" ? { tipo: "nada" } : limpiarEfecto(c.efecto, cfg.perfil, await datosDe(cfg.rom_sha256), mal) };
+      if (x.activa && (await q2(db2.from("ruleta").select("id").eq("activa", true))).filter((p) => p.id !== c.id).length >= MAX_RULETA) mal(`En la ruleta caben ${MAX_RULETA} premios. Quita alguno antes.`);
+      if (c.id) await q2(db2.from("ruleta").update(x).eq("id", entero2(c.id, 1, 1e15)));
+      else await q2(db2.from("ruleta").insert(x));
+      return { ok: true };
+    },
+    async admin_borrar_ruleta(c) {
+      await q2(db2.from("ruleta").delete().eq("id", entero2(c.id, 1, 1e15)));
+      return { ok: true };
+    },
     async admin_borrar_carta(c) {
       await q2(db2.from("cartas").delete().eq("id", entero2(c.id, 1, 1e15)));
       return { ok: true };
     },
-    async admin_dar_cofres(c) {
-      const n = entero2(c.cantidad, 1, 20), ids = [...new Set((Array.isArray(c.jugadores) ? c.jugadores : []).map(uuid2))];
+    async admin_dar(c) {
+      const n = entero2(c.cantidad, 1, 20), que = c.que;
+      if (!["cofres", "tiradas", "intercambios"].includes(que)) mal("Elige qué dar");
+      const ids = [...new Set((Array.isArray(c.jugadores) ? c.jugadores : []).map(uuid2))];
       if (!ids.length) mal("Elige a algún jugador");
       const hay = await q2(db2.from("jugadores").select("id").in("id", ids));
       if (hay.length !== ids.length) mal("Alguno de esos jugadores ya no existe");
-      for (const t of trozos2(hay.flatMap((j) => Array(n).fill({ jugador: j.id })), 500)) await q2(db2.from("cofres").insert(t.map((x) => ({ ...x }))));
-      await q2(db2.from("eventos").insert(hay.map((j) => ({ jugador: j.id, tipo: "cofres_dados", datos: { cantidad: n } }))));
+      if (que !== "cofres") {
+        for (const j of hay) await sumar(j.id, que, n);
+      } else for (const t of trozos2(hay.flatMap((j) => Array(n).fill({ jugador: j.id })), 500)) await q2(db2.from("cofres").insert(t.map((x) => ({ ...x }))));
+      await q2(db2.from("eventos").insert(hay.map((j) => ({ jugador: j.id, tipo: que === "cofres" ? "cofres_dados" : "premios_dados", datos: que === "cofres" ? { cantidad: n } : { [que]: n } }))));
       return { ok: true };
     },
     /** Los datos que el navegador del administrador ha leído de una ROM en uso: la del locke o la randomizada de un jugador. */
     async admin_datos_rom(c) {
       const d = c.datos, sha2562 = String(c.sha256);
       if (!/^[0-9a-f]{64}$/.test(sha2562)) mal("Huella no válida");
-      if (d?.v !== 1 || ![4, 5].includes(d.gen) || !Array.isArray(d.pp) || !Array.isArray(d.especies) || d.especies.length < 400 || d.especies.length > 700 || d.especies.some((e, i) => i && !(e && Array.isArray(e.h) && Array.isArray(e.n) && Array.isArray(e.q))) || JSON.stringify(d).length > 1e6) mal("Datos de la ROM no válidos");
+      if (d?.v !== VERSION || ![4, 5].includes(d.gen) || !Array.isArray(d.pp) || !Array.isArray(d.especies) || d.especies.length < 400 || d.especies.length > 700 || d.especies.some((e, i) => i && !(e && Array.isArray(e.h) && Array.isArray(e.n) && Array.isArray(e.b) && Array.isArray(e.q))) || JSON.stringify(d).length > 1e6) mal("Datos de la ROM no válidos");
       const cfg = await conf(), usa = cfg.rom_sha256 === sha2562 || (await q2(db2.from("randomizados").select("jugador").eq("sha256", sha2562).limit(1))).length;
       if (!usa) mal("Esa ROM no la usa nadie en este locke");
       await q2(db2.from("datos_rom").delete().eq("sha256", sha2562));
@@ -906,7 +1055,7 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
       return { ok: true };
     }
   };
-  return { ADMIN: ADMIN2, JUGADOR: { cartas, abrir_cofre, opciones_carta, usar_carta }, obs };
+  return { ADMIN: ADMIN2, JUGADOR: { cartas, abrir_cofre, opciones_carta, usar_carta, girar, opciones_intercambio, intercambiar }, obs, premiarMedallas };
 }
 
 // docs/js/nucleo/muertes.js
@@ -1263,7 +1412,7 @@ async function cerrar(jug, c) {
   await suceso(jug.id, s.id, "sesion_cierre", { motivo: "jugador", duracion: Math.round((Date.now() - Date.parse(s.inicio)) / 1e3), sin_guardar: c.sin_guardar === true });
   return { ok: true };
 }
-async function sincronizar(jug, sesion, a, { restaurar = false, regalo = "" } = {}) {
+async function sincronizar(jug, sesion, a, { restaurar = false, regalo = "", origen = "premio" } = {}) {
   const todos2 = /* @__PURE__ */ new Map();
   for (const m of [...a.equipo, ...a.cajas]) if (!m.esHuevo && !todos2.has(m.clave)) todos2.set(m.clave, m);
   const previas = new Map((await q(db.from("capturas").select("*").eq("jugador", jug.id))).map((x) => [x.clave, x]));
@@ -1290,7 +1439,7 @@ async function sincronizar(jug, sesion, a, { restaurar = false, regalo = "" } = 
       lugar: m.lugar,
       ruta: nombreLugar(m.lugar, m.gen) || "Lugar desconocido",
       variocolor: m.variocolor,
-      origen: m.clave === regalo ? "premio" : m.tid !== a.tid || m.sid !== a.sid ? "intercambio" : m.deHuevo ? "huevo" : vistos.has(m.clave) ? "salvaje" : "otro"
+      origen: m.clave === regalo ? origen : m.tid !== a.tid || m.sid !== a.sid ? "intercambio" : m.deHuevo ? "huevo" : vistos.has(m.clave) ? "salvaje" : "otro"
     }));
     await q(db.from("capturas").upsert(filas, { onConflict: "jugador,clave", ignoreDuplicates: true }));
     if (!restaurar) {
@@ -1355,7 +1504,7 @@ async function archivarPremio(jug, previa, sav, perfil, claves) {
   try {
     await expulsar(jug, "premio");
     if (claves?.antes) for (const t of ["capturas", "muertes"]) await q(db.from(t).update({ clave: claves.ahora, ...t === "capturas" && { variocolor: true } }).eq("jugador", jug.id).eq("clave", claves.antes));
-    await sincronizar(jug, null, a, { regalo: claves?.regalo });
+    await sincronizar(jug, null, a, { regalo: claves?.regalo, origen: claves?.origen });
   } catch (e) {
     console.error(e);
   }
@@ -1402,6 +1551,7 @@ async function guardar(jug, c) {
   await archivar(jug, s.id, gz, sha, a, avisos);
   await sincronizar(jug, s.id, a);
   await suceso(jug.id, s.id, "partida_guardada", { tiempo: a.tiempo, medallas: a.medallas, equipo: a.equipo.map((m) => `${nombreEspecie(m.especie)} ${m.nivel}`), ruta: nombreLugar(a.lugar, a.gen), avisos, detalle });
+  await CARTAS.premiarMedallas(jug.id, a.medallas).catch((e) => console.error(e));
   return { ok: true, ...await vidasDe(jug) };
 }
 var jugadorDe = async (id) => {
@@ -1513,8 +1663,9 @@ var ADMIN = {
       x.rom_nombre = String(c.rom_nombre || "").slice(0, 120);
     }
     if (c.cofre_cartas !== void 0) x.cofre_cartas = entero(c.cofre_cartas, 1, 10);
+    for (const k of ["medalla_tiradas", "medalla_intercambios"]) if (c[k] !== void 0) x[k] = entero(c[k], 0, 10);
     if (c.muertes_desde !== void 0) x.muertes_desde = entero(c.muertes_desde, 0, 8);
-    for (const k of ["turbo", "bloquear_sin_vidas", "abierto", "muertes_hasta_liga"]) if (c[k] !== void 0) x[k] = c[k] === true;
+    for (const k of ["turbo", "bloquear_sin_vidas", "abierto", "muertes_hasta_liga", "wonder_legendarios"]) if (c[k] !== void 0) x[k] = c[k] === true;
     if (Object.keys(x).length) await q(db.from("config").update(x).eq("id", 1));
     return { ok: true };
   },
@@ -1653,7 +1804,7 @@ var ADMIN = {
     await expulsar(j, "reiniciado");
     await vaciarAlmacen(j.id);
     for (const t of ["partidas", "capturas", "muertes", "cartas_jugador", "cofres"]) await q(db.from(t).delete().eq("jugador", j.id));
-    await q(db.from("jugadores").update({ medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq("id", j.id));
+    await q(db.from("jugadores").update({ tiradas: 0, intercambios: 0, medallas_premiadas: 0, medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq("id", j.id));
     await suceso(j.id, null, "jugador_reiniciado");
     return { ok: true };
   },
