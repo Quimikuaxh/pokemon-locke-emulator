@@ -761,6 +761,118 @@ var PIKACHU = {
   5: [..."Pikachu"].map((c) => c.charCodeAt(0))
 };
 
+// docs/js/nucleo/entrenadores.js
+var LIDER = "Líder";
+var ALTO = "Alto Mando";
+var EJECUTIVO = "Ejecutivo del Team Rocket";
+var HGSS = [
+  [LIDER, "Pegaso", 20, 712],
+  [LIDER, "Antón", 21, 713],
+  [LIDER, "Blanca", 30, 714],
+  [LIDER, "Morti", 31, 715],
+  [LIDER, "Fredo", 32, 716],
+  [LIDER, "Yasmina", 33, 717],
+  [LIDER, "Aníbal", 34, 718],
+  [LIDER, "Débora", 35, 719, 734],
+  [LIDER, "Brock", 253, 720],
+  [LIDER, "Misty", 254, 721],
+  [LIDER, "Lt. Surge", 255, 722],
+  [LIDER, "Erika", 256, 723],
+  [LIDER, "Sachiko", 257, 724],
+  [LIDER, "Sabrina", 258, 725],
+  [LIDER, "Blaine", 259, 726],
+  [LIDER, "Azul", 261, 727],
+  [ALTO, "Mento", 245, 702],
+  [ALTO, "Koga", 247, 703],
+  [ALTO, "Bruno", 418, 704],
+  [ALTO, "Karen", 246, 705],
+  ["Campeón", "Lance", 244, 701, 733],
+  ["Entrenador", "Lance", 675],
+  ["Entrenador", "Rojo", 260],
+  ["Jefe del Team Rocket", "Giovanni", 700, 477],
+  [EJECUTIVO, "Atenea", 478, 479, 107, 475],
+  [EJECUTIVO, "Atlas", 485, 170, 476],
+  [EJECUTIVO, "Protón", 486, 706, 473],
+  [EJECUTIVO, "Petrel", 487, 488, 171, 474],
+  ["Rival", "Plata", 1, ...Array.from({ length: 10 }, (_, i) => 263 + i), 285, 286, 287, 288, 289, 489, 490, 491],
+  ["Campeón", "Máximo", 521],
+  ["Campeona", "Cintia", 526],
+  ["Entrenadora", "Lira", 11, 532],
+  ["Entrenador", "Eco", 19, 531]
+];
+var PLASMA = "del Equipo Plasma";
+var BW = [
+  [LIDER, "Zeo", 11],
+  [LIDER, "Millo", 12],
+  [LIDER, "Maíz", 13],
+  [LIDER, "Aloe", 21],
+  [LIDER, "Camus", 22],
+  [LIDER, "Camila", 23],
+  [LIDER, "Yakón", 24],
+  [LIDER, "Gerania", 25],
+  [LIDER, "Junco", 131],
+  [LIDER, "Iris", 132],
+  [LIDER, "Lirio", 133],
+  [ALTO, "Anís", 228, 563],
+  [ALTO, "Lotto", 229, 564],
+  [ALTO, "Aza", 230, 565],
+  [ALTO, "Catleya", 231, 566],
+  ["Campeón", "Mirto", 407],
+  ["Rey " + PLASMA, "N", 64, 65, 89, 218, 586, 587],
+  ["Sabio " + PLASMA, "Ghechis", 232],
+  ["Jefe del Metro", "Fero", 406],
+  ["Jefe del Metro", "Caril", 614],
+  ["Rival", "Cheren", 53, 54, 55, 56, 57, 58, 90, 91, 92, 287, 288, 289, 403, 404, 405, 539, 540, 541, 588, 589, 590, 591, 592, 593],
+  ["Rival", "Bel", 59, 60, 61, 491, 492, 493, 494, 495, 496, 498, 499, 500, 507, 508, 509, 594, 595, 596]
+];
+var PUESTO = new Map(HGSS.map(([cargo, nombre], i) => [`${cargo} ${nombre}`, i]));
+var MEDALLAS = [
+  "Céfiro",
+  "Colmena",
+  "Planicie",
+  "Niebla",
+  "Tormenta",
+  "Mineral",
+  "Glaciar",
+  "Dragón",
+  "Roca",
+  "Cascada",
+  "Trueno",
+  "Arcoíris",
+  "Alma",
+  "Pantano",
+  "Volcán",
+  "Tierra",
+  "Trío",
+  "Base",
+  "Élitro",
+  "Voltio",
+  "Temblor",
+  "Jet",
+  "Candelizo",
+  "Leyenda"
+];
+var nombreMedalla = (n) => MEDALLAS[n] ? "Medalla " + MEDALLAS[n] : null;
+var porNumero = (lista) => new Map(lista.flatMap(([cargo, nombre, ...ns]) => ns.map((n) => [n, { cargo, nombre }])));
+var POR_NUMERO = { 4: porNumero(HGSS), 5: porNumero(BW) };
+var buscar = (n, gen) => POR_NUMERO[gen === 5 ? 5 : 4].get(n);
+var importante = (n, gen) => !!buscar(n, gen);
+var cargoEntrenador = (n, gen) => buscar(n, gen)?.cargo || null;
+var nombreEntrenador = (n, gen) => {
+  const e = buscar(n, gen);
+  return e ? `${e.cargo} ${e.nombre}` : `Entrenador n.º ${n}`;
+};
+var premiables = (perfil) => ({ hgss: HGSS, bw: BW }[perfil] || []).map(([cargo, nombre]) => ({ cargo, nombre: `${cargo} ${nombre}` }));
+var DE_MEDALLA = { hgss: [20, 21, 30, 31, 34, 33, 32, 35, 253, 254, 255, 256, 257, 258, 259, 261], bw: [null, 21, 22, 23, 24, 25, 131, null] };
+function ganadosEn(a) {
+  const gen = a.gen, r = /* @__PURE__ */ new Set(), v = a.vencidos || [], bits2 = gen === 5 ? (a.insignias || 0) >>> 16 : a.insignias || 0;
+  for (const n of POR_NUMERO[gen === 5 ? 5 : 4].keys()) if (v[n >> 3] >> (n & 7) & 1) r.add(n);
+  (DE_MEDALLA[a.perfil] || []).forEach((n, i) => {
+    if (n && bits2 >> i & 1) r.add(n);
+  });
+  return [...r];
+}
+
 // servidor/fuente/cartas.ts
 var RAREZAS = { comun: 60, rara: 25, epica: 10, legendaria: 5 };
 function limpiarRarezas(x, falla) {
@@ -813,6 +925,21 @@ function limpiarObjetos(l, perfil, falla, filas = 6, cantidad = 99) {
     if (o.c > maximoDe(perfil, o.n)) falla(`De ${nombreObjeto(o.n)} caben ${maximoDe(perfil, o.n)} como mucho`);
   }
   return objetos;
+}
+var REGALOS = ["cofres", "tiradas", "intercambios"];
+var MAX_POR_ENTRENADOR = 60;
+function limpiarPorEntrenador(l, perfil, falla) {
+  const n = numero(falla), hay = new Set(premiables(perfil).map((x) => x.nombre));
+  if (!Array.isArray(l) || l.length > MAX_POR_ENTRENADOR) falla(`Como mucho, ${MAX_POR_ENTRENADOR} premios por entrenador`);
+  return l.map((x) => {
+    if (!hay.has(x?.e)) falla("Elige un entrenador de este juego");
+    if (!REGALOS.includes(x.que)) falla("Elige qué dar");
+    return { e: x.e, que: x.que, n: n(x.n, 1, 20, "Cantidad"), cada: x.cada === true };
+  });
+}
+function premiosPorEntrenador(reglas, antes, nuevos, gen) {
+  const ya = new Set(antes.map((n) => nombreEntrenador(n, gen))), ahora = new Set(nuevos.map((n) => nombreEntrenador(n, gen)));
+  return reglas.filter((r) => ahora.has(r.e) && (r.cada || !ya.has(r.e)));
 }
 var enTexto = (l) => l.map((o) => nombreObjeto(o.n) + (o.c > 1 ? " ×" + o.c : ""));
 function limpiarEfecto(e, perfil, datos, falla) {
@@ -887,6 +1014,32 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
     if (tiradas) await sumar(id, "tiradas", tiradas);
     if (intercambios) await sumar(id, "intercambios", intercambios);
     if (tiradas || intercambios) await suceso2(id, null, "premios_dados", { tiradas, intercambios, medallas: nuevas });
+  }
+  async function dar(ids, que, n) {
+    if (que !== "cofres") {
+      for (const id of ids) await sumar(id, que, n);
+      return;
+    }
+    for (const t of trozos2(ids.flatMap((jugador) => Array.from({ length: n }, () => ({ jugador }))), 500)) await q2(db2.from("cofres").insert(t));
+  }
+  async function ganadosAhora(id) {
+    const ev = await q2(db2.from("eventos").select("tipo, datos").eq("jugador", id).in("tipo", ["combate_fin", "reinicio", "sesion_inicio", "partida_guardada", "partida_restaurada", "partida_borrada", "jugador_reiniciado"]).order("id", { ascending: false }).limit(300));
+    const fin = ev.findIndex((e) => e.tipo !== "combate_fin");
+    return (fin < 0 ? ev : ev.slice(0, fin)).filter((e) => e.datos.resultado === "ganado").flatMap((e) => e.datos.numeros || []);
+  }
+  async function premiarEntrenadores(id, a, vistos) {
+    const { entrenadores_ganados: antes } = await q2(db2.from("jugadores").select("entrenadores_ganados").eq("id", id).single());
+    const ya = antes ? antes.split(",").map(Number) : [], nuevos = [.../* @__PURE__ */ new Set([...ganadosEn(a), ...vistos])].filter((n) => importante(n, a.gen) && !ya.includes(n));
+    if (!nuevos.length && antes !== null) return;
+    const cambio = db2.from("jugadores").update({ entrenadores_ganados: [...ya, ...nuevos].sort((x, y) => x - y).join(",") }).eq("id", id);
+    if (!(await q2((antes === null ? cambio.is("entrenadores_ganados", null) : cambio.eq("entrenadores_ganados", antes)).select("id"))).length) return;
+    if (antes === null) return;
+    const tocan = premiosPorEntrenador((await conf()).premios_entrenadores, ya, nuevos, a.gen);
+    if (!tocan.length) return;
+    const suma = {};
+    for (const r of tocan) suma[r.que] = (suma[r.que] || 0) + r.n;
+    for (const k in suma) await dar([id], k, suma[k]);
+    await suceso2(id, null, "premios_dados", { ...suma, por: [...new Set(tocan.map((r) => r.e))] });
   }
   async function cartas(j) {
     const [cof, car, rul, yo] = await Promise.all([
@@ -1083,14 +1236,12 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
     },
     async admin_dar(c) {
       const n = entero2(c.cantidad, 1, 20), que = c.que;
-      if (!["cofres", "tiradas", "intercambios"].includes(que)) mal("Elige qué dar");
+      if (!REGALOS.includes(que)) mal("Elige qué dar");
       const ids = [...new Set((Array.isArray(c.jugadores) ? c.jugadores : []).map(uuid2))];
       if (!ids.length) mal("Elige a algún jugador");
       const hay = await q2(db2.from("jugadores").select("id").in("id", ids));
       if (hay.length !== ids.length) mal("Alguno de esos jugadores ya no existe");
-      if (que !== "cofres") {
-        for (const j of hay) await sumar(j.id, que, n);
-      } else for (const t of trozos2(hay.flatMap((j) => Array(n).fill({ jugador: j.id })), 500)) await q2(db2.from("cofres").insert(t.map((x) => ({ ...x }))));
+      await dar(hay.map((j) => j.id), que, n);
       await q2(db2.from("eventos").insert(hay.map((j) => ({ jugador: j.id, tipo: que === "cofres" ? "cofres_dados" : "premios_dados", datos: que === "cofres" ? { cantidad: n } : { [que]: n } }))));
       return { ok: true };
     },
@@ -1109,7 +1260,7 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
       return { ok: true };
     }
   };
-  return { ADMIN: ADMIN2, JUGADOR: { cartas, abrir_cofre, opciones_carta, usar_carta, girar, opciones_intercambio, intercambiar }, premiarMedallas, objetosIniciales };
+  return { ADMIN: ADMIN2, JUGADOR: { cartas, abrir_cofre, opciones_carta, usar_carta, girar, opciones_intercambio, intercambiar }, premiarMedallas, ganadosAhora, premiarEntrenadores, objetosIniciales };
 }
 
 // docs/js/nucleo/muertes.js
@@ -1118,107 +1269,6 @@ function noCuenta({ medallas, liga }, reglas) {
   if (!reglas) return null;
   return liga && reglas.hastaLiga ? "liga" : medallas < reglas.desde ? "inicio" : null;
 }
-
-// docs/js/nucleo/entrenadores.js
-var LIDER = "Líder";
-var ALTO = "Alto Mando";
-var EJECUTIVO = "Ejecutivo del Team Rocket";
-var HGSS = [
-  [LIDER, "Pegaso", 20, 712],
-  [LIDER, "Antón", 21, 713],
-  [LIDER, "Blanca", 30, 714],
-  [LIDER, "Morti", 31, 715],
-  [LIDER, "Fredo", 32, 716],
-  [LIDER, "Yasmina", 33, 717],
-  [LIDER, "Aníbal", 34, 718],
-  [LIDER, "Débora", 35, 719, 734],
-  [LIDER, "Brock", 253, 720],
-  [LIDER, "Misty", 254, 721],
-  [LIDER, "Lt. Surge", 255, 722],
-  [LIDER, "Erika", 256, 723],
-  [LIDER, "Sachiko", 257, 724],
-  [LIDER, "Sabrina", 258, 725],
-  [LIDER, "Blaine", 259, 726],
-  [LIDER, "Azul", 261, 727],
-  [ALTO, "Mento", 245, 702],
-  [ALTO, "Koga", 247, 703],
-  [ALTO, "Bruno", 418, 704],
-  [ALTO, "Karen", 246, 705],
-  ["Campeón", "Lance", 244, 701, 733],
-  ["Entrenador", "Lance", 675],
-  ["Entrenador", "Rojo", 260],
-  ["Jefe del Team Rocket", "Giovanni", 700, 477],
-  [EJECUTIVO, "Atenea", 478, 479, 107, 475],
-  [EJECUTIVO, "Atlas", 485, 170, 476],
-  [EJECUTIVO, "Protón", 486, 706, 473],
-  [EJECUTIVO, "Petrel", 487, 488, 171, 474],
-  ["Rival", "Plata", 1, ...Array.from({ length: 10 }, (_, i) => 263 + i), 285, 286, 287, 288, 289, 489, 490, 491],
-  ["Campeón", "Máximo", 521],
-  ["Campeona", "Cintia", 526],
-  ["Entrenadora", "Lira", 11, 532],
-  ["Entrenador", "Eco", 19, 531]
-];
-var PLASMA = "del Equipo Plasma";
-var BW = [
-  [LIDER, "Zeo", 11],
-  [LIDER, "Millo", 12],
-  [LIDER, "Maíz", 13],
-  [LIDER, "Aloe", 21],
-  [LIDER, "Camus", 22],
-  [LIDER, "Camila", 23],
-  [LIDER, "Yakón", 24],
-  [LIDER, "Gerania", 25],
-  [LIDER, "Junco", 131],
-  [LIDER, "Iris", 132],
-  [LIDER, "Lirio", 133],
-  [ALTO, "Anís", 228, 563],
-  [ALTO, "Lotto", 229, 564],
-  [ALTO, "Aza", 230, 565],
-  [ALTO, "Catleya", 231, 566],
-  ["Campeón", "Mirto", 407],
-  ["Rey " + PLASMA, "N", 64, 65, 89, 218, 586, 587],
-  ["Sabio " + PLASMA, "Ghechis", 232],
-  ["Jefe del Metro", "Fero", 406],
-  ["Jefe del Metro", "Caril", 614],
-  ["Rival", "Cheren", 53, 54, 55, 56, 57, 58, 90, 91, 92, 287, 288, 289, 403, 404, 405, 539, 540, 541, 588, 589, 590, 591, 592, 593],
-  ["Rival", "Bel", 59, 60, 61, 491, 492, 493, 494, 495, 496, 498, 499, 500, 507, 508, 509, 594, 595, 596]
-];
-var PUESTO = new Map(HGSS.map(([cargo, nombre], i) => [`${cargo} ${nombre}`, i]));
-var MEDALLAS = [
-  "Céfiro",
-  "Colmena",
-  "Planicie",
-  "Niebla",
-  "Tormenta",
-  "Mineral",
-  "Glaciar",
-  "Dragón",
-  "Roca",
-  "Cascada",
-  "Trueno",
-  "Arcoíris",
-  "Alma",
-  "Pantano",
-  "Volcán",
-  "Tierra",
-  "Trío",
-  "Base",
-  "Élitro",
-  "Voltio",
-  "Temblor",
-  "Jet",
-  "Candelizo",
-  "Leyenda"
-];
-var nombreMedalla = (n) => MEDALLAS[n] ? "Medalla " + MEDALLAS[n] : null;
-var porNumero = (lista) => new Map(lista.flatMap(([cargo, nombre, ...ns]) => ns.map((n) => [n, { cargo, nombre }])));
-var POR_NUMERO = { 4: porNumero(HGSS), 5: porNumero(BW) };
-var buscar = (n, gen) => POR_NUMERO[gen === 5 ? 5 : 4].get(n);
-var cargoEntrenador = (n, gen) => buscar(n, gen)?.cargo || null;
-var nombreEntrenador = (n, gen) => {
-  const e = buscar(n, gen);
-  return e ? `${e.cargo} ${e.nombre}` : `Entrenador n.º ${n}`;
-};
 
 // servidor/fuente/locke.ts
 var secretas = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
@@ -1440,7 +1490,7 @@ async function registrar(jug, ses, lista) {
       datos = {
         resultado: FINALES.includes(d.resultado) ? d.resultado : "terminado",
         ruta,
-        ...ids.length && { entrenadores: ids.map((n) => nombreEntrenador(n, gen)), lider: ids.some((n) => cargoEntrenador(n, gen) === "Líder") }
+        ...ids.length && { numeros: ids, entrenadores: ids.map((n) => nombreEntrenador(n, gen)), lider: ids.some((n) => cargoEntrenador(n, gen) === "Líder") }
       };
     } else if (e.tipo === "objeto") {
       if (!num(d.objeto, 2e3) || !num(d.cantidad, 999)) continue;
@@ -1610,8 +1660,13 @@ async function guardar(jug, c) {
   avisos.push(...Object.keys(detalle));
   await archivar(jug, s.id, gz, sha, a, avisos);
   await sincronizar(jug, s.id, a);
+  const vistos = await CARTAS.ganadosAhora(jug.id).catch((e) => {
+    console.error(e);
+    return [];
+  });
   await suceso(jug.id, s.id, "partida_guardada", { tiempo: a.tiempo, medallas: a.medallas, equipo: a.equipo.map((m) => `${nombreEspecie(m.especie)} ${m.nivel}`), ruta: nombreLugar(a.lugar, a.gen), avisos, detalle });
   await CARTAS.premiarMedallas(jug.id, a.medallas).catch((e) => console.error(e));
+  await CARTAS.premiarEntrenadores(jug.id, a, vistos).catch((e) => console.error(e));
   return { ok: true, ...await vidasDe(jug) };
 }
 var jugadorDe = async (id) => {
@@ -1729,6 +1784,9 @@ var ADMIN = {
         throw new Fallo(400, m);
       }, 20, 999);
     }
+    if (c.premios_entrenadores !== void 0) x.premios_entrenadores = limpiarPorEntrenador(c.premios_entrenadores, x.perfil ?? (await q(db.from("config").select("perfil").single())).perfil, (m) => {
+      throw new Fallo(400, m);
+    });
     if (c.cofre_cartas !== void 0) x.cofre_cartas = entero(c.cofre_cartas, 1, 10);
     if (c.cofre_rarezas !== void 0) x.cofre_rarezas = limpiarRarezas(c.cofre_rarezas, (m) => {
       throw new Fallo(400, m);
@@ -1874,7 +1932,7 @@ var ADMIN = {
     await expulsar(j, "reiniciado");
     await vaciarAlmacen(j.id);
     for (const t of ["partidas", "capturas", "muertes", "cartas_jugador", "cofres"]) await q(db.from(t).delete().eq("jugador", j.id));
-    await q(db.from("jugadores").update({ tiradas: 0, intercambios: 0, medallas_premiadas: 0, iniciales_dados: false, medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq("id", j.id));
+    await q(db.from("jugadores").update({ tiradas: 0, intercambios: 0, medallas_premiadas: 0, entrenadores_ganados: "", iniciales_dados: false, medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq("id", j.id));
     await suceso(j.id, null, "jugador_reiniciado");
     return { ok: true };
   },

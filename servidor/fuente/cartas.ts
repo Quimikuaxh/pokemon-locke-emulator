@@ -2,6 +2,7 @@
 // Aquí están las reglas; locke.ts le pasa sus herramientas (base de datos, archivar partidas…) para no duplicarlas.
 import { abrirPartida, bolsilloDe, maximoDe, fallaPokemon, NoSePuede } from '../../docs/js/nucleo/premios.js';
 import { VERSION } from '../../docs/js/nucleo/rom.js';
+import { ganadosEn, importante, nombreEntrenador, premiables } from '../../docs/js/nucleo/entrenadores.js';
 import { nombreEspecie, nombreHabilidad, nombreLugar, nombreNaturaleza, nombreObjeto } from '../../docs/js/nucleo/pk.js';
 
 /** Probabilidad de cada rareza en %, si los ajustes no dicen otra cosa. */
@@ -51,6 +52,22 @@ export function limpiarObjetos(l: any, perfil: string, falla: (m: string) => nev
   if (new Set(objetos.map((o: any) => o.n)).size !== objetos.length) falla('Hay un objeto repetido');
   for (const o of objetos) { if (bolsilloDe(perfil, o.n) === null) falla(`${nombreObjeto(o.n)} no se puede dar en este juego`); if (o.c > maximoDe(perfil, o.n)) falla(`De ${nombreObjeto(o.n)} caben ${maximoDe(perfil, o.n)} como mucho`); }
   return objetos;
+}
+/** Los premios por ganar a alguien concreto: [{ e: nombre completo, que, n, cada }]. */
+export const REGALOS = ['cofres', 'tiradas', 'intercambios'];
+export const MAX_POR_ENTRENADOR = 60;
+export function limpiarPorEntrenador(l: any, perfil: string, falla: (m: string) => never) {
+  const n = numero(falla), hay = new Set(premiables(perfil).map((x: any) => x.nombre));
+  if (!Array.isArray(l) || l.length > MAX_POR_ENTRENADOR) falla(`Como mucho, ${MAX_POR_ENTRENADOR} premios por entrenador`);
+  return l.map((x: any) => {
+    if (!hay.has(x?.e)) falla('Elige un entrenador de este juego'); if (!REGALOS.includes(x.que)) falla('Elige qué dar');
+    return { e: x.e, que: x.que, n: n(x.n, 1, 20, 'Cantidad'), cada: x.cada === true };
+  });
+}
+/** Qué toca al pasar de haber ganado a unos (antes) a ganar también a otros (nuevos), por su número. Como mucho, una vez por entrenador en cada guardado. */
+export function premiosPorEntrenador(reglas: any[], antes: number[], nuevos: number[], gen: number) {
+  const ya = new Set(antes.map(n => nombreEntrenador(n, gen))), ahora = new Set(nuevos.map(n => nombreEntrenador(n, gen)));
+  return reglas.filter(r => ahora.has(r.e) && (r.cada || !ya.has(r.e)));
 }
 const enTexto = (l: any[]) => l.map(o => nombreObjeto(o.n) + (o.c > 1 ? ' ×' + o.c : ''));
 
@@ -115,6 +132,32 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
     const cfg = await conf(), tiradas = cfg.medalla_tiradas * nuevas, intercambios = cfg.medalla_intercambios * nuevas;
     if (tiradas) await sumar(id, 'tiradas', tiradas); if (intercambios) await sumar(id, 'intercambios', intercambios);
     if (tiradas || intercambios) await suceso(id, null, 'premios_dados', { tiradas, intercambios, medallas: nuevas });
+  }
+
+  async function dar(ids: string[], que: any, n: number) {
+    if (que !== 'cofres') { for (const id of ids) await sumar(id, que, n); return; }
+    for (const t of trozos(ids.flatMap(jugador => Array.from({ length: n }, () => ({ jugador }))), 500)) await q(db.from('cofres').insert(t));
+  }
+
+  /** Lo ganado desde el último guardado, según el registro: la partida no marca como vencidos a todos. Si se ha reiniciado o se ha vuelto a entrar, lo de antes no vale. */
+  async function ganadosAhora(id: string): Promise<number[]> {
+    const ev = await q(db.from('eventos').select('tipo, datos').eq('jugador', id).in('tipo', ['combate_fin', 'reinicio', 'sesion_inicio', 'partida_guardada', 'partida_restaurada', 'partida_borrada', 'jugador_reiniciado']).order('id', { ascending: false }).limit(300));
+    const fin = ev.findIndex((e: any) => e.tipo !== 'combate_fin');
+    return (fin < 0 ? ev : ev.slice(0, fin)).filter((e: any) => e.datos.resultado === 'ganado').flatMap((e: any) => e.datos.numeros || []);
+  }
+  /** Al guardar tras ganar a alguien que da premio. Se apunta a quién se ha ganado aunque no lo dé, para no pagar después lo de antes.
+      vistos: lo que da ganadosAhora, leído antes de apuntar este guardado. */
+  async function premiarEntrenadores(id: string, a: any, vistos: number[]) {
+    const { entrenadores_ganados: antes } = await q(db.from('jugadores').select('entrenadores_ganados').eq('id', id).single());
+    const ya: number[] = antes ? antes.split(',').map(Number) : [], nuevos = [...new Set([...ganadosEn(a), ...vistos])].filter(n => importante(n, a.gen) && !ya.includes(n));
+    if (!nuevos.length && antes !== null) return;
+    const cambio = db.from('jugadores').update({ entrenadores_ganados: [...ya, ...nuevos].sort((x, y) => x - y).join(',') }).eq('id', id);
+    if (!(await q((antes === null ? cambio.is('entrenadores_ganados', null) : cambio.eq('entrenadores_ganados', antes)).select('id'))).length) return;
+    if (antes === null) return;   // ya jugaba cuando se añadieron estos premios: lo que tuviera ganado no se paga
+    const tocan = premiosPorEntrenador((await conf()).premios_entrenadores, ya, nuevos, a.gen); if (!tocan.length) return;
+    const suma: any = {}; for (const r of tocan) suma[r.que] = (suma[r.que] || 0) + r.n;
+    for (const k in suma) await dar([id], k, suma[k]);
+    await suceso(id, null, 'premios_dados', { ...suma, por: [...new Set(tocan.map(r => r.e))] });
   }
 
   /** Lo que tiene un jugador: cofres sin abrir, cartas sin usar, tiradas e intercambios. */
@@ -283,11 +326,10 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
     async admin_borrar_ruleta(c) { await q(db.from('ruleta').delete().eq('id', entero(c.id, 1, 1e15))); return { ok: true }; },
     async admin_borrar_carta(c) { await q(db.from('cartas').delete().eq('id', entero(c.id, 1, 1e15))); return { ok: true }; },
     async admin_dar(c) {
-      const n = entero(c.cantidad, 1, 20), que = c.que; if (!['cofres', 'tiradas', 'intercambios'].includes(que)) mal('Elige qué dar');
+      const n = entero(c.cantidad, 1, 20), que = c.que; if (!REGALOS.includes(que)) mal('Elige qué dar');
       const ids = [...new Set((Array.isArray(c.jugadores) ? c.jugadores : []).map(uuid))]; if (!ids.length) mal('Elige a algún jugador');
       const hay = await q(db.from('jugadores').select('id').in('id', ids)); if (hay.length !== ids.length) mal('Alguno de esos jugadores ya no existe');
-      if (que !== 'cofres') { for (const j of hay) await sumar(j.id, que, n); }
-      else for (const t of trozos(hay.flatMap((j: any) => Array(n).fill({ jugador: j.id })), 500)) await q(db.from('cofres').insert(t.map((x: any) => ({ ...x }))));
+      await dar(hay.map((j: any) => j.id), que, n);
       await q(db.from('eventos').insert(hay.map((j: any) => ({ jugador: j.id, tipo: que === 'cofres' ? 'cofres_dados' : 'premios_dados', datos: que === 'cofres' ? { cantidad: n } : { [que]: n } }))));
       return { ok: true };
     },
@@ -303,5 +345,5 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
       return { ok: true };
     },
   };
-  return { ADMIN, JUGADOR: { cartas, abrir_cofre, opciones_carta, usar_carta, girar, opciones_intercambio, intercambiar }, premiarMedallas, objetosIniciales };
+  return { ADMIN, JUGADOR: { cartas, abrir_cofre, opciones_carta, usar_carta, girar, opciones_intercambio, intercambiar }, premiarMedallas, ganadosAhora, premiarEntrenadores, objetosIniciales };
 }

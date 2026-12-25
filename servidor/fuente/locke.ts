@@ -5,7 +5,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { analizarPartida, PERFILES } from '../../docs/js/nucleo/partida.js';
 import { comparar } from '../../docs/js/nucleo/comparar.js';
 import { aB64, cifrar, deB64, descifrar, entregarLlave, llaveDeSesion } from '../../docs/js/nucleo/cifrado.js';
-import { crearCartas, limpiarObjetos, limpiarRarezas } from './cartas.ts';
+import { crearCartas, limpiarObjetos, limpiarRarezas, limpiarPorEntrenador } from './cartas.ts';
 import { noCuenta, reglasMuertes } from '../../docs/js/nucleo/muertes.js';
 import { nombreEntrenador, cargoEntrenador, nombreMedalla } from '../../docs/js/nucleo/entrenadores.js';
 import { ESPECIES } from '../../docs/js/nucleo/datos.js';
@@ -201,7 +201,7 @@ async function registrar(jug: any, ses: any, lista: any) {
     } else if (e.tipo === 'combate_fin') {
       const ids = entrenadores(d);
       datos = { resultado: FINALES.includes(d.resultado) ? d.resultado : 'terminado', ruta,
-        ...(ids.length && { entrenadores: ids.map(n => nombreEntrenador(n, gen)), lider: ids.some(n => cargoEntrenador(n, gen) === 'Líder') }) };
+        ...(ids.length && { numeros: ids, entrenadores: ids.map(n => nombreEntrenador(n, gen)), lider: ids.some(n => cargoEntrenador(n, gen) === 'Líder') }) };
     } else if (e.tipo === 'objeto') {
       if (!num(d.objeto, 2000) || !num(d.cantidad, 999)) continue;
       datos = { objeto: d.objeto, nombre: nombreObjeto(d.objeto), cantidad: d.cantidad, comprado: d.comprado === true, ruta };
@@ -356,8 +356,11 @@ async function guardar(jug: any, c: any) {
   avisos.push(...Object.keys(detalle));
   await archivar(jug, s.id, gz, sha, a, avisos);
   await sincronizar(jug, s.id, a);
+  const vistos = await CARTAS.ganadosAhora(jug.id).catch((e: any) => { console.error(e); return []; });   // antes de apuntar este guardado
   await suceso(jug.id, s.id, 'partida_guardada', { tiempo: a.tiempo, medallas: a.medallas, equipo: a.equipo.map((m: any) => `${nombreEspecie(m.especie)} ${m.nivel}`), ruta: nombreLugar(a.lugar, a.gen), avisos, detalle });
-  await CARTAS.premiarMedallas(jug.id, a.medallas).catch((e: any) => console.error(e));   // la partida ya está guardada
+  // La partida ya está guardada: si falla un premio, no se le dice que ha fallado el guardado
+  await CARTAS.premiarMedallas(jug.id, a.medallas).catch((e: any) => console.error(e));
+  await CARTAS.premiarEntrenadores(jug.id, a, vistos).catch((e: any) => console.error(e));
   return { ok: true, ...(await vidasDe(jug)) };
 }
 
@@ -452,6 +455,7 @@ const ADMIN: Record<string, (c: any, quien: string) => Promise<unknown>> = {
       const perfil = x.perfil ?? (await q(db.from('config').select('perfil').single())).perfil; if (!perfil) throw new Fallo(400, 'Antes hay que elegir la ROM del locke');
       x.objetos_iniciales = limpiarObjetos(c.objetos_iniciales, perfil, m => { throw new Fallo(400, m); }, 20, 999);
     }
+    if (c.premios_entrenadores !== undefined) x.premios_entrenadores = limpiarPorEntrenador(c.premios_entrenadores, x.perfil ?? (await q(db.from('config').select('perfil').single())).perfil, m => { throw new Fallo(400, m); });
     if (c.cofre_cartas !== undefined) x.cofre_cartas = entero(c.cofre_cartas, 1, 10);
     if (c.cofre_rarezas !== undefined) x.cofre_rarezas = limpiarRarezas(c.cofre_rarezas, m => { throw new Fallo(400, m); });
     for (const k of ['medalla_tiradas', 'medalla_intercambios']) if (c[k] !== undefined) x[k] = entero(c[k], 0, 10);
@@ -584,7 +588,7 @@ const ADMIN: Record<string, (c: any, quien: string) => Promise<unknown>> = {
     const j = await jugadorDe(c.jugador);
     await expulsar(j, 'reiniciado'); await vaciarAlmacen(j.id);
     for (const t of ['partidas', 'capturas', 'muertes', 'cartas_jugador', 'cofres']) await q(db.from(t).delete().eq('jugador', j.id));
-    await q(db.from('jugadores').update({ tiradas: 0, intercambios: 0, medallas_premiadas: 0, iniciales_dados: false, medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq('id', j.id));
+    await q(db.from('jugadores').update({ tiradas: 0, intercambios: 0, medallas_premiadas: 0, entrenadores_ganados: '', iniciales_dados: false, medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq('id', j.id));
     await suceso(j.id, null, 'jugador_reiniciado');
     return { ok: true };
   },

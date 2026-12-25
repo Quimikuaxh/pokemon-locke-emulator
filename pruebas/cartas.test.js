@@ -1,7 +1,8 @@
 // Reparto de cartas y comprobación de sus premios.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { girarRuleta, especieAlAzar, sacarCartas, limpiarEfecto, paraEstaRom, limpiarObjetos, limpiarRarezas, RAREZAS } from '../servidor/fuente/cartas.ts';
+import { girarRuleta, especieAlAzar, sacarCartas, limpiarEfecto, paraEstaRom, limpiarObjetos, limpiarRarezas, limpiarPorEntrenador, premiosPorEntrenador, RAREZAS } from '../servidor/fuente/cartas.ts';
+import { cargoEntrenador, ganadosEn, premiables } from '../docs/js/nucleo/entrenadores.js';
 
 const mazo = [['a', 'comun'], ['b', 'rara'], ['c', 'epica'], ['d', 'legendaria']].map(([id, rareza]) => ({ id, rareza }));
 const datos = { v: 1, gen: 4, pp: [], especies: [null, { s: 255, h: [1, 2], n: [], q: [] }, { s: 127, h: [1, 2], n: [], q: [] }] };
@@ -55,4 +56,19 @@ test('objetos iniciales: hasta 999 de cada uno, sin pasar de lo que cabe', () =>
   const limpia = l => limpiarObjetos(l, 'hgss', falla, 20, 999);
   assert.deepEqual(limpia([{ n: 50, c: '999', x: 1 }, { n: 93, c: 5 }]), [{ n: 50, c: 999 }, { n: 93, c: 5 }]); assert.deepEqual(limpia([]), []);
   assert.throws(() => limpia([{ n: 50, c: 1000 }]), /entre 1 y 999/); assert.throws(() => limpia([{ n: 328, c: 100 }]), /caben 99/); assert.throws(() => limpia([{ n: 450, c: 1 }]), /no se puede dar/); assert.throws(() => limpia(Array.from({ length: 21 }, (_, i) => ({ n: i + 1, c: 1 }))), /20 objetos/);
+});
+
+test('premios por entrenador: a quién se ha ganado sale de la marca de la partida o de la medalla', () => {
+  const v = l => { const b = new Uint8Array(100); for (const n of l) b[n >> 3] |= 1 << (n & 7); return b; };
+  assert.deepEqual(ganadosEn({ gen: 4, perfil: 'hgss', insignias: 0b10000, vencidos: v([100, 263]) }).sort((a, b) => a - b), [34, 263]);   // la quinta medalla es la de Aníbal; el 100 no es importante
+  assert.deepEqual(ganadosEn({ gen: 5, perfil: 'bw', insignias: 0b11 << 16, vencidos: v([53]) }).sort((a, b) => a - b), [21, 53]);
+  assert.deepEqual(ganadosEn({ gen: 4, perfil: 'pt' }), []); assert.deepEqual(premiables('pt'), []);
+  // Cada medalla de Johto y Kanto es de un líder
+  assert.ok(Array.from({ length: 16 }, (_, i) => ganadosEn({ gen: 4, perfil: 'hgss', insignias: 1 << i })).every(([n, ...m]) => !m.length && cargoEntrenador(n, 4) === 'Líder'));
+});
+test('premios por entrenador: la primera vez o en cada combate', () => {
+  const r = [{ e: 'Rival Plata', que: 'cofres', n: 1, cada: false }, { e: 'Rival Plata', que: 'tiradas', n: 2, cada: true }, { e: 'Líder Pegaso', que: 'cofres', n: 1, cada: false }], que = (a, n) => premiosPorEntrenador(r, a, n, 4).map(x => x.que);
+  assert.deepEqual(que([], [263]), ['cofres', 'tiradas']); assert.deepEqual(que([263], [264, 265]), ['tiradas']); assert.deepEqual(que([20], [712]), []); assert.deepEqual(que([], [21]), []);
+  assert.deepEqual(limpiarPorEntrenador([{ e: 'Líder Pegaso', que: 'cofres', n: '2', x: 1 }], 'hgss', falla), [{ e: 'Líder Pegaso', que: 'cofres', n: 2, cada: false }]);
+  for (const x of [null, [{ e: 'Líder Aloe', que: 'cofres', n: 1 }], [{ e: 'Líder Pegaso', que: 'vidas', n: 1 }], [{ e: 'Líder Pegaso', que: 'cofres', n: 0 }], [null], Array(61).fill(r[0])]) assert.throws(() => limpiarPorEntrenador(x, 'hgss', falla));
 });

@@ -123,6 +123,8 @@ El jugador los ve en la página de jugar, antes de abrir el juego. A tener en cu
 
 **Cómo se consiguen tiradas y wondertrades**: solos al guardar con una medalla nueva, en la cantidad que ponga la administración (0 por defecto), o a mano, como los cofres. Cada medalla se paga una vez, aunque se restaure o se empiece de nuevo; solo vuelve a contar si un administrador reinicia al jugador. Las que ya tenía antes de poner los premios no se pagan.
 
+**Premios por ganar a un entrenador** (pestaña «Premios», solo en HeartGold/SoulSilver y Negro/Blanco): a cada líder, rival, miembro del Alto Mando, campeón u otro importante se le pueden poner cofres, tiradas o wondertrades. El jugador los recibe al guardar después de ganarle, sumados a los de la medalla. «Solo la primera vez» paga el primer combate ganado; «En cada combate distinto» paga también los siguientes encuentros con el rival y las revanchas, como mucho uno por guardado y sin repetir el mismo combate. Si reinicia sin guardar, no lo cobra. Se sabe a quién ha ganado por la partida (marca de vencido y medalla) y por el registro del combate.
+
 ## Notificaciones
 La campanita del panel, arriba a la derecha, abre las notificaciones. Reúne lo que un administrador debería mirar, con un contador de las que tiene sin leer: muertos que pelean, salidas sin guardar, capturas que no contaban y partidas guardadas con «OJO». Todo ello sigue también en el registro. Cada administrador marca las suyas como leídas, una a una o todas, sin afectar a los demás. Se actualiza cada 15 segundos con el panel abierto; no se envían correos ni avisos fuera de la web. Las copias de seguridad no guardan cuáles estaban leídas.
 

@@ -25,6 +25,8 @@ alter table public.config drop column if exists obs_clave;   -- de una página q
 -- Lo que da cada medalla nueva, y si en el wondertrade pueden tocar legendarios
 alter table public.config add column if not exists medalla_tiradas int not null default 0 check (medalla_tiradas between 0 and 10);
 alter table public.config add column if not exists medalla_intercambios int not null default 0 check (medalla_intercambios between 0 and 10);
+-- Lo que da ganar a alguien concreto: [{ e: líder, rival…, que: cofres, tiradas o intercambios, n: cuántos, cada: también en los demás combates con él }]
+alter table public.config add column if not exists premios_entrenadores jsonb not null default '[]';
 alter table public.config add column if not exists wonder_legendarios boolean not null default true;
 insert into public.config (id) values (1) on conflict do nothing;
 
@@ -55,6 +57,9 @@ do $$ begin
     update public.jugadores set medallas_premiadas = medallas;
   end if;
 end $$;
+-- A quién ha ganado ya, por su número y separados por comas. Nulo en quien ya jugaba al crear la columna: su primer guardado lo apunta sin premiar nada
+alter table public.jugadores add column if not exists entrenadores_ganados text;
+alter table public.jugadores alter column entrenadores_ganados set default '';
 create unique index if not exists jugadores_nick on public.jugadores (lower(nick));
 create unique index if not exists jugadores_correo on public.jugadores (lower(correo));
 

@@ -185,6 +185,35 @@ test('una medalla nueva da premios una sola vez, y las de antes no cuentan', asy
   expect(r).toEqual([[0, 0, 1], [4, 2, 3], [4, 2, 3], [4, 2, 3]]);
 });
 
+test('premios por entrenador: se configuran, y se cobran al guardar tras ganarle', async ({ page }) => {
+  await preparar(page); await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Premios' }).click();
+  const f = panel(page, 'Premios por ganar a un entrenador');
+  for (const [i, [quien, n, que, cuando]] of [['Líder Pegaso', '2', 'cofres', 'una'], ['Rival Plata', '3', 'tiradas', 'cada'], ['Alto Mando Mento', '1', 'intercambios', 'una']].entries()) {
+    await f.getByRole('button', { name: 'Añadir premio' }).click();
+    await f.getByLabel('Entrenador', { exact: true }).nth(i).selectOption(quien); await f.getByLabel('Cantidad').nth(i).fill(n); await f.getByLabel('Qué da').nth(i).selectOption(que); await f.getByLabel('Cuándo').nth(i).selectOption(cuando);
+  }
+  await page.setViewportSize({ width: 360, height: 740 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await f.getByRole('button', { name: 'Guardar premios' }).click(); await expect(page.getByText('Premios por entrenador guardados.')).toBeVisible(); await expect(f.getByLabel('Entrenador', { exact: true }).nth(1)).toHaveValue('Rival Plata');
+  expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
+
+  const gana = n => ({ tipo: 'combate_fin', datos: { resultado: 'ganado', entrenadores: [n], lugar: 126 } }), pierde = { tipo: 'combate_fin', datos: { resultado: 'perdido', entrenadores: [245], lugar: 126 } }, reinicio = { tipo: 'reinicio', datos: { tiempo_antes: 9, tiempo_ahora: 5 } };
+  // Lo que pasa antes de cada guardado, y a quién da por vencido la partida
+  const pasos = [[[gana(263), reinicio], []], [[pierde], [20]], [[gana(263)], [20]], [[gana(712), gana(264)], [20]], [[gana(264)], [20, 712]]];
+  await page.goto('/jugar.html');
+  const r = await page.evaluate(async pasos => {
+    const { transaccion } = await import('/js/prueba/falso.js'), { llamar } = await import('/js/api.js'), { flujo } = await import('/js/util.js'), { crearPar, cifrar, recibirLlave } = await import('/js/nucleo/cifrado.js');
+    const par = await crearPar(), p = await llamar('iniciar', { rom: 'a'.repeat(64), publica: par.publica }), llave = await recibirLlave(par.privada, p.entrega, p.sesion), r = [];
+    for (const [eventos, sav] of pasos) {
+      const gz = await flujo(Uint8Array.from(atob(sav), c => c.charCodeAt(0)), new CompressionStream('gzip'));
+      await llamar('guardar', { sesion: p.sesion, eventos: eventos.map(e => ({ ...e, uid: crypto.randomUUID(), momento: new Date().toISOString() })), datos: await cifrar(llave, gz, p.sesion, 'subir') });
+      r.push(await transaccion(d => [d.cofres.length, d.jugadores[0].tiradas, d.jugadores[0].intercambios, d.jugadores[0].entrenadores_ganados]));
+    }
+    return r;
+  }, pasos.map(([e, vencidos], i) => [e, Buffer.from(partida('hgss', { equipo: [pokemon({ pid: 0x1234ABCD, especie: 155, lugar: 7 })], tiempo: 700 + i, vencidos })).toString('base64')]));
+  expect(r).toEqual([[0, 0, 0, ''], [2, 0, 0, '20'], [2, 3, 0, '20,263'], [2, 6, 0, '20,263,264,712'], [2, 6, 0, '20,263,264,712']]);
+  await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Registro' }).click(); await expect(page.getByText('2 cofres, por ganar a Líder Pegaso')).toBeVisible();
+});
+
 test('objetos iniciales: se ponen en los ajustes y cada partida los recibe una vez, al volver a entrar', async ({ page }) => {
   await preparar(page); await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Ajustes del locke' }).click();
   const f = panel(page, 'Objetos con los que se empieza');

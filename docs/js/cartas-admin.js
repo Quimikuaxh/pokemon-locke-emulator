@@ -8,6 +8,7 @@ import { faltanDatos, completarDatos } from './randomizado.js';
 import { leerRom } from './almacen.js';
 import { sabeLeerRom } from './nucleo/rom.js';
 import { nombreObjeto } from './nucleo/pk.js';
+import { premiables } from './nucleo/entrenadores.js';
 import { ESPECIES, NATURALEZAS } from './nucleo/datos.js';
 import { PERFILES } from './nucleo/partida.js';
 
@@ -162,6 +163,20 @@ export async function panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }) {
     h('p', { class: 'suave' }, 'En el wondertrade, el jugador da un Pokémon vivo y recibe otro al azar, con naturaleza al azar y el mismo nivel.'),
     h('label', { class: 'marca' }, h('input', { type: 'checkbox', name: 'l', checked: cfg.wonder_legendarios !== false }), h('span', {}, 'Pueden tocar legendarios')), h('button', { class: 'principal' }, 'Guardar'));
 
+  /* ── Premios por ganar a alguien concreto ── */
+  const rivales = premiables(cfg.perfil), grupoDe = c => (c === 'Líder' ? 'Líderes de gimnasio' : c === 'Rival' ? 'Rivales' : /^(Alto Mando|Campe)/.test(c) ? 'Alto Mando y campeones' : 'Otros'), grupos = ['Líderes de gimnasio', 'Rivales', 'Alto Mando y campeones', 'Otros'];
+  const filasE = h('div', { class: 'por-entrenador' }), masE = h('button', { type: 'button', class: 'chico', onclick: () => { ponerE(); filasE.lastChild.querySelector('select').focus(); } }, 'Añadir premio');
+  function ponerE(r = { e: '', que: 'cofres', n: 1, cada: false }) {
+    const quien = h('select', { required: true, 'aria-label': 'Entrenador' }, h('option', { value: '' }, 'Elige a quién'), grupos.map(g => h('optgroup', { label: g }, rivales.filter(x => grupoDe(x.cargo) === g).map(x => h('option', { value: x.nombre, selected: x.nombre === r.e }, x.nombre)))));
+    const n = h('input', { type: 'number', min: 1, max: 20, value: r.n, required: true, 'aria-label': 'Cantidad' }), que = h('select', { 'aria-label': 'Qué da' }, opciones({ cofres: 'Cofres', tiradas: 'Tiradas de ruleta', intercambios: 'Wondertrades' }, r.que)), cada = h('select', { 'aria-label': 'Cuándo' }, opciones({ una: 'Solo la primera vez', cada: 'En cada combate distinto' }, r.cada ? 'cada' : 'una'));
+    const f = h('div', { class: 'fila' }, quien, n, que, cada, h('button', { type: 'button', class: 'chico', 'aria-label': 'Quitar este premio', onclick: () => { f.remove(); masE.focus(); } }, 'Quitar'));
+    f.lee = () => ({ e: quien.value, que: que.value, n: +n.value, cada: cada.value === 'cada' }); filasE.append(f);
+  }
+  const posibles = new Set(rivales.map(x => x.nombre)); (cfg.premios_entrenadores || []).filter(r => posibles.has(r.e)).forEach(r => ponerE(r));   // con otro juego, los del anterior no valen
+  const porEntrenador = rivales.length > 0 && h('form', { class: 'panel', onsubmit: e => { e.preventDefault(); hacer('admin_config', { premios_entrenadores: [...filasE.children].map(f => f.lee()) }, 'Premios por entrenador guardados.'); } }, h('h2', {}, 'Premios por ganar a un entrenador'),
+    h('p', { class: 'suave' }, 'Los reciben solos al guardar después de ganarle. Se suman a los de la medalla, y lo que ya tenían ganado no cuenta. «En cada combate distinto» sirve para el rival y las revanchas.'),
+    filasE, h('div', { class: 'fila' }, masE, h('button', { class: 'principal' }, 'Guardar premios')));
+
   const datalist = (id, l) => h('datalist', { id }, l.map(t => h('option', { value: t })));
-  cuerpo.replaceChildren(...[datos, dar, reglas, reparto, editor, mazo, girable, listaObjetos(objetos), datalist('lista-pokemon', [...especies.values()].map(n => ESPECIES[n]))].filter(Boolean));
+  cuerpo.replaceChildren(...[datos, dar, reglas, porEntrenador, reparto, editor, mazo, girable, listaObjetos(objetos), datalist('lista-pokemon', [...especies.values()].map(n => ESPECIES[n]))].filter(Boolean));
 }

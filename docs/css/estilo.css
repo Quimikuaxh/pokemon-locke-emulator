@@ -221,6 +221,8 @@ input[type=color]{padding:.2rem;width:100%}
 .quien{border:0;padding:0;margin:.75rem 0;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 1rem}.quien legend{padding:0}.quien .marca{margin:.35rem 0}
 .editor{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.5rem;align-items:start}.campos.arriba{align-items:start}.muestra{position:sticky;top:1rem;margin-top:1rem}.muestra .marco-carta{--e:.8}
 .objetos{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;margin:.75rem 0}.objetos .fila{flex-wrap:nowrap}.objetos input:first-child{flex:1;min-width:0}.objetos input[type=number]{width:5rem}
+.por-entrenador{display:grid;gap:.5rem;margin:.75rem 0}.por-entrenador:empty{display:none}.por-entrenador .fila{display:grid;grid-template-columns:minmax(0,1.4fr) 5rem repeat(2,minmax(0,1fr)) auto;align-items:center}
+@media(max-width:800px){.por-entrenador{gap:1.25rem}.por-entrenador .fila{grid-template-columns:5rem minmax(0,1fr)}.por-entrenador .fila>:is(:first-child,:nth-child(4)){grid-column:1/-1}.por-entrenador .fila>button{justify-self:start}}
 .iniciales{margin-top:.5rem}.rarezas{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.paleta{display:grid;grid-template-columns:repeat(8,1fr);gap:.3rem;margin-top:.4rem}.paleta button{min-height:26px;padding:0}
 @media(max-width:800px){.editor{grid-template-columns:minmax(0,1fr)}.muestra{position:static;justify-self:center;order:-1}}
 /* Ruleta y wondertrade */

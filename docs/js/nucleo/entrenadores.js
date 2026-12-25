@@ -34,3 +34,15 @@ const POR_NUMERO = { 4: porNumero(HGSS), 5: porNumero(BW) }, buscar = (n, gen) =
 export const importante = (n, gen) => !!buscar(n, gen);
 export const cargoEntrenador = (n, gen) => buscar(n, gen)?.cargo || null;
 export const nombreEntrenador = (n, gen) => { const e = buscar(n, gen); return e ? `${e.cargo} ${e.nombre}` : `Entrenador n.º ${n}`; };
+
+/** Los que pueden dar premio en cada juego, por su nombre completo. Vacío donde la partida no dice a quién se ha ganado. */
+export const premiables = perfil => ({ hgss: HGSS, bw: BW }[perfil] || []).map(([cargo, nombre]) => ({ cargo, nombre: `${cargo} ${nombre}` }));
+// De quién es cada medalla, en el orden de cada juego. En Negro/Blanco, la primera y la última dependen del inicial y de la versión
+const DE_MEDALLA = { hgss: [20, 21, 30, 31, 34, 33, 32, 35, 253, 254, 255, 256, 257, 258, 259, 261], bw: [null, 21, 22, 23, 24, 25, 131, null] };
+/** Números de los importantes a los que se ha ganado según una partida analizada: por su marca de vencido o, si es líder, por su medalla. */
+export function ganadosEn(a) {
+  const gen = a.gen, r = new Set(), v = a.vencidos || [], bits = gen === 5 ? (a.insignias || 0) >>> 16 : a.insignias || 0;
+  for (const n of POR_NUMERO[gen === 5 ? 5 : 4].keys()) if (v[n >> 3] >> (n & 7) & 1) r.add(n);
+  (DE_MEDALLA[a.perfil] || []).forEach((n, i) => { if (n && bits >> i & 1) r.add(n); });
+  return [...r];
+}

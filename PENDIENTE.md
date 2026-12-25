@@ -42,6 +42,12 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 - **Cartas y cofres.** Hechos (`README.md`, «Cofres, ruleta y wondertrade»). Falta:
   - sacar de una caja del PC un Pokémon de premio, y uno de nivel 1. En Sacred Gold ya se han visto en el juego los objetos (también 999 de uno), el dinero y un variocolor; en Negro, los objetos y un variocolor; y en los dos, seguir guardando después de un premio en una caja
   - poder poner una imagen propia a cada carta, como en «Cartas Stream». Hoy el dibujo sale solo de lo que da
+- **Música y sonido en la ruleta** (Jose, 25/12/2026). Los premios (nombre, color, peso y qué dan), la rueda que gira y la entrega del premio ya están (`docs/js/ruleta.js`, pestaña «Premios»). Falta:
+  - música de fondo mientras está abierta, por ejemplo la del casino de Rojo Fuego y Verde Hoja, con botón para silenciarla que se recuerde, y sonido al girar y al salir el premio
+  - repasar la ventana de la ruleta para que tenga aspecto de casino propio
+
+  El archivo de audio no va en el repositorio, que es público: decidir antes de dónde sale y dónde se guarda. No debe sonar a la vez que el juego.
+- **Premios por ganar a un entrenador.** Hechos (`README.md`, «Cofres, ruleta y wondertrade»). Falta verlos en el juego con un líder, un rival y el Alto Mando: solo se han probado con partidas y combates fabricados. Si la historia da por vencidas a la vez las variantes de un rival, cuentan como un solo combate por guardado.
 - **Overlay de cada jugador para OBS** (Jose, 25/12/2026). Una dirección propia de cada jugador, para ponerla en OBS como fuente de navegador, con los 6 Pokémon de su equipo al día. Lleva:
   - una plantilla con el sitio del juego, el de la cámara (opcional) y los de los 6 Pokémon, que se pueda exportar para dibujar encima
   - poder cargar una imagen hecha sobre esa plantilla, que quede como overlay por defecto para que lo use cualquiera
