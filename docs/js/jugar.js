@@ -177,9 +177,14 @@ async function jugar(sitio, p, llave) {
     const lote = cola.slice(0, 100);
     try {
       const v = await llamar('guardar', { sesion: p.sesion, tiempo: jugado(), eventos: lote, datos: await cifrar(llave, await flujo(datos, new CompressionStream('gzip')), p.sesion, 'subir') });
-      cola.splice(0, lote.length); enServidor = r; pendiente = false; guardado = Date.now(); ultimoEnvio = Date.now(); red.hidden = true; ponerVidas(v);
+      cola.splice(0, lote.length); enServidor = r; pendiente = false; guardado = Date.now(); ultimoEnvio = Date.now(); red.hidden = true; ponerVidas(v); recordarIniciales();
     } catch (e) { fallo(e); } finally { subiendo = false; pintarEstado(); }
   }
+
+  if (p.iniciales?.dados) avisar({ titulo: 'Ya tienes tus objetos iniciales', texto: p.iniciales.dados.join(', ') + '.', tipo: 'bien', dura: 15000 });
+  // Se escriben en una partida guardada y el juego solo la lee al arrancar: hay que volver a entrar
+  let esperan = p.iniciales?.esperan;
+  const recordarIniciales = () => { if (!esperan) return; avisar({ titulo: 'Tienes objetos esperando', texto: `${esperan.join(', ')}. Cierra el juego y vuelve a entrar para recibirlos.`, dura: 0 }); esperan = null; };
 
   const relojes = [setInterval(mirar, 1000), setInterval(revisar, 2500), setInterval(latir, 2000), setInterval(pintarEstado, 30000)];
   // Se mira el chip en ese momento: puede haber guardado hace un segundo y no haber dado tiempo a verlo

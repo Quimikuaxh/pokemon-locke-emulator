@@ -1,4 +1,4 @@
-// Cofres y cartas: el administrador las crea y da cofres; el jugador los abre, usa las cartas y el premio queda en su partida. Y la página para OBS.
+// Cofres y cartas: el administrador las crea y da cofres; el jugador los abre, usa las cartas y el premio queda en su partida.
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './apoyo.js';
 import { partida, pokemon } from '../pruebas/fabrica.js';
@@ -73,11 +73,47 @@ test('un Pokémon, uno que pasa a variocolor y una vida; varias seguidas no echa
   await d.getByRole('button', { name: 'Usar la carta' }).click(); await expect(page.getByText('Tu Cyndaquil ahora es variocolor.')).toBeVisible();
   d = await usar(page, 'Otra vida'); await d.getByRole('button', { name: 'Usar la carta' }).click(); await expect(page.locator('.aviso.bien')).toHaveText('Recuperas una vida.'); await expect(d).toHaveCount(0);
   const e = await estado(page), eevee = e.cajas[0], quil = e.equipo[0];
-  expect([eevee.especie, eevee.movs, eevee.habilidad, eevee.variocolor]).toEqual([133, [33, 28, 16, 98], 51, true]);
+  expect([eevee.especie, eevee.exp, eevee.nivelCaptura, eevee.movs, eevee.habilidad, eevee.variocolor]).toEqual([133, 0, 1, [33, 28, 16, 98], 51, true]);
   expect([quil.especie, quil.variocolor, e.vidas, e.partidas]).toEqual([155, true, 11, 2]);
   // Sigue siendo el mismo para el locke, y el regalo se apunta como premio
   expect(e.capturas.map(c => [c.clave, c.origen, c.variocolor])).toEqual([[quil.clave, 'otro', true], [eevee.clave, 'premio', true]]);
   expect(e.eventos.map(x => x.tipo)).toEqual(['carta_usada', 'carta_usada', 'carta_usada']);
+});
+
+test('la probabilidad de cada rareza se cambia en el panel, y con 0 no sale', async ({ page }) => {
+  await preparar(page, { cofres: 1 });
+  await page.evaluate(async () => { const { transaccion } = await import('/js/prueba/falso.js'); await transaccion(d => { ['comun', 'rara', 'legendaria'].forEach((rareza, i) => d.cartas.push({ id: i + 1, nombre: 'Carta ' + rareza, texto: '', color: '#4b9a5b', rareza, activa: true, efecto: { tipo: 'vida', cantidad: 1 } })); }); });
+  await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Premios' }).click();
+  const f = panel(page, 'Qué sale de un cofre'), mazo = panel(page, '3 cartas');
+  await expect(mazo).toContainText('Probabilidad: 67 %');   // 60 de 90: no hay épicas
+  await f.getByLabel('Normal').fill('0'); await expect(f.getByText('Suman 40 %, y tienen que sumar 100.')).toBeVisible(); await f.getByRole('button', { name: 'Guardar' }).click(); await expect(page.getByText('Las cuatro probabilidades tienen que sumar 100.')).toBeVisible();
+  await f.getByLabel('Rara').fill('0'); await f.getByLabel('Épica').fill('20'); await f.getByLabel('Legendaria').fill('80'); await f.getByRole('button', { name: 'Guardar' }).click(); await expect(page.getByText('Guardado.')).toBeVisible();
+  await expect(mazo).toContainText('Probabilidad: 100 %'); await expect(mazo.getByText('No sale')).toHaveCount(2);
+  await page.setViewportSize({ width: 360, height: 740 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await page.goto('/jugar.html'); await page.getByRole('button', { name: /Abrir un cofre/ }).click(); await expect(page.getByRole('dialog')).toContainText('Has conseguido 3 cartas');
+  expect((await estado(page)).manos.map(m => m.carta.nombre)).toEqual(Array(3).fill('Carta legendaria'));
+});
+
+test('una carta de Pokémon a elegir entre los iniciales y otra al azar', async ({ page }) => {
+  await preparar(page); await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Premios' }).click();
+  const nueva = panel(page, 'Nueva carta');
+  await nueva.getByLabel('Nombre', { exact: true }).fill('Tu inicial'); await nueva.getByLabel('Qué da').selectOption('pokemon'); await nueva.getByLabel('Cuál').selectOption('lista');
+  await expect(nueva.getByRole('button', { name: /^Iniciales de/ })).toHaveCount(4);   // en la 4.ª no hay de la 5.ª
+  await nueva.getByLabel('Pokémon entre los que elige').fill('Eevee, Inventado'); await nueva.getByRole('button', { name: 'Crear carta' }).click(); await expect(page.getByText('«Inventado» no es un Pokémon de este juego.')).toBeVisible();
+  await nueva.getByLabel('Pokémon entre los que elige').fill(''); await nueva.getByRole('button', { name: 'Iniciales de 2.ª' }).click();
+  await expect(nueva.locator('.muestra')).toContainText('Eliges un Pokémon de nivel 1: Chikorita, Cyndaquil o Totodile.');
+  await page.setViewportSize({ width: 360, height: 740 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0); await page.setViewportSize({ width: 1280, height: 720 });
+  expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
+  await nueva.getByRole('button', { name: 'Crear carta' }).click(); await expect(page.getByText('Carta creada.')).toBeVisible();
+  // Lo guardado vuelve tal cual al cambiarla
+  await page.getByRole('button', { name: 'Cambiar Tu inicial' }).click(); await expect(page.getByLabel('Pokémon entre los que elige')).toHaveValue('Chikorita, Cyndaquil, Totodile');
+  await page.evaluate(async () => { const { transaccion, JUGADOR } = await import('/js/prueba/falso.js'); await transaccion(d => { const { id, activa, ...c } = d.cartas[0]; d.cartas_jugador.push({ id: 100, jugador: JUGADOR, cofre: null, carta: c, usada: null }, { id: 101, jugador: JUGADOR, cofre: null, carta: { ...c, nombre: 'Sorpresa', efecto: { tipo: 'pokemon', azar: true, legendarios: false, nivel: 10 } }, usada: null }); }); });
+  await page.goto('/jugar.html'); let d = await usar(page, 'Tu inicial'); await expect(d.getByRole('option')).toHaveText(['Elige', 'Chikorita', 'Cyndaquil', 'Totodile']);
+  await d.getByLabel('Pokémon').selectOption('Totodile'); await d.getByRole('button', { name: 'Usar la carta' }).click(); await expect(page.getByText('Totodile te espera en la caja 1 del PC.')).toBeVisible();
+  // Uno que no está en la carta no cuela, y no se gasta
+  expect(await page.evaluate(() => import('/js/api.js').then(async m => { const { transaccion } = await import('/js/prueba/falso.js'); await transaccion(d => { d.cartas_jugador.push({ ...d.cartas_jugador[0], id: 102, usada: null }); }); return m.llamar('usar_carta', { carta: 102, objetivo: '150' }).catch(e => e.message); }))).toBe('Elige uno de los Pokémon de la carta');
+  d = await usar(page, 'Sorpresa'); await d.getByRole('button', { name: 'Usar la carta' }).click(); await expect(page.locator('.aviso.bien')).toContainText('te espera en la caja 1 del PC.'); await expect(d).toHaveCount(0);
+  const e = await estado(page); expect(e.cajas.map(m => m.especie)[0]).toBe(158); expect(e.cajas).toHaveLength(2); expect(e.manos.filter(m => !m.usada).map(m => m.id)).toEqual([102]); expect(e.eventos.at(-1).datos.pokemon).toBeTruthy();
 });
 
 test('repetir una ruta, y con el juego abierto no se puede ni se pierde la carta', async ({ page }) => {
@@ -149,16 +185,19 @@ test('una medalla nueva da premios una sola vez, y las de antes no cuentan', asy
   expect(r).toEqual([[0, 0, 1], [4, 2, 3], [4, 2, 3], [4, 2, 3]]);
 });
 
-test('la página para OBS enseña los cofres al abrirse, y sin su clave no', async ({ page, context }) => {
-  await preparar(page, { cofres: 1 });
-  await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Premios' }).click();
-  await page.getByRole('button', { name: 'Crear la dirección' }).click(); await expect(page.getByText('Dirección creada.')).toBeVisible();
-  const clave = await page.evaluate(async () => { const { transaccion } = await import('/js/prueba/falso.js'); return transaccion(d => { d.cartas.push({ id: 1, nombre: 'Otra vida', texto: '', color: '#4b9a5b', rareza: 'legendaria', activa: true, efecto: { tipo: 'vida', cantidad: 1 } }); return d.config[0].obs_clave; }); });
-  expect(clave).toMatch(/^[0-9a-f]{48}$/);
-  const obs = await context.newPage(); await obs.route('**/js/config.js*', r => r.fulfill({ contentType: 'text/javascript', body: "export const SUPABASE_URL = '', CLAVE_PUBLICA = '', CLIENTE_GOOGLE = '';" }));
-  await obs.goto('/obs.html#mala'); await expect(obs.getByText('Esta dirección ya no vale')).toBeVisible();
-  await obs.goto('about:blank'); await obs.goto('/obs.html#' + clave); await obs.waitForTimeout(1500); await expect(obs.locator('.naipe')).toHaveCount(0);
-  await page.goto('/jugar.html'); await page.getByRole('button', { name: /Abrir un cofre/ }).click();
-  await expect(obs.getByText('Nacho abre un cofre')).toBeVisible({ timeout: 10_000 }); await expect(obs.locator('.naipe')).toHaveCount(3);
-  await expect(obs.locator('.naipe')).toHaveCount(0, { timeout: 20_000 });
+test('objetos iniciales: se ponen en los ajustes y cada partida los recibe una vez, al volver a entrar', async ({ page }) => {
+  await preparar(page); await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Ajustes del locke' }).click();
+  const f = panel(page, 'Objetos con los que se empieza');
+  await f.getByLabel('Objeto', { exact: true }).fill('Caramelo Raro'); await f.getByLabel('Cantidad').fill('999'); await f.getByRole('button', { name: 'Añadir otro objeto' }).click();
+  await f.getByLabel('Objeto', { exact: true }).nth(1).fill('Escama Corazón'); await f.getByLabel('Cantidad').nth(1).fill('5');
+  await page.setViewportSize({ width: 360, height: 740 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await f.getByRole('button', { name: 'Guardar objetos' }).click(); await expect(page.getByText('Objetos iniciales guardados.')).toBeVisible(); await expect(f.getByLabel('Cantidad').first()).toHaveValue('999');
+  expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
+  await page.goto('/jugar.html');
+  const entrar = () => page.evaluate(async () => { const { llamar } = await import('/js/api.js'), { crearPar } = await import('/js/nucleo/cifrado.js'); return (await llamar('iniciar', { rom: 'a'.repeat(64), publica: (await crearPar()).publica })).iniciales; });
+  expect(await entrar()).toEqual({ dados: ['Caramelo Raro ×999', 'Escama Corazón ×5'] }); expect(await entrar()).toBeNull();
+  let e = await estado(page); expect([e.valida, e.mochila[50], e.mochila[93], e.mochila[17], e.partidas]).toEqual([true, 999, 5, 5, 2]); expect(e.eventos.filter(x => x.tipo === 'objetos_iniciales')).toHaveLength(1);
+  // Con otra partida, otra vez: primero hay que guardar
+  await page.evaluate(() => import('/js/api.js').then(m => m.llamar('borrar_partida'))); expect(await entrar()).toEqual({ esperan: ['Caramelo Raro ×999', 'Escama Corazón ×5'] });
+  e = await page.evaluate(async () => { const { transaccion } = await import('/js/prueba/falso.js'); return transaccion(d => d.jugadores[0].iniciales_dados); }); expect(e).toBe(false);
 });

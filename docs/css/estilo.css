@@ -221,12 +221,8 @@ input[type=color]{padding:.2rem;width:100%}
 .quien{border:0;padding:0;margin:.75rem 0;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 1rem}.quien legend{padding:0}.quien .marca{margin:.35rem 0}
 .editor{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.5rem;align-items:start}.campos.arriba{align-items:start}.muestra{position:sticky;top:1rem;margin-top:1rem}.muestra .marco-carta{--e:.8}
 .objetos{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;margin:.75rem 0}.objetos .fila{flex-wrap:nowrap}.objetos input:first-child{flex:1;min-width:0}.objetos input[type=number]{width:5rem}
-.paleta{display:grid;grid-template-columns:repeat(8,1fr);gap:.3rem;margin-top:.4rem}.paleta button{min-height:26px;padding:0}
+.iniciales{margin-top:.5rem}.rarezas{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.paleta{display:grid;grid-template-columns:repeat(8,1fr);gap:.3rem;margin-top:.4rem}.paleta button{min-height:26px;padding:0}
 @media(max-width:800px){.editor{grid-template-columns:minmax(0,1fr)}.muestra{position:static;justify-self:center;order:-1}}
-/* Página para OBS */
-html:has(body.obs){color-scheme:light}/* con el oscuro, el navegador pinta un fondo opaco */body.obs{background:none;overflow:hidden}.obs .pie,.obs .franja{display:none}#obs{max-width:none;padding:0;height:100vh;display:grid;place-items:center}
-.obs-tanda{text-align:center;transition:opacity .4s}.obs-tanda.fuera-obs{opacity:0}.obs-tanda>p{display:inline-block;font-size:var(--enorme);line-height:1.2;color:#fff;background:#0a0e14d9;border-radius:8px;padding:.3rem 1.2rem;margin:0 0 1.5rem}.obs .reparto{gap:40px;margin:0;max-width:1880px}.obs .marco-carta{--e:1}.obs .reparto:has(>:nth-child(6)) .marco-carta{--e:.85}.obs .carta,.obs .dorso{box-shadow:0 10px 24px #0008}
-.obs-aviso{background:var(--vida-f);padding:1rem;border-radius:6px}
 /* Ruleta y wondertrade */
 .cofres{display:grid;gap:.6rem}
 .ruleta{display:block;width:min(400px,100%);height:auto;margin:1rem auto 0}.ruleta text{fill:#fff;paint-order:stroke;stroke:#0a0e14b3;stroke-width:4px;stroke-linejoin:round}

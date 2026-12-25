@@ -661,7 +661,8 @@ function abrirPartida(original, perfil, azar = alAzar) {
   }
   const claveDe = (c) => hex8(u322(c, 0)) + "-" + hex8(u322(c, 12));
   return {
-    objeto(n, cantidad) {
+    /** llenar: si ya tiene y no caben todos, los que quepan. */
+    objeto(n, cantidad, llenar = false) {
       const bol = bolsilloDe(perfil, n);
       if (bol === null) throw new NoSePuede("Ese objeto no se puede dar.");
       const [ini, cuantos] = H[bol], max = maximoDe(perfil, n);
@@ -670,6 +671,7 @@ function abrirPartida(original, perfil, azar = alAzar) {
         const o = mochila + i * 4, x = u162(b, o);
         if (x === n) {
           const hay = u162(b, o + 2);
+          if (llenar) cantidad = Math.min(cantidad, max - hay);
           if (hay + cantidad > max) throw new NoSePuede("No caben más en la mochila.");
           p16(b, o + 2, hay + cantidad);
           return;
@@ -739,8 +741,19 @@ var PIKACHU = {
 };
 
 // servidor/fuente/cartas.ts
-var PESOS = { comun: 10, rara: 5, epica: 2, legendaria: 1 };
+var RAREZAS = { comun: 60, rara: 25, epica: 10, legendaria: 5 };
+function limpiarRarezas(x, falla) {
+  const r = Object.fromEntries(Object.keys(RAREZAS).map((k) => {
+    const v = Number(x?.[k]);
+    if (x?.[k] === "" || x?.[k] == null || !Number.isInteger(v) || v < 0 || v > 100) falla("Cada probabilidad tiene que ser un número entero entre 0 y 100");
+    return [k, v];
+  }));
+  if (Object.values(r).reduce((a, b) => a + b) !== 100) falla("Las cuatro probabilidades tienen que sumar 100");
+  return r;
+}
 var LEGENDARIOS = /* @__PURE__ */ new Set([144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251, ...Array.from({ length: 10 }, (_, i) => 377 + i), ...Array.from({ length: 15 }, (_, i) => 480 + i), ...Array.from({ length: 12 }, (_, i) => 638 + i)]);
+var NIVEL_PREMIO = 1;
+var MAX_LISTA = 24;
 var MAX_RULETA = 16;
 var FALTAN_DATOS = "Faltan los datos de tu ROM para esto. Avisa a un administrador.";
 var alAzar2 = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
@@ -752,37 +765,48 @@ function especieAlAzar(datos, salvo, legendarios, azar = alAzar2) {
   const l = datos.especies.map((_, n) => n).filter((n) => n && n !== salvo && (legendarios || !LEGENDARIOS.has(n)));
   return l[Math.floor(azar() * l.length)];
 }
-function sacarCartas(mazo, n, azar = alAzar2) {
-  const r = [];
+function sacarCartas(mazo, n, rarezas = RAREZAS, azar = alAzar2) {
+  const salen = mazo.filter((c) => rarezas[c.rareza] > 0), r = [];
   let pila = [];
-  while (mazo.length && r.length < n) {
-    if (!pila.length) pila = [...mazo];
-    let x = azar() * pila.reduce((s, c) => s + PESOS[c.rareza], 0), i = 0;
-    for (; i < pila.length - 1; i++) {
-      x -= PESOS[pila[i].rareza];
-      if (x < 0) break;
-    }
-    r.push(...pila.splice(i, 1));
+  while (salen.length && r.length < n) {
+    if (!pila.length) pila = [...salen];
+    const hay = [...new Set(pila.map((c2) => c2.rareza))];
+    let x = azar() * hay.reduce((s, k) => s + rarezas[k], 0);
+    const rareza = hay.find((k) => (x -= rarezas[k]) < 0) ?? hay.at(-1), suyas = pila.filter((c2) => c2.rareza === rareza), c = suyas[Math.floor(azar() * suyas.length)];
+    pila.splice(pila.indexOf(c), 1);
+    r.push(c);
   }
   return r;
 }
+var numero = (falla) => (v, min, max, que) => {
+  const x = Number(v);
+  if (v === "" || v === null || !Number.isInteger(x) || x < min || x > max) falla(`${que}: tiene que ser un número entre ${min} y ${max}`);
+  return x;
+};
+function limpiarObjetos(l, perfil, falla, filas = 6, cantidad = 99) {
+  const n = numero(falla), objetos = (Array.isArray(l) ? l : []).map((o) => ({ n: n(o?.n, 1, 2e3, "Objeto"), c: n(o?.c, 1, cantidad, "Cantidad") }));
+  if (objetos.length > filas) falla(`Como mucho, ${filas} objetos distintos`);
+  if (new Set(objetos.map((o) => o.n)).size !== objetos.length) falla("Hay un objeto repetido");
+  for (const o of objetos) {
+    if (bolsilloDe(perfil, o.n) === null) falla(`${nombreObjeto(o.n)} no se puede dar en este juego`);
+    if (o.c > maximoDe(perfil, o.n)) falla(`De ${nombreObjeto(o.n)} caben ${maximoDe(perfil, o.n)} como mucho`);
+  }
+  return objetos;
+}
+var enTexto = (l) => l.map((o) => nombreObjeto(o.n) + (o.c > 1 ? " ×" + o.c : ""));
 function limpiarEfecto(e, perfil, datos, falla) {
-  const n = (v, min, max, que) => {
-    const x = Number(v);
-    if (v === "" || v === null || !Number.isInteger(x) || x < min || x > max) falla(`${que}: tiene que ser un número entre ${min} y ${max}`);
-    return x;
-  };
+  const n = numero(falla);
   switch (e?.tipo) {
     case "objetos": {
-      const objetos = (Array.isArray(e.objetos) ? e.objetos : []).slice(0, 6).map((o) => ({ n: n(o?.n, 1, 2e3, "Objeto"), c: n(o?.c, 1, 99, "Cantidad") })), dinero = n(e.dinero || 0, 0, 999999, "Dinero");
+      const objetos = limpiarObjetos(e.objetos, perfil, falla), dinero = n(e.dinero || 0, 0, 999999, "Dinero");
       if (!objetos.length && !dinero) falla("Elige algún objeto o pon dinero");
-      if (new Set(objetos.map((o) => o.n)).size !== objetos.length) falla("Hay un objeto repetido");
-      for (const o of objetos) if (bolsilloDe(perfil, o.n) === null) falla(`${nombreObjeto(o.n)} no se puede dar en este juego`);
       return { tipo: "objetos", objetos, ...dinero && { dinero } };
     }
     case "pokemon": {
       if (!datos) falla("Antes hay que leer los datos de la ROM del locke");
-      const m = { especie: n(e.especie, 1, 649, "Pokémon"), nivel: n(e.nivel, 1, 100, "Nivel") };
+      const lista = Array.isArray(e.especies) ? [...new Set(e.especies.slice(0, MAX_LISTA + 1).map((x) => n(x, 1, 649, "Pokémon")))] : null;
+      if (lista && (lista.length < 2 || lista.length > MAX_LISTA)) falla(`Pon entre 2 y ${MAX_LISTA} Pokémon para elegir`);
+      const m = { ...lista ? { especies: lista } : e.azar === true ? { azar: true, legendarios: e.legendarios !== false } : { especie: n(e.especie, 1, 649, "Pokémon") } };
       if (e.naturaleza !== void 0 && e.naturaleza !== null && e.naturaleza !== "") m.naturaleza = n(e.naturaleza, 0, 24, "Naturaleza");
       if (["m", "h"].includes(e.sexo)) m.sexo = e.sexo;
       if (e.variocolor === true) m.variocolor = true;
@@ -791,8 +815,10 @@ function limpiarEfecto(e, perfil, datos, falla) {
         m.objeto = n(e.objeto, 1, 2e3, "Objeto");
         if (bolsilloDe(perfil, m.objeto) === null) falla(`${nombreObjeto(m.objeto)} no se puede dar en este juego`);
       }
-      const mal = fallaPokemon(datos, m);
-      if (mal) falla(mal);
+      for (const x of lista || (m.azar ? [] : [m.especie])) {
+        const mal = fallaPokemon(datos, { ...lista ? {} : m, especie: x, nivel: NIVEL_PREMIO });
+        if (mal) falla(mal);
+      }
       return { tipo: "pokemon", ...m };
     }
     case "vida":
@@ -807,7 +833,7 @@ function limpiarEfecto(e, perfil, datos, falla) {
   }
 }
 function paraEstaRom(e, datos) {
-  const { tipo: _, perfecto, ...m } = e;
+  const { tipo: _, perfecto, especies: _l, azar: _a, legendarios: _g, ...resto } = e, m = { ...resto, nivel: NIVEL_PREMIO };
   if (perfecto) m.ivs = [31, 31, 31, 31, 31, 31];
   if (m.sexo && fallaPokemon(datos, m)) delete m.sexo;
   return m;
@@ -868,13 +894,13 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
   }
   async function abrir_cofre(j, c) {
     const cfg = await abierto(), id = entero2(c.cofre, 1, 1e15);
-    const mazo = await q2(db2.from("cartas").select("*").eq("activa", true).order("id"));
+    const mazo = (await q2(db2.from("cartas").select("*").eq("activa", true).order("id"))).filter((x) => cfg.cofre_rarezas[x.rareza] > 0);
     if (!mazo.length) throw new Fallo2(409, "Todavía no hay cartas. Avisa a un administrador.");
     const [cofre] = await q2(db2.from("cofres").update({ abierto: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", id).eq("jugador", j.id).is("abierto", null).select("id"));
     if (!cofre) throw new Fallo2(409, "Ese cofre ya está abierto.");
     let filas;
     try {
-      filas = await q2(db2.from("cartas_jugador").insert(sacarCartas(mazo, cfg.cofre_cartas).map((x) => ({ jugador: j.id, cofre: id, carta: { nombre: x.nombre, texto: x.texto, color: x.color, rareza: x.rareza, efecto: x.efecto } }))).select());
+      filas = await q2(db2.from("cartas_jugador").insert(sacarCartas(mazo, cfg.cofre_cartas, cfg.cofre_rarezas).map((x) => ({ jugador: j.id, cofre: id, carta: { nombre: x.nombre, texto: x.texto, color: x.color, rareza: x.rareza, efecto: x.efecto } }))).select());
     } catch (e) {
       await q2(db2.from("cofres").update({ abierto: null }).eq("id", id));
       throw e;
@@ -887,6 +913,7 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
     if (!f) throw new Fallo2(404, "Esa carta ya no está.");
     const t = f.carta.efecto.tipo;
     if (t === "ruta") return { opciones: (await gastadas2(j.id)).sort().map((r) => ({ valor: r, texto: r })) };
+    if (f.carta.efecto.especies) return { opciones: f.carta.efecto.especies.map((n) => ({ valor: n, texto: nombreEspecie(n) })) };
     if (t !== "variocolor") return { opciones: null };
     return susPokemon(j, (m) => !m.variocolor);
   }
@@ -964,12 +991,14 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
     if (e.tipo === "objetos") {
       for (const o of e.objetos) p.objeto(o.n, o.c);
       if (e.dinero) p.dinero(e.dinero);
-      const l = [...e.objetos.map((o) => nombreObjeto(o.n) + (o.c > 1 ? " ×" + o.c : "")), ...e.dinero ? [e.dinero + " ₽"] : []];
+      const l = [...enTexto(e.objetos), ...e.dinero ? [e.dinero + " ₽"] : []];
       resumen = `Recibes ${l.join(", ")}.`;
     } else if (e.tipo === "pokemon") {
-      const r = p.pokemon(datos, paraEstaRom(e, datos), a.lugar || 0);
-      Object.assign(extra, { especie: e.especie, pokemon: nombreEspecie(e.especie), nivel: e.nivel, clave: r.clave, ...e.variocolor && { variocolor: true } });
-      resumen = `${nombreEspecie(e.especie)} te espera en la caja ${r.caja} del PC.`;
+      const especie = e.azar ? especieAlAzar(datos, 0, e.legendarios) : e.especies ? e.especies.find((n) => n === Number(objetivo)) : e.especie;
+      if (!especie) mal("Elige uno de los Pokémon de la carta");
+      const r = p.pokemon(datos, paraEstaRom({ ...e, especie }, datos), a.lugar || 0);
+      Object.assign(extra, { especie, pokemon: nombreEspecie(especie), nivel: NIVEL_PREMIO, clave: r.clave, ...e.variocolor && { variocolor: true } });
+      resumen = `${nombreEspecie(especie)} te espera en la caja ${r.caja} del PC.`;
       claves = { regalo: r.clave, origen: "premio" };
     } else {
       const m = [...a.equipo, ...a.cajas].find((x) => x.clave === objetivo);
@@ -982,21 +1011,29 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
     await archivarPremio2(j, previa, p.cerrar(), cfg.perfil, claves);
     return { resumen, ...extra };
   }
-  async function obs(c) {
-    const cfg = await conf();
-    if (!cfg.obs_clave || typeof c.clave !== "string" || c.clave !== cfg.obs_clave) throw new Fallo2(403, "Esta dirección ya no vale. Copia la nueva del panel.");
-    const visto = typeof c.visto === "string" ? Date.parse(c.visto) : NaN;
-    if (!visto) return { visto: (/* @__PURE__ */ new Date()).toISOString() };
-    const [u] = await q2(db2.from("cofres").select("*").gt("abierto", new Date(Math.max(visto, Date.now() - 10 * 6e4)).toISOString()).order("abierto").limit(1));
-    if (!u) return { visto: new Date(visto).toISOString() };
-    const [j, l] = await Promise.all([q2(db2.from("jugadores").select("nick").eq("id", u.jugador).single()), q2(db2.from("cartas_jugador").select("*").eq("cofre", u.id).order("id"))]);
-    return { visto: new Date(u.abierto).toISOString(), nick: j.nick, cartas: l.map(publica) };
+  async function objetosIniciales(j, cfg, previa) {
+    const l = cfg.objetos_iniciales;
+    if (!l?.length) return null;
+    if (!previa) return { esperan: enTexto(l) };
+    const marcar = (si) => q2(db2.from("jugadores").update({ iniciales_dados: si }).eq("id", j.id).eq("iniciales_dados", !si).select("id"));
+    if (!(await marcar(true)).length) return null;
+    try {
+      const { sav } = await leerPartida2(previa, cfg.perfil), p = abrirPartida(sav, cfg.perfil);
+      for (const o of l) p.objeto(o.n, o.c, true);
+      await archivarPremio2(j, previa, p.cerrar(), cfg.perfil, null);
+    } catch (e) {
+      console.error(e);
+      await marcar(false);
+      return null;
+    }
+    await suceso2(j.id, null, "objetos_iniciales", { objetos: enTexto(l) });
+    return { dados: enTexto(l) };
   }
   const ADMIN2 = {
     async admin_carta(c) {
       const cfg = await conf(), nombre = String(c.nombre || "").trim().slice(0, 40), texto2 = String(c.texto || "").trim().slice(0, 160);
       if (!nombre) mal("Falta el nombre");
-      if (!PESOS[c.rareza]) mal("Rareza no válida");
+      if (!Object.hasOwn(RAREZAS, c.rareza)) mal("Rareza no válida");
       if (!/^#[0-9a-f]{6}$/i.test(c.color)) mal("Color no válido");
       if (!cfg.perfil) mal("Antes hay que elegir la ROM del locke");
       const x = { nombre, texto: texto2, color: c.color, rareza: c.rareza, activa: c.activa !== false, efecto: limpiarEfecto(c.efecto, cfg.perfil, await datosDe(cfg.rom_sha256), mal) };
@@ -1049,15 +1086,9 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
       const sobran = (await q2(db2.from("datos_rom").select("sha256"))).map((r) => r.sha256).filter((s) => !enUso.includes(s));
       if (sobran.length) await q2(db2.from("datos_rom").delete().in("sha256", sobran));
       return { ok: true };
-    },
-    /** Dirección nueva para OBS. La anterior deja de servir. */
-    async admin_obs_clave() {
-      const obs_clave = [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, "0")).join("");
-      await q2(db2.from("config").update({ obs_clave }).eq("id", 1));
-      return { ok: true };
     }
   };
-  return { ADMIN: ADMIN2, JUGADOR: { cartas, abrir_cofre, opciones_carta, usar_carta, girar, opciones_intercambio, intercambiar }, obs, premiarMedallas };
+  return { ADMIN: ADMIN2, JUGADOR: { cartas, abrir_cofre, opciones_carta, usar_carta, girar, opciones_intercambio, intercambiar }, premiarMedallas, objetosIniciales };
 }
 
 // docs/js/nucleo/muertes.js
@@ -1292,8 +1323,8 @@ async function iniciar(jug, c) {
   if (ran && ran.base !== cfg.rom_sha256) throw new Fallo(403, "Tu ROM randomizada se hizo con otra ROM del locke. Avisa a un administrador.");
   const v = await vidasDe(jug);
   if (cfg.bloquear_sin_vidas && v.vidas <= 0) throw new Fallo(403, "Te has quedado sin vidas.");
-  const previa = await ultimaPartida(jug.id);
-  const gz = previa ? await bajar(previa.archivo) : null;
+  let previa = await ultimaPartida(jug.id);
+  let gz = previa ? await bajar(previa.archivo) : null;
   let url = "";
   if (ran) {
     const { data, error } = await db.storage.from("partidas").createSignedUrl(ran.archivo, 600);
@@ -1304,6 +1335,11 @@ async function iniciar(jug, c) {
   const ahora = (/* @__PURE__ */ new Date()).toISOString();
   const abiertas = await q(db.from("sesiones").update({ fin: ahora, motivo: "reemplazada" }).eq("jugador", jug.id).is("fin", null).select("id, inicio"));
   for (const s of abiertas) await suceso(jug.id, s.id, "sesion_cierre", { motivo: "reemplazada", duracion: Math.round((Date.now() - Date.parse(s.inicio)) / 1e3) });
+  const iniciales = await CARTAS.objetosIniciales(jug, cfg, previa);
+  if (iniciales?.dados) {
+    previa = await ultimaPartida(jug.id);
+    gz = await bajar(previa.archivo);
+  }
   const ses = await q(db.from("sesiones").insert({ jugador: jug.id }).select().single());
   await suceso(jug.id, ses.id, "sesion_inicio", { navegador: String(c.navegador || "").slice(0, 200), partida: previa ? "continua" : "nueva", tiempo: previa?.tiempo ?? 0 });
   const [caps, mue, balls, desde] = await Promise.all([
@@ -1331,6 +1367,7 @@ async function iniciar(jug, c) {
     muertos: mue.map((x) => x.clave),
     perdonados: [...new Set(perdonados.map((x) => x.clave))],
     reglas: reglasMuertes(cfg),
+    iniciales,
     nick: jug.nick,
     ...v
   };
@@ -1664,7 +1701,17 @@ var ADMIN = {
       x.rom_sha256 = c.rom_sha256;
       x.rom_nombre = String(c.rom_nombre || "").slice(0, 120);
     }
+    if (c.objetos_iniciales !== void 0) {
+      const perfil = x.perfil ?? (await q(db.from("config").select("perfil").single())).perfil;
+      if (!perfil) throw new Fallo(400, "Antes hay que elegir la ROM del locke");
+      x.objetos_iniciales = limpiarObjetos(c.objetos_iniciales, perfil, (m) => {
+        throw new Fallo(400, m);
+      }, 20, 999);
+    }
     if (c.cofre_cartas !== void 0) x.cofre_cartas = entero(c.cofre_cartas, 1, 10);
+    if (c.cofre_rarezas !== void 0) x.cofre_rarezas = limpiarRarezas(c.cofre_rarezas, (m) => {
+      throw new Fallo(400, m);
+    });
     for (const k of ["medalla_tiradas", "medalla_intercambios"]) if (c[k] !== void 0) x[k] = entero(c[k], 0, 10);
     if (c.muertes_desde !== void 0) x.muertes_desde = entero(c.muertes_desde, 0, 8);
     for (const k of ["turbo", "bloquear_sin_vidas", "abierto", "muertes_hasta_liga", "wonder_legendarios"]) if (c[k] !== void 0) x[k] = c[k] === true;
@@ -1806,7 +1853,7 @@ var ADMIN = {
     await expulsar(j, "reiniciado");
     await vaciarAlmacen(j.id);
     for (const t of ["partidas", "capturas", "muertes", "cartas_jugador", "cofres"]) await q(db.from(t).delete().eq("jugador", j.id));
-    await q(db.from("jugadores").update({ tiradas: 0, intercambios: 0, medallas_premiadas: 0, medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq("id", j.id));
+    await q(db.from("jugadores").update({ tiradas: 0, intercambios: 0, medallas_premiadas: 0, iniciales_dados: false, medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq("id", j.id));
     await suceso(j.id, null, "jugador_reiniciado");
     return { ok: true };
   },
@@ -1829,7 +1876,7 @@ async function borrarPartida(j, quien) {
   await expulsar(j, "borrada");
   await vaciarAlmacen(j.id);
   for (const t of ["partidas", "capturas"]) await q(db.from(t).delete().eq("jugador", j.id));
-  await q(db.from("jugadores").update({ medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq("id", j.id));
+  await q(db.from("jugadores").update({ iniciales_dados: false, medallas: 0, insignias: null, tiempo: 0, ultimo_guardado: null }).eq("id", j.id));
   await suceso(j.id, null, "partida_borrada", { quien, tiempo: p.tiempo, medallas: p.medallas });
   return { ok: true };
 }
@@ -1846,7 +1893,6 @@ async function atender(req) {
   try {
     const c = await req.json().catch(() => null);
     if (!c || typeof c !== "object") throw new Fallo(400, "Petición no válida");
-    if (c.accion === "obs") return responder(await CARTAS.obs(c));
     const ficha = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const { data, error } = await db.auth.getUser(ficha);
     if (error || !data?.user) throw new Fallo(401, "Tu sesión ha caducado. Vuelve a entrar.", "entrar");

@@ -1,3 +1,4 @@
+import { editorObjetos, listaObjetos, objetosDe } from './objetos.js';
 import { sb, llamar, sesionActual, todo } from './api.js';
 import { $, h, pie, hace, fecha, tiempo, duracion, plural, tabla, fila } from './util.js';
 import { entrada, menu } from './acceso.js';
@@ -127,12 +128,13 @@ const TIPOS = {
   reinicio: ['Reinicia la consola', d => d.tiempo_ahora === null || d.tiempo_ahora === undefined ? 'Volvió a la pantalla de título' : `Volvió atrás ${duracion(Math.max(0, d.tiempo_antes - d.tiempo_ahora))} de juego sin guardar`, 'sesion'],
   vidas_cambiadas: ['Vidas cambiadas', d => `De ${d.antes} a ${d.ahora}`], muerte_anulada: ['Muerte anulada', d => d.pokemon], muerte_restaurada: ['Muerte restaurada', d => d.pokemon],
   cofres_dados: ['Recibe cofres', d => `Un administrador le ha dado ${plural(d.cantidad, 'cofre', 'cofres')}`, 'captura'], cofre_abierto: ['Abre un cofre', d => `Le salen: ${d.cartas.join(', ')}`, 'captura'], carta_usada: ['Usa una carta', d => `${d.nombre}. ${d.resumen}`, 'captura'],
+  objetos_iniciales: ['Objetos iniciales', d => `Recibe: ${d.objetos.join(', ')}`, 'captura'],
   premios_dados: ['Recibe premios', d => [d.tiradas && plural(d.tiradas, 'tirada de ruleta', 'tiradas de ruleta'), d.intercambios && plural(d.intercambios, 'wondertrade', 'wondertrades')].filter(Boolean).join(' y ') + (d.medallas ? `, por ${plural(d.medallas, 'medalla nueva', 'medallas nuevas')}` : ', de un administrador'), 'captura'],
   ruleta: ['Gira la ruleta', d => `Le sale: ${d.premio}`, 'captura'], wondertrade: ['Wondertrade', d => `Da ${d.da} y recibe ${ficha(d)} (${rasgos(d)})`, 'captura'],
   partida_borrada: ['Borra la partida', d => `${d.quien === 'jugador' ? 'La borró el propio jugador' : 'La borró un administrador'}. Tenía ${tiempo(d.tiempo)} jugadas y ${plural(d.medallas, 'medalla', 'medallas')}`, 'aviso-f'],
   partida_restaurada: ['Copia restaurada', d => `La del ${fecha(d.de)} (${tiempo(d.tiempo)} jugadas)`, 'sesion'], randomizado: [d => d.nombre ? 'ROM randomizada cargada' : 'ROM randomizada quitada', d => d.nombre || 'Juega con la ROM del locke', 'sesion'], jugador_reiniciado: ['Jugador reiniciado', () => 'Partidas, capturas y muertes borradas', 'sesion']
 };
-const GRUPOS = { todo: ['Todo', null], sesiones: ['Sesiones y guardados', ['sesion_inicio', 'sesion_cierre', 'sin_guardar', 'sesion_reanudada', 'partida_guardada', 'partida_borrada', 'reinicio']], encuentros: ['Salvajes y capturas', ['inicial', 'salvaje', 'captura', 'no_capturado', 'obtenido', 'poke_balls']], combates: ['Combates y medallas', ['combate', 'combate_fin', 'medalla']], objetos: ['Objetos', ['objeto', 'poke_balls']], premios: ['Premios', ['premios_dados', 'ruleta', 'wondertrade', 'cofres_dados', 'cofre_abierto', 'carta_usada']], muertes: ['Muertes', ['muerte', 'muerto_pelea', 'muerte_anulada', 'muerte_restaurada']] };
+const GRUPOS = { todo: ['Todo', null], sesiones: ['Sesiones y guardados', ['sesion_inicio', 'sesion_cierre', 'sin_guardar', 'sesion_reanudada', 'partida_guardada', 'partida_borrada', 'reinicio']], encuentros: ['Salvajes y capturas', ['inicial', 'salvaje', 'captura', 'no_capturado', 'obtenido', 'poke_balls']], combates: ['Combates y medallas', ['combate', 'combate_fin', 'medalla']], objetos: ['Objetos', ['objeto', 'poke_balls']], premios: ['Premios', ['objetos_iniciales', 'premios_dados', 'ruleta', 'wondertrade', 'cofres_dados', 'cofre_abierto', 'carta_usada']], muertes: ['Muertes', ['muerte', 'muerto_pelea', 'muerte_anulada', 'muerte_restaurada']] };
 /** El detalle con su icono delante; el hueco se deja siempre para que los textos queden en columna. El equipo guardado va como 'Nombre nivel'. */
 const iconoDe = ({ tipo, datos: d }) => (d.pokemon ? iconoPokemon(d.especie, d.pokemon) : tipo === 'objeto' ? iconoObjeto(d.objeto) : tipo === 'poke_balls' ? iconoObjeto(4)
   : tipo === 'medalla' ? d.nuevas && iconoMedalla(d.nuevas[0]) : (tipo === 'combate_fin' || tipo === 'combate') && d.entrenadores ? iconoEntrenador(d.entrenadores[0]) : null);
@@ -271,9 +273,16 @@ function ajustes() {
     h('button', { class: 'principal' }, 'Guardar ajustes')),
   h('form', { class: 'panel', onsubmit: e => { e.preventDefault(); const v = e.target.v.value; if (confirm(`Todos los jugadores pasarán a tener ${v} vidas totales. ¿Seguir?`)) hacer('admin_vidas_todos', { vidas: v }, 'Vidas actualizadas para todos.'); } },
     h('h3', {}, 'Cambiar las vidas de todos a la vez'), h('div', { class: 'campos' }, h('label', {}, 'Vidas totales', h('input', { name: 'v', type: 'number', min: 0, max: 999, value: cfg.vidas_iniciales, required: true })), h('button', {}, 'Aplicar a todos'))),
-  panelExportar(), panelNuevo());
+  panelIniciales(), panelExportar(), panelNuevo());
 }
 
+function panelIniciales() {
+  const cab = [h('h3', {}, 'Objetos con los que se empieza'), h('p', { class: 'suave' }, 'Cada jugador los recibe solo, una vez por partida: guarda por primera vez, cierra el juego y al volver a entrar los tiene en la mochila. También los recibirán las partidas ya empezadas que aún no los tengan.')];
+  const objetos = objetosDe(cfg.perfil);
+  if (!objetos.size) return h('section', { class: 'panel' }, cab, h('p', { class: 'suave' }, cfg.perfil ? 'En este juego no se pueden dar objetos.' : 'Antes hay que elegir la ROM del locke.'));
+  const lista = editorObjetos(objetos, cfg.objetos_iniciales, { filas: 20, cantidad: 999 });
+  return h('form', { class: 'panel', onsubmit: e => { e.preventDefault(); let l; try { l = lista.lee(true); } catch (x) { return avisar(x.message, true); } hacer('admin_config', { objetos_iniciales: l }, 'Objetos iniciales guardados.'); } }, cab, lista.nodos, listaObjetos(objetos), h('div', { class: 'fila iniciales' }, h('button', { class: 'principal' }, 'Guardar objetos')));
+}
 function panelExportar() {
   const est = h('p', { class: 'suave', role: 'status' }), base = h('input', { type: 'file', accept: '.nds' }), campo = h('div', { class: 'campos', hidden: true }, h('label', {}, 'ROM del locke, para incluir las ROM randomizadas', base));
   // Solo se pide si hay ROM randomizadas y este navegador no recuerda la del locke

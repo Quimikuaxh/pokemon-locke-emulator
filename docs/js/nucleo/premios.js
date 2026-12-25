@@ -138,12 +138,13 @@ export function abrirPartida(original, perfil, azar = alAzar) {
   const claveDe = c => hex8(u32(c, 0)) + '-' + hex8(u32(c, 0x0C));
 
   return {
-    objeto(n, cantidad) {
+    /** llenar: si ya tiene y no caben todos, los que quepan. */
+    objeto(n, cantidad, llenar = false) {
       const bol = bolsilloDe(perfil, n); if (bol === null) throw new NoSePuede('Ese objeto no se puede dar.');
       const [ini, cuantos] = H[bol], max = maximoDe(perfil, n); let libre = -1;
       for (let i = ini; i < ini + cuantos; i++) {
         const o = mochila + i * 4, x = u16(b, o);
-        if (x === n) { const hay = u16(b, o + 2); if (hay + cantidad > max) throw new NoSePuede('No caben más en la mochila.'); p16(b, o + 2, hay + cantidad); return; }
+        if (x === n) { const hay = u16(b, o + 2); if (llenar) cantidad = Math.min(cantidad, max - hay); if (hay + cantidad > max) throw new NoSePuede('No caben más en la mochila.'); p16(b, o + 2, hay + cantidad); return; }
         if (!x && libre < 0) libre = o;
       }
       if (libre < 0) throw new NoSePuede('No queda sitio en ese bolsillo de la mochila.');

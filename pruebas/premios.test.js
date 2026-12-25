@@ -76,6 +76,10 @@ test('los ataques son los cuatro primeros de su lista, sin repetir y aunque aún
   assert.deepEqual(primerosAtaques(DATOS, 16), [33, 28, 16, 98]); assert.deepEqual(primerosAtaques(DATOS, 17), [33, 97]);
 });
 
+test('con «llenar» entran los que quepan', () => {
+  const [, p] = abrir('hgss'); p.objeto(50, 990); assert.throws(() => p.objeto(50, 999), /No caben/); p.objeto(50, 999, true); p.objeto(50, 5, true); assert.equal(ver(p, 'hgss').mochila[50], 999);
+});
+
 test('nivel y características', () => {
   assert.deepEqual([nivelDe(0, 0), nivelDe(0, 7), nivelDe(0, 8), nivelDe(3, 1059860), nivelDe(1, 9e6)], [1, 1, 2, 100, 100]);
   // Garchomp nv. 78 sin entrenar: con la naturaleza Firme (3) sube el ataque y baja el ataque especial

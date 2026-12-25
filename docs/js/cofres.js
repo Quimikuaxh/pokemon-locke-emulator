@@ -77,8 +77,8 @@ export function panelCofres(alFallar) {
   }
 
   function usar(x) {
-    decir(''); const ruta = x.efecto.tipo === 'ruta';
-    confirmar(x.nombre, [queDa(x.efecto), x.texto], { boton: 'Usar la carta', pide: ruta ? 'Ruta' : x.efecto.tipo === 'variocolor' ? 'Pokémon' : null, opciones: () => llamar('opciones_carta', { carta: x.id }),
+    decir(''); const ruta = x.efecto.tipo === 'ruta', elige = x.efecto.especies;
+    confirmar(x.nombre, [queDa(x.efecto), x.texto], { boton: 'Usar la carta', pide: ruta ? 'Ruta' : x.efecto.tipo === 'variocolor' || elige ? 'Pokémon' : null, opciones: () => llamar('opciones_carta', { carta: x.id }),
       vacio: ruta ? 'Todavía no has gastado la captura de ninguna ruta.' : 'No tienes ningún Pokémon vivo que no sea ya variocolor.',
       async enviar(objetivo, d) { const r = await llamar('usar_carta', { carta: x.id, objetivo }); decir(r.hecho); pintar(r); d.close(); } });
   }

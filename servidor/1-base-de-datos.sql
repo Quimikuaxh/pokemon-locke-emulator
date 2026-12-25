@@ -15,9 +15,13 @@ create table if not exists public.config (
 -- Las muertes que quitan vida: desde cuántas medallas (0, desde el principio) y si dejan de quitarla al pasarse la liga
 alter table public.config add column if not exists muertes_desde int not null default 1 check (muertes_desde between 0 and 8);
 alter table public.config add column if not exists muertes_hasta_liga boolean not null default true;
--- Cuántas cartas salen de un cofre, y la clave de la página para OBS
+-- Cuántas cartas salen de un cofre
 alter table public.config add column if not exists cofre_cartas int not null default 3 check (cofre_cartas between 1 and 10);
-alter table public.config add column if not exists obs_clave text;
+-- Objetos con los que empieza cada partida: [{ n: número, c: cantidad }]
+alter table public.config add column if not exists objetos_iniciales jsonb not null default '[]';
+-- Probabilidad de cada rareza, en %. Suman 100 (lo comprueba la función)
+alter table public.config add column if not exists cofre_rarezas jsonb not null default '{"comun":60,"rara":25,"epica":10,"legendaria":5}';
+alter table public.config drop column if exists obs_clave;   -- de una página que ya no existe
 -- Lo que da cada medalla nueva, y si en el wondertrade pueden tocar legendarios
 alter table public.config add column if not exists medalla_tiradas int not null default 0 check (medalla_tiradas between 0 and 10);
 alter table public.config add column if not exists medalla_intercambios int not null default 0 check (medalla_intercambios between 0 and 10);
@@ -43,6 +47,7 @@ create table if not exists public.jugadores (
 alter table public.jugadores add column if not exists insignias int;   -- qué medallas tiene: un bit por cada una (0-7 Johto, 8-15 Kanto). Nulo si el juego no lo dice
 alter table public.jugadores add column if not exists tiradas int not null default 0 check (tiradas between 0 and 999);        -- de la ruleta
 alter table public.jugadores add column if not exists intercambios int not null default 0 check (intercambios between 0 and 999);   -- del wondertrade
+alter table public.jugadores add column if not exists iniciales_dados boolean not null default false;   -- los objetos con los que se empieza
 -- Cuántas medallas se han premiado ya. Al crearla, las que tiene cada uno: no se pagan las de antes
 do $$ begin
   if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'jugadores' and column_name = 'medallas_premiadas') then

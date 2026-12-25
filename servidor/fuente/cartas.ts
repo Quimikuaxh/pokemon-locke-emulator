@@ -1,11 +1,20 @@
 // Premios: los cofres dan cartas, la ruleta da otras y el wondertrade cambia un Pokémon. Todo se escribe en la última partida guardada.
 // Aquí están las reglas; locke.ts le pasa sus herramientas (base de datos, archivar partidas…) para no duplicarlas.
-import { abrirPartida, bolsilloDe, fallaPokemon, NoSePuede } from '../../docs/js/nucleo/premios.js';
+import { abrirPartida, bolsilloDe, maximoDe, fallaPokemon, NoSePuede } from '../../docs/js/nucleo/premios.js';
 import { VERSION } from '../../docs/js/nucleo/rom.js';
 import { nombreEspecie, nombreHabilidad, nombreLugar, nombreNaturaleza, nombreObjeto } from '../../docs/js/nucleo/pk.js';
 
-export const PESOS: Record<string, number> = { comun: 10, rara: 5, epica: 2, legendaria: 1 };
+/** Probabilidad de cada rareza en %, si los ajustes no dicen otra cosa. */
+export const RAREZAS: Record<string, number> = { comun: 60, rara: 25, epica: 10, legendaria: 5 };
+/** Las que pone un administrador: enteros que suman 100. */
+export function limpiarRarezas(x: any, falla: (m: string) => never) {
+  const r = Object.fromEntries(Object.keys(RAREZAS).map(k => { const v = Number(x?.[k]); if (x?.[k] === '' || x?.[k] == null || !Number.isInteger(v) || v < 0 || v > 100) falla('Cada probabilidad tiene que ser un número entero entre 0 y 100'); return [k, v]; }));
+  if (Object.values(r).reduce((a, b) => a + b) !== 100) falla('Las cuatro probabilidades tienen que sumar 100');
+  return r;
+}
 const LEGENDARIOS = new Set([144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251, ...Array.from({ length: 10 }, (_, i) => 377 + i), ...Array.from({ length: 15 }, (_, i) => 480 + i), ...Array.from({ length: 12 }, (_, i) => 638 + i)]);
+export const NIVEL_PREMIO = 1;       // los Pokémon de cartas y ruleta, siempre (Jose, 25/12/2026)
+export const MAX_LISTA = 24;
 export const MAX_RULETA = 16;       // los que caben con su nombre en el dibujo
 const FALTAN_DATOS = 'Faltan los datos de tu ROM para esto. Avisa a un administrador.';
 
@@ -21,38 +30,52 @@ export function especieAlAzar(datos: any, salvo: number, legendarios: boolean, a
   return l[Math.floor(azar() * l.length)];
 }
 
-/** Saca n cartas al azar según su rareza. No se repite ninguna mientras haya otras; si hay menos que n, se vuelve a barajar. */
-export function sacarCartas(mazo: any[], n: number, azar = alAzar) {
-  const r: any[] = []; let pila: any[] = [];
-  while (mazo.length && r.length < n) {
-    if (!pila.length) pila = [...mazo];
-    let x = azar() * pila.reduce((s, c) => s + PESOS[c.rareza], 0), i = 0;
-    for (; i < pila.length - 1; i++) { x -= PESOS[pila[i].rareza]; if (x < 0) break; }
-    r.push(...pila.splice(i, 1));
+/** Saca n cartas al azar: primero la rareza, según su probabilidad entre las que tienen cartas, y luego una cualquiera de esa rareza.
+    No se repite ninguna mientras haya otras; si hay menos que n, se vuelve a barajar. Con un 0, esa rareza no sale nunca. */
+export function sacarCartas(mazo: any[], n: number, rarezas: Record<string, number> = RAREZAS, azar = alAzar) {
+  const salen = mazo.filter(c => rarezas[c.rareza] > 0), r: any[] = []; let pila: any[] = [];
+  while (salen.length && r.length < n) {
+    if (!pila.length) pila = [...salen];
+    const hay = [...new Set(pila.map(c => c.rareza))]; let x = azar() * hay.reduce((s, k) => s + rarezas[k], 0);
+    const rareza = hay.find(k => (x -= rarezas[k]) < 0) ?? hay.at(-1), suyas = pila.filter(c => c.rareza === rareza), c = suyas[Math.floor(azar() * suyas.length)];
+    pila.splice(pila.indexOf(c), 1); r.push(c);
   }
   return r;
 }
 
+const numero = (falla: (m: string) => never) => (v: any, min: number, max: number, que: string) => { const x = Number(v); if (v === '' || v === null || !Number.isInteger(x) || x < min || x > max) falla(`${que}: tiene que ser un número entre ${min} y ${max}`); return x; };
+/** Una lista de objetos que se pueden dar en ese juego. */
+export function limpiarObjetos(l: any, perfil: string, falla: (m: string) => never, filas = 6, cantidad = 99) {
+  const n = numero(falla), objetos = (Array.isArray(l) ? l : []).map((o: any) => ({ n: n(o?.n, 1, 2000, 'Objeto'), c: n(o?.c, 1, cantidad, 'Cantidad') }));
+  if (objetos.length > filas) falla(`Como mucho, ${filas} objetos distintos`);
+  if (new Set(objetos.map((o: any) => o.n)).size !== objetos.length) falla('Hay un objeto repetido');
+  for (const o of objetos) { if (bolsilloDe(perfil, o.n) === null) falla(`${nombreObjeto(o.n)} no se puede dar en este juego`); if (o.c > maximoDe(perfil, o.n)) falla(`De ${nombreObjeto(o.n)} caben ${maximoDe(perfil, o.n)} como mucho`); }
+  return objetos;
+}
+const enTexto = (l: any[]) => l.map(o => nombreObjeto(o.n) + (o.c > 1 ? ' ×' + o.c : ''));
+
 /** Deja un premio con lo justo y comprobado. datos: los de la ROM del locke. */
 export function limpiarEfecto(e: any, perfil: string, datos: any, falla: (m: string) => never) {
-  const n = (v: any, min: number, max: number, que: string) => { const x = Number(v); if (v === '' || v === null || !Number.isInteger(x) || x < min || x > max) falla(`${que}: tiene que ser un número entre ${min} y ${max}`); return x; };
+  const n = numero(falla);
   switch (e?.tipo) {
     case 'objetos': {
-      const objetos = (Array.isArray(e.objetos) ? e.objetos : []).slice(0, 6).map((o: any) => ({ n: n(o?.n, 1, 2000, 'Objeto'), c: n(o?.c, 1, 99, 'Cantidad') })), dinero = n(e.dinero || 0, 0, 999999, 'Dinero');
+      const objetos = limpiarObjetos(e.objetos, perfil, falla), dinero = n(e.dinero || 0, 0, 999999, 'Dinero');
       if (!objetos.length && !dinero) falla('Elige algún objeto o pon dinero');
-      if (new Set(objetos.map((o: any) => o.n)).size !== objetos.length) falla('Hay un objeto repetido');
-      for (const o of objetos) if (bolsilloDe(perfil, o.n) === null) falla(`${nombreObjeto(o.n)} no se puede dar en este juego`);
       return { tipo: 'objetos', objetos, ...(dinero && { dinero }) };
     }
     case 'pokemon': {
       if (!datos) falla('Antes hay que leer los datos de la ROM del locke');
-      const m: any = { especie: n(e.especie, 1, 649, 'Pokémon'), nivel: n(e.nivel, 1, 100, 'Nivel') };
+      // Uno fijo, uno al azar o el que elija el jugador de una lista
+      const lista = Array.isArray(e.especies) ? [...new Set(e.especies.slice(0, MAX_LISTA + 1).map((x: any) => n(x, 1, 649, 'Pokémon')))] : null;
+      if (lista && (lista.length < 2 || lista.length > MAX_LISTA)) falla(`Pon entre 2 y ${MAX_LISTA} Pokémon para elegir`);
+      const m: any = { ...(lista ? { especies: lista } : e.azar === true ? { azar: true, legendarios: e.legendarios !== false } : { especie: n(e.especie, 1, 649, 'Pokémon') }) };
       if (e.naturaleza !== undefined && e.naturaleza !== null && e.naturaleza !== '') m.naturaleza = n(e.naturaleza, 0, 24, 'Naturaleza');
       if (['m', 'h'].includes(e.sexo)) m.sexo = e.sexo;
       if (e.variocolor === true) m.variocolor = true;
       if (e.perfecto === true) m.perfecto = true;
       if (e.objeto) { m.objeto = n(e.objeto, 1, 2000, 'Objeto'); if (bolsilloDe(perfil, m.objeto) === null) falla(`${nombreObjeto(m.objeto)} no se puede dar en este juego`); }
-      const mal = fallaPokemon(datos, m); if (mal) falla(mal);
+      // El sexo pedido solo se exige si es uno fijo: de varios, el que no pueda tenerlo sale con el suyo
+      for (const x of lista || (m.azar ? [] : [m.especie])) { const mal = fallaPokemon(datos, { ...(lista ? {} : m), especie: x, nivel: NIVEL_PREMIO }); if (mal) falla(mal); }
       return { tipo: 'pokemon', ...m };
     }
     case 'vida': return { tipo: 'vida', cantidad: n(e.cantidad, 1, 99, 'Vidas') };
@@ -64,7 +87,7 @@ export function limpiarEfecto(e: any, perfil: string, datos: any, falla: (m: str
 
 /** El Pokémon de una carta para una ROM concreta: los ataques y la habilidad salen siempre de ella. */
 export function paraEstaRom(e: any, datos: any) {
-  const { tipo: _, perfecto, ...m } = e;
+  const { tipo: _, perfecto, especies: _l, azar: _a, legendarios: _g, ...resto } = e, m = { ...resto, nivel: NIVEL_PREMIO };
   if (perfecto) m.ivs = [31, 31, 31, 31, 31, 31];
   if (m.sexo && fallaPokemon(datos, m)) delete m.sexo;
   return m;
@@ -114,13 +137,13 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
 
   async function abrir_cofre(j: any, c: any) {
     const cfg = await abierto(), id = entero(c.cofre, 1, 1e15);
-    const mazo = await q(db.from('cartas').select('*').eq('activa', true).order('id')); if (!mazo.length) throw new Fallo(409, 'Todavía no hay cartas. Avisa a un administrador.');
+    const mazo = (await q(db.from('cartas').select('*').eq('activa', true).order('id'))).filter((x: any) => cfg.cofre_rarezas[x.rareza] > 0); if (!mazo.length) throw new Fallo(409, 'Todavía no hay cartas. Avisa a un administrador.');
     // Se marca antes de repartir: con dos pestañas a la vez, solo una lo encuentra sin abrir
     const [cofre] = await q(db.from('cofres').update({ abierto: new Date().toISOString() }).eq('id', id).eq('jugador', j.id).is('abierto', null).select('id'));
     if (!cofre) throw new Fallo(409, 'Ese cofre ya está abierto.');
     let filas;
     try {
-      filas = await q(db.from('cartas_jugador').insert(sacarCartas(mazo, cfg.cofre_cartas).map((x: any) => ({ jugador: j.id, cofre: id, carta: { nombre: x.nombre, texto: x.texto, color: x.color, rareza: x.rareza, efecto: x.efecto } }))).select());
+      filas = await q(db.from('cartas_jugador').insert(sacarCartas(mazo, cfg.cofre_cartas, cfg.cofre_rarezas).map((x: any) => ({ jugador: j.id, cofre: id, carta: { nombre: x.nombre, texto: x.texto, color: x.color, rareza: x.rareza, efecto: x.efecto } }))).select());
     } catch (e) { await q(db.from('cofres').update({ abierto: null }).eq('id', id)); throw e; }
     await suceso(j.id, null, 'cofre_abierto', { cartas: filas.map((f: any) => f.carta.nombre) });
     return { nuevas: filas.map(publica), ...(await cartas(j)) };
@@ -132,6 +155,7 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
     if (!f) throw new Fallo(404, 'Esa carta ya no está.');
     const t = f.carta.efecto.tipo;
     if (t === 'ruta') return { opciones: (await gastadas(j.id)).sort().map((r: string) => ({ valor: r, texto: r })) };
+    if (f.carta.efecto.especies) return { opciones: f.carta.efecto.especies.map((n: number) => ({ valor: n, texto: nombreEspecie(n) })) };
     if (t !== 'variocolor') return { opciones: null };
     return susPokemon(j, (m: any) => !m.variocolor);
   }
@@ -205,12 +229,14 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
     if (e.tipo === 'objetos') {
       for (const o of e.objetos) p.objeto(o.n, o.c);
       if (e.dinero) p.dinero(e.dinero);
-      const l = [...e.objetos.map((o: any) => nombreObjeto(o.n) + (o.c > 1 ? ' ×' + o.c : '')), ...(e.dinero ? [e.dinero + ' ₽'] : [])];
+      const l = [...enTexto(e.objetos), ...(e.dinero ? [e.dinero + ' ₽'] : [])];
       resumen = `Recibes ${l.join(', ')}.`;
     } else if (e.tipo === 'pokemon') {
-      const r = p.pokemon(datos, paraEstaRom(e, datos), a.lugar || 0);
-      Object.assign(extra, { especie: e.especie, pokemon: nombreEspecie(e.especie), nivel: e.nivel, clave: r.clave, ...(e.variocolor && { variocolor: true }) });
-      resumen = `${nombreEspecie(e.especie)} te espera en la caja ${r.caja} del PC.`; claves = { regalo: r.clave, origen: 'premio' };
+      const especie = e.azar ? especieAlAzar(datos, 0, e.legendarios) : e.especies ? e.especies.find((n: number) => n === Number(objetivo)) : e.especie;
+      if (!especie) mal('Elige uno de los Pokémon de la carta');
+      const r = p.pokemon(datos, paraEstaRom({ ...e, especie }, datos), a.lugar || 0);
+      Object.assign(extra, { especie, pokemon: nombreEspecie(especie), nivel: NIVEL_PREMIO, clave: r.clave, ...(e.variocolor && { variocolor: true }) });
+      resumen = `${nombreEspecie(especie)} te espera en la caja ${r.caja} del PC.`; claves = { regalo: r.clave, origen: 'premio' };
     } else {
       const m = [...a.equipo, ...a.cajas].find((x: any) => x.clave === objetivo);
       if (!m || m.variocolor || !sirve(m, await susMuertos(j.id))) mal('Elige un Pokémon de tu partida que siga vivo y no sea ya variocolor');
@@ -222,21 +248,25 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
     return { resumen, ...extra };
   }
 
-  /** Lo que enseña la página para OBS: los cofres según se abren, uno a uno. Se entra con una clave secreta, porque OBS no puede iniciar sesión con Google. */
-  async function obs(c: any) {
-    const cfg = await conf();
-    if (!cfg.obs_clave || typeof c.clave !== 'string' || c.clave !== cfg.obs_clave) throw new Fallo(403, 'Esta dirección ya no vale. Copia la nueva del panel.');
-    const visto = typeof c.visto === 'string' ? Date.parse(c.visto) : NaN; if (!visto) return { visto: new Date().toISOString() };   // lo abierto antes de entrar no se enseña
-    const [u] = await q(db.from('cofres').select('*').gt('abierto', new Date(Math.max(visto, Date.now() - 10 * 6e4)).toISOString()).order('abierto').limit(1));
-    if (!u) return { visto: new Date(visto).toISOString() };
-    const [j, l] = await Promise.all([q(db.from('jugadores').select('nick').eq('id', u.jugador).single()), q(db.from('cartas_jugador').select('*').eq('cofre', u.id).order('id'))]);
-    return { visto: new Date(u.abierto).toISOString(), nick: j.nick, cartas: l.map(publica) };
+  /** Los objetos con los que empieza todo el mundo. Se dan una vez por partida, al entrar con ella ya guardada: antes no hay dónde escribirlos.
+      Devuelve { dados } o { esperan }, en texto, o nada. Si falla no impide jugar: se vuelve a intentar la próxima vez. */
+  async function objetosIniciales(j: any, cfg: any, previa: any) {
+    const l = cfg.objetos_iniciales; if (!l?.length) return null;
+    if (!previa) return { esperan: enTexto(l) };
+    const marcar = (si: boolean) => q(db.from('jugadores').update({ iniciales_dados: si }).eq('id', j.id).eq('iniciales_dados', !si).select('id'));
+    if (!(await marcar(true)).length) return null;
+    try {
+      const { sav } = await leerPartida(previa, cfg.perfil), p = abrirPartida(sav, cfg.perfil); for (const o of l) p.objeto(o.n, o.c, true);
+      await archivarPremio(j, previa, p.cerrar(), cfg.perfil, null);
+    } catch (e) { console.error(e); await marcar(false); return null; }
+    await suceso(j.id, null, 'objetos_iniciales', { objetos: enTexto(l) });
+    return { dados: enTexto(l) };
   }
 
   const ADMIN: Record<string, (c: any) => Promise<unknown>> = {
     async admin_carta(c) {
       const cfg = await conf(), nombre = String(c.nombre || '').trim().slice(0, 40), texto = String(c.texto || '').trim().slice(0, 160);
-      if (!nombre) mal('Falta el nombre'); if (!PESOS[c.rareza]) mal('Rareza no válida'); if (!/^#[0-9a-f]{6}$/i.test(c.color)) mal('Color no válido');
+      if (!nombre) mal('Falta el nombre'); if (!Object.hasOwn(RAREZAS, c.rareza)) mal('Rareza no válida'); if (!/^#[0-9a-f]{6}$/i.test(c.color)) mal('Color no válido');
       if (!cfg.perfil) mal('Antes hay que elegir la ROM del locke');
       const x = { nombre, texto, color: c.color, rareza: c.rareza, activa: c.activa !== false, efecto: limpiarEfecto(c.efecto, cfg.perfil, await datosDe(cfg.rom_sha256), mal) };
       if (c.id) await q(db.from('cartas').update(x).eq('id', entero(c.id, 1, 1e15))); else await q(db.from('cartas').insert(x));
@@ -272,11 +302,6 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
       if (sobran.length) await q(db.from('datos_rom').delete().in('sha256', sobran));
       return { ok: true };
     },
-    /** Dirección nueva para OBS. La anterior deja de servir. */
-    async admin_obs_clave() {
-      const obs_clave = [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join('');
-      await q(db.from('config').update({ obs_clave }).eq('id', 1)); return { ok: true };
-    }
   };
-  return { ADMIN, JUGADOR: { cartas, abrir_cofre, opciones_carta, usar_carta, girar, opciones_intercambio, intercambiar }, obs, premiarMedallas };
+  return { ADMIN, JUGADOR: { cartas, abrir_cofre, opciones_carta, usar_carta, girar, opciones_intercambio, intercambiar }, premiarMedallas, objetosIniciales };
 }
