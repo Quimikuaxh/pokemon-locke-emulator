@@ -52,6 +52,17 @@ test('combate: en HeartGold se sabe contra quién desde el principio, también s
   j.paso(8, [rival(3), rivalHGSS(20, 0, 0)]); assert.equal('entrenadores' in j.suc[0][1], false);   // no es un combate contra entrenador
 });
 
+test('combate: al soltar el juego el bloque se da por acabado sin esperar a que el jugador se mueva', () => {
+  // Pegaso en Sacred Gold: sus Pokémon siguen en memoria y el juego no le pone la marca de vencido
+  const j = juego({ balls: true }), k = { ps: 0 }; j.paso(2); j.paso(8, [rival(1), rival(2), rivalHGSS(20)]); assert.deepEqual(j.tipos(), ['combate']);
+  j.paso(8, [rival(1, k), rival(2, k), rivalHGSS(20)]); assert.deepEqual(j.tipos(), []);   // el combate sigue en pantalla
+  j.paso(8, [rival(1, k), rival(2, k)]); assert.deepEqual(j.suc[0], ['combate_fin', { resultado: 'ganado', entrenadores: [20], lugar: j.r.ultimo.lugar }]); assert.deepEqual(j.tipos(), ['combate_fin:ganado']);
+  j.est.vencidos = [20]; j.paso(3, [rival(1, k), rival(2, k)]); j.est.x++; j.paso(3, [rival(1, k), rival(2, k)]); assert.deepEqual(j.tipos(), []);   // la marca que llega después no lo repite
+  // Perdido, igual. Y sin resultado claro se espera, por si el bloque solo ha dejado de leerse
+  const p = juego({ balls: true }); p.paso(2); p.paso(8, [rival(1), rivalHGSS(20)]); p.paso(3, [rival(1), rivalHGSS(20)], [mio({ ps: 0 })]); p.tipos(); p.paso(4, [rival(1)], [mio({ ps: 0 })]); assert.deepEqual(p.tipos(), ['combate_fin:perdido']);
+  const q = juego({ balls: true }); q.paso(2); q.paso(8, [rival(1), rivalHGSS(20)]); q.tipos(); q.paso(8, [rival(1)]); assert.deepEqual(q.tipos(), []);
+});
+
 test('combate: el equipo rival que aparece poco a poco es un solo combate', () => {
   const j = juego({ balls: true }); j.paso(2);
   j.paso(1, [rival(1)]); j.paso(4, [rival(1), rival(2)]); assert.equal(j.suc[0][1].rivales.length, 2); assert.deepEqual(j.tipos(), ['combate']);

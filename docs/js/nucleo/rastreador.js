@@ -4,6 +4,7 @@ import { esBall, nombreLugar } from './pk.js';
 import { importante } from './entrenadores.js';
 import { noCuenta } from './muertes.js';
 const CONFIRMAR = 2;     // lecturas seguidas para dar algo por cierto
+const SUELTO = 3;        // lecturas seguidas sin el bloque del combate para darlo por acabado
 const PERDER = 4;        // lecturas sin verlo para dar el combate por terminado
 const ASENTAR = 6;       // lecturas de margen: el juego puede guardar la posición al entrar en combate
 
@@ -44,7 +45,7 @@ export class Rastreador {
     this.alLlegar = alLlegar;
     this.sitio = { ruta: null, veces: 0 };
     this.empezando = !propios.length; // todavía no hay ningún Pokémon en el servidor: falta por elegir el inicial
-    this.combate = null;
+    this.combate = null; this.acabados = [];
     this.rivales = new Map();        // Pokémon de entrenadores ya vistos: pueden quedarse un rato en la memoria
     this.dudosos = new Map();
     this.bolsa = null;
@@ -135,24 +136,29 @@ export class Rastreador {
       if (g.equipo.every(m => m.esHuevo || caidos.has(m.clave))) c.perdido = true;
       if (++c.edad <= ASENTAR) c.pos = g.pos;
       c.ausente = [...c.claves].some(k => enfrente.has(k)) ? 0 : c.ausente + 1;
+      // Al acabar, el juego suelta el bloque de donde salen los entrenadores. Con el resultado claro no se espera a que se mueva: puede guardar y cerrar sin dar un paso
+      c.suelto = quienes.length || !c.quienes.length ? 0 : c.suelto + 1;
+      const resuelto = c.suelto >= SUELTO && (c.perdido || !c.vivos.size);
       if (ganados.length) this.#acabar('ganado', ganados);
-      else if (g.pos !== c.pos || nuevos.length || c.ausente >= ESPERA) this.#acabar(this.#saldo(c, g));
+      else if (g.pos !== c.pos || nuevos.length || c.ausente >= ESPERA || resuelto) this.#acabar(this.#saldo(c, g));
     } else {
       // Sin combate a la vista solo se cuentan los importantes: el juego también da por vencidos a grupos enteros por la historia
-      for (const n of ganados.filter(n => importante(n, g.gen))) this.emitir('combate_fin', { resultado: 'ganado', entrenadores: [n], lugar: g.lugar });
+      for (const n of ganados.filter(n => importante(n, g.gen) && !this.acabados.includes(n))) this.emitir('combate_fin', { resultado: 'ganado', entrenadores: [n], lugar: g.lugar });
     }
     if (!nuevos.length) return;
     for (const m of nuevos) { this.rivales.set(m.clave, true); this.dudosos.delete(m.clave); }
     while (this.rivales.size > 200) this.rivales.delete(this.rivales.keys().next().value);
     const claves = new Set(nuevos.map(m => m.clave));
-    this.combate = { claves, vivos: new Set(claves), lugar: g.lugar, pos: g.pos, edad: 0, ausente: 0, perdido: false, quienes, dinero: g.dinero, tiempo: g.tiempo };
+    this.combate = { claves, vivos: new Set(claves), lugar: g.lugar, pos: g.pos, edad: 0, ausente: 0, suelto: 0, perdido: false, quienes, dinero: g.dinero, tiempo: g.tiempo };
     this.emitir('combate', { ...(quienes.length && { entrenadores: quienes }), rivales: nuevos.slice(0, 12).map(m => ({ especie: m.especie, nivel: m.nivel })), lugar: g.lugar, gen: g.gen });
   }
   #saldo(c, g) { return c.perdido ? 'perdido' : c.vivos.size && !(ocultaVida(g) && g.dinero > c.dinero) ? 'terminado' : 'ganado'; }
   #acabar(resultado, entrenadores = []) {
     const c = this.combate; if (!c) return;
     this.combate = null;
-    this.emitir('combate_fin', { resultado, entrenadores: (entrenadores.length ? entrenadores : c.quienes).slice(0, 2), lugar: c.lugar });
+    const quienes = (entrenadores.length ? entrenadores : c.quienes).slice(0, 2);
+    this.acabados = resultado === 'ganado' ? quienes : [];   // si el juego los da por vencidos después, no se repite
+    this.emitir('combate_fin', { resultado, entrenadores: quienes, lugar: c.lugar });
   }
   #recienVencidos(g) {
     const antes = this.vencidos, ahora = g.vencidos; this.vencidos = ahora || null;
@@ -291,7 +297,7 @@ export class Rastreador {
     this.#acabar('reinicio');
     this.recientes.clear(); this.dentro.clear(); this.delatados.clear();
     this.posibles.clear(); this.caidos.clear(); this.dudosos.clear();
-    this.bolsa = this.porVer = this.vencidos = null;
+    this.bolsa = this.porVer = this.vencidos = null; this.acabados = [];
     if (this.empezando && this.propios.size <= 1) { this.propios.clear(); this.lineas.clear(); }   // puede elegir otro inicial
     this.medallas = g ? g.medallas : null;
     this.ultimo = null;

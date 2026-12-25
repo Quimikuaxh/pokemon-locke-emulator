@@ -19,10 +19,9 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 
 **Nivel de protección del save y la ROM** (Jose, 23/12/2026): basta con que no estén al alcance de cualquiera que busque un poco. No se persigue impedírselo a quien sepa programar: se descartan ejecutar el juego en un servidor (coste y retardo), modificar el emulador para descifrar por trozos y ofuscar el código.
 
-- **Comprobar con la ROM los eventos nuevos.** Ya se registran (`docs/js/nucleo/rastreador.js`): inicial, primeras Poké Balls, objetos (encontrados o comprados) y combates contra entrenadores, con su equipo y su resultado. En Sacred Gold, vistos en el juego con una partida preparada: continuar, guardar, volver a entrar, mochila, primeras Poké Balls, llegada a una ruta, salvaje, captura, muerte, y victoria y derrota en un combate doble. Comparados con la ROM: mapas, mapas con salvajes, objetos y números de líderes, Alto Mando, rival y ejecutivos. Falta mirar:
-  - el inicial, un combate contra un líder con su medalla y una revancha por teléfono
-  - objetos encontrados y comprados
-  - la marca de entrenador vencido (`vencidos` en `partida.js`): de ella solo depende saber a quién se ha ganado cuando no se ve el combate
+- **Comprobar con la ROM los eventos nuevos.** Ya se registran (`docs/js/nucleo/rastreador.js`): inicial, primeras Poké Balls, objetos (encontrados o comprados) y combates contra entrenadores, con su equipo y su resultado. En Sacred Gold, vistos en el juego con una partida preparada: continuar, guardar, volver a entrar, mochila, primeras Poké Balls, llegada a una ruta, salvaje, captura, muerte, victoria y derrota en un combate doble y contra Pegaso, su medalla y la MT que da, entrenadores normales, una compra y un objeto del suelo. Comparados con la ROM: mapas, mapas con salvajes, objetos y números de líderes, Alto Mando, rival y ejecutivos. Falta mirar:
+  - el inicial y una revancha por teléfono
+  - la marca de entrenador vencido (`vencidos` en `partida.js`): los entrenadores normales la llevan, pero Pegaso no, así que a los líderes se les reconoce por la medalla. Falta saber si la llevan el rival, el Alto Mando y los ejecutivos; mientras tanto cuentan por el combate visto, y solo se perderían si se gana sin que la web lo vea
   - si hay demasiados sucesos de objetos en el registro
 
   En Platino y Diamante/Perla no se sabe a qué entrenador se ha ganado, y en Negro 2/Blanco 2 tampoco se registran rutas, objetos ni Poké Balls: falta buscar dónde los guarda cada juego. No hacen falta para el primer torneo.
@@ -43,7 +42,7 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
   - ver en una partida de verdad las cartas de revivir y las de repetir ruta: solo se han probado con partidas fabricadas. La naturaleza y la habilidad ya se han visto en Sacred Gold, en el equipo y tras volver a guardar; en Negro, no
 - **Música y sonido en la ruleta.** Hechos (`README.md`, «Música de la ruleta»). Falta oírla en un móvil de verdad, sobre todo en iPhone.
 - **Premios por ganar a un entrenador.** Hechos (`README.md`, «Cofres, ruleta y wondertrade»). Falta verlos en el juego con un líder, un rival y el Alto Mando: solo se han probado con partidas y combates fabricados. Si la historia da por vencidas a la vez las variantes de un rival, cuentan como un solo combate por guardado.
-- **Overlay para OBS.** Hecho (`README.md`, «Overlay para OBS»). Decidido por Jose (25/12/2026): la imagen de detrás la carga solo la administración, la misma para todos. Falta verlo en un OBS de verdad y con una partida en marcha, y hacer la imagen.
+- **Overlay para OBS.** Hecho (`README.md`, «Overlay para OBS»). Decidido por Jose (25/12/2026): la imagen de detrás la carga solo la administración, la misma para todos. Visto en OBS 32 con datos fabricados: huecos transparentes, equipo, capturas, muertes e imagen de detrás, con y sin cámara. Imagen elegida por Jose (25/12/2026): marcos dorados de píxel y una ficha por Pokémon. Falta verlo con una partida en marcha.
 - **Ruleta y wondertrade.** Hechos (`README.md`, «Cofres, ruleta y wondertrade») y visto en Sacred Gold un Pokémon recibido en el equipo: ficha, ataques, PS, características, subida de nivel y guardado. Falta hacerlo desde la web en una partida de verdad.
 
 ## Otras plataformas (valorado el 23/12/2026, sin probar)
