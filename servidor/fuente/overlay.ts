@@ -8,12 +8,14 @@ export function equipoDe(l: any, muertos = new Set<string>()) {
   return (Array.isArray(l) ? l : []).slice(0, 6).map((m: any) => (m?.esHuevo === true ? { huevo: true } : { especie: num(m?.especie, 649), nombre: nombreEspecie(num(m?.especie, 649)), nivel: num(m?.nivel, 100), ...(m?.variocolor === true && { variocolor: true }), ...((m?.ps === 0 || muertos.has(m?.clave)) && { caido: true }) }))
     .filter((m: any) => m.huevo || m.especie);
 }
-/** Solo PNG o WebP de verdad: la enseña el navegador de quien tenga la dirección. */
-export function limpiarFondo(datos: any, falla: (m: string) => never): string {
-  const m = typeof datos === 'string' && datos.length <= MAX_FONDO && /^data:image\/(png|webp);base64,([A-Za-z0-9+/]+=*)$/.exec(datos); if (!m) falla('La imagen no es válida o pesa demasiado');
-  const cabeza = atob((m as any)[2].slice(0, 16)); if ((m as any)[1] === 'png' ? !cabeza.startsWith('\x89PNG') : !(cabeza.startsWith('RIFF') && cabeza.slice(8, 12) === 'WEBP')) falla('La imagen no es válida o pesa demasiado');
+const FIRMAS: Record<string, (c: string) => boolean> = { png: c => c.startsWith('\x89PNG'), webp: c => c.startsWith('RIFF') && c.slice(8, 12) === 'WEBP', jpeg: c => c.startsWith('\xff\xd8\xff') };
+/** Solo una imagen de verdad de esos tipos: la enseña el navegador de otras personas. */
+export function limpiarImagen(datos: any, tipos: string[], max: number, falla: (m: string) => never): string {
+  const m: any = typeof datos === 'string' && datos.length <= max && /^data:image\/([a-z]+);base64,([A-Za-z0-9+/]+=*)$/.exec(datos);
+  if (!m || !tipos.includes(m[1]) || !FIRMAS[m[1]](atob(m[2].slice(0, 16)))) falla('La imagen no es válida o pesa demasiado');
   return datos;
 }
+export const limpiarFondo = (datos: any, falla: (m: string) => never) => limpiarImagen(datos, ['png', 'webp'], MAX_FONDO, falla);
 
 export function crearOverlay({ db, q, Fallo, ultimaPartida, leerPartida }: any) {
   const mal = (m: string): never => { throw new Fallo(400, m); };

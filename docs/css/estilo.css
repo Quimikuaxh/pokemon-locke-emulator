@@ -199,6 +199,8 @@ input[type=color]{padding:.2rem;width:100%}
 .carta{background:var(--c);color:#1b1a17;padding:12px;display:flex;flex-direction:column;gap:10px;text-align:center;line-height:1.15}
 .carta .arte{flex:1;min-height:0;border-radius:11px;background:#0000003d;display:grid;place-items:center;overflow:hidden;color:#fff}
 .carta .arte .icono-i{transform:scale(5);image-rendering:pixelated}.carta .arte .poke-i{transform:translateY(-14px) scale(5)}.carta .arte svg{display:block;width:150px;height:150px}
+.carta .arte .propia{width:100%;height:100%;min-height:0;object-fit:cover;display:block}
+.imagen-carta{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:end;margin-top:1rem}.imagen-carta button{min-height:42px}.imagen-carta label{flex:1 1 16rem;min-width:0}
 .carta .txt{background:#fbf5e6;border-radius:11px;padding:12px 10px;min-height:136px;display:flex;flex-direction:column;justify-content:center;gap:6px}
 .carta strong{font-size:28px;line-height:1.05;overflow-wrap:anywhere}.carta strong.largo{font-size:22px}.carta .des{font-size:19px;overflow-wrap:anywhere}
 .carta .rar{position:absolute;top:22px;right:22px;background:#fbf5e6;border-radius:99px;padding:3px 12px;font-size:18px}

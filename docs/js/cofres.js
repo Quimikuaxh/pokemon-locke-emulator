@@ -5,6 +5,9 @@ import { hacerCarta, queDa, repartir } from './carta.js';
 import { dibujarRuleta } from './ruleta.js';
 import { iconoPokemon } from './iconos.js';
 import { abrirSonido } from './sonido.js';
+import { leerDibujosCon } from './dibujos.js';
+
+leerDibujosCon(async ids => (await llamar('dibujos', { ids })).dibujos);
 
 const COFRE = '<svg viewBox="0 0 48 40" aria-hidden="true"><path fill="#8a5a2b" d="M4 14C4 7 9 3 15 3h18c6 0 11 4 11 11v3H4z"/><path fill="#6e4520" d="M4 19h40v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path fill="#f2c14e" d="M4 16h40v4H4zM10 3h4v34h-4zM34 3h4v34h-4zM20 13h8v11h-8z"/><path fill="#1a1405" d="M23 17h2v4h-2z"/></svg>';
 const RULETA = '<svg viewBox="0 0 48 40" aria-hidden="true"><circle cx="24" cy="21" r="18" fill="#f2c14e"/><path fill="#d9573f" d="M24 21V5a16 16 0 0 1 13.9 8zM24 21l13.9 8A16 16 0 0 1 24 37zM24 21 10.1 29a16 16 0 0 1 0-16z"/><path fill="#3f7fc4" d="M24 21 37.9 13a16 16 0 0 1 0 16zM24 21v16a16 16 0 0 1-13.9-8zM24 21 10.1 13A16 16 0 0 1 24 5z"/><circle cx="24" cy="21" r="4" fill="#fbf5e6"/><path fill="#fbf5e6" d="M20 0h8l-4 8z"/></svg>';

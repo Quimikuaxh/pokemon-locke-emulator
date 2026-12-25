@@ -6,6 +6,7 @@ import { VERSION } from '../../docs/js/nucleo/rom.js';
 import { ganadosEn, importante, nombreEntrenador, premiables } from '../../docs/js/nucleo/entrenadores.js';
 import { NATURALEZAS } from '../../docs/js/nucleo/datos.js';
 import { nombreEspecie, nombreHabilidad, nombreLugar, nombreNaturaleza, nombreObjeto } from '../../docs/js/nucleo/pk.js';
+import { limpiarImagen } from './overlay.ts';
 
 /** Probabilidad de cada rareza en %, si los ajustes no dicen otra cosa. */
 export const RAREZAS: Record<string, number> = { comun: 60, rara: 25, epica: 10, legendaria: 5 };
@@ -214,7 +215,7 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
     if (!cofre) throw new Fallo(409, 'Ese cofre ya está abierto.');
     let filas;
     try {
-      filas = await q(db.from('cartas_jugador').insert(sacarCartas(mazo, cofre.cartas ?? cfg.cofre_cartas, cfg.cofre_rarezas).map((x: any) => ({ jugador: j.id, cofre: id, carta: { nombre: x.nombre, texto: x.texto, color: x.color, rareza: x.rareza, efecto: x.efecto } }))).select());
+      filas = await q(db.from('cartas_jugador').insert(sacarCartas(mazo, cofre.cartas ?? cfg.cofre_cartas, cfg.cofre_rarezas).map((x: any) => ({ jugador: j.id, cofre: id, carta: { nombre: x.nombre, texto: x.texto, color: x.color, rareza: x.rareza, efecto: x.efecto, ...(x.dibujo && { dibujo: x.dibujo }) } }))).select());
     } catch (e) { await q(db.from('cofres').update({ abierto: null }).eq('id', id)); throw e; }
     await suceso(j.id, null, 'cofre_abierto', { cartas: filas.map((f: any) => f.carta.nombre) });
     return { nuevas: filas.map(publica), ...(await cartas(j)) };
@@ -418,13 +419,33 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
     return { dados: enTexto(l) };
   }
 
+  /** Las imágenes de las cartas van aparte, para no mandarlas con cada lista. La misma imagen se guarda una sola vez. */
+  async function dibujos(_j: any, c: any) {
+    const ids = (Array.isArray(c.ids) ? c.ids : []).filter((x: any) => /^[0-9a-f]{64}$/.test(x)).slice(0, 20);
+    return { dibujos: ids.length ? await q(db.from('dibujos').select('id, datos').in('id', ids)) : [] };
+  }
+  async function guardarDibujo(datos: string) {
+    const id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(datos)))].map(x => x.toString(16).padStart(2, '0')).join('');
+    await q(db.from('dibujos').upsert({ id, datos, creado: new Date().toISOString() }, { onConflict: 'id', ignoreDuplicates: true })); return id;
+  }
+  /** Borra las que ya no usa ninguna carta, ni del mazo ni sin usar en la mano de nadie. Las recientes se dejan: su carta puede estar guardándose. */
+  async function limpiarDibujos() {
+    try {
+      const usados = new Set((await q(db.from('cartas').select('dibujo'))).map((x: any) => x.dibujo));
+      for (const { id } of await q(db.from('dibujos').select('id').lt('creado', new Date(Date.now() - 36e5).toISOString()))) if (!usados.has(id) && !(await q(db.from('cartas_jugador').select('id').is('usada', null).eq('carta->>dibujo', id).limit(1))).length) await q(db.from('dibujos').delete().eq('id', id));
+    } catch (e) { console.error(e); }   // sobra una imagen: no es motivo para decir que ha fallado el guardado
+  }
+
   const ADMIN: Record<string, (c: any) => Promise<unknown>> = {
     async admin_carta(c) {
       const cfg = await conf(), nombre = String(c.nombre || '').trim().slice(0, 40), texto = String(c.texto || '').trim().slice(0, 160);
       if (!nombre) mal('Falta el nombre'); if (!Object.hasOwn(RAREZAS, c.rareza)) mal('Rareza no válida'); if (!/^#[0-9a-f]{6}$/i.test(c.color)) mal('Color no válido');
       if (!cfg.perfil) mal('Antes hay que elegir la ROM del locke');
       const x = { nombre, texto, color: c.color, rareza: c.rareza, activa: c.activa !== false, efecto: limpiarEfecto(c.efecto, cfg.perfil, await datosDe(cfg.rom_sha256), mal) };
-      if (c.id) await q(db.from('cartas').update(x).eq('id', entero(c.id, 1, 1e15))); else await q(db.from('cartas').insert(x));
+      const id = c.id && entero(c.id, 1, 1e15);
+      if (c.imagen !== undefined) (x as any).dibujo = c.imagen === null ? null : await guardarDibujo(limpiarImagen(c.imagen, ['webp', 'jpeg', 'png'], 2e5, mal));
+      if (id) await q(db.from('cartas').update(x).eq('id', id)); else await q(db.from('cartas').insert(x));
+      await limpiarDibujos();
       return { ok: true };
     },
     async admin_ruleta(c) {
@@ -435,7 +456,7 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
       return { ok: true };
     },
     async admin_borrar_ruleta(c) { await q(db.from('ruleta').delete().eq('id', entero(c.id, 1, 1e15))); return { ok: true }; },
-    async admin_borrar_carta(c) { await q(db.from('cartas').delete().eq('id', entero(c.id, 1, 1e15))); return { ok: true }; },
+    async admin_borrar_carta(c) { await q(db.from('cartas').delete().eq('id', entero(c.id, 1, 1e15))); await limpiarDibujos(); return { ok: true }; },
     async admin_dar(c) {
       const n = entero(c.cantidad, 1, 20), que = c.que; if (!REGALOS.includes(que)) mal('Elige qué dar');
       const ids = [...new Set((Array.isArray(c.jugadores) ? c.jugadores : []).map(uuid))]; if (!ids.length) mal('Elige a algún jugador');
@@ -456,5 +477,5 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
       return { ok: true };
     },
   };
-  return { ADMIN, JUGADOR: { cartas, abrir_cofre, opciones_carta, usar_carta, girar, opciones_intercambio, intercambiar }, premiarMedallas, ganadosAhora, premiarEntrenadores, objetosIniciales };
+  return { ADMIN, JUGADOR: { cartas, dibujos, abrir_cofre, opciones_carta, usar_carta, girar, opciones_intercambio, intercambiar }, premiarMedallas, ganadosAhora, premiarEntrenadores, objetosIniciales };
 }

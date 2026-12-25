@@ -2,6 +2,7 @@
 import { h } from './util.js';
 import { iconoPokemon, iconoObjeto } from './iconos.js';
 import { nombreEspecie, nombreNaturaleza } from './nucleo/pk.js';
+import { dibujoPropio } from './dibujos.js';
 import { enTexto, LISTAS } from './nucleo/listas.js';
 
 export const RAREZAS = { comun: 'Normal', rara: 'Rara', epica: 'Épica', legendaria: 'Legendaria' };
@@ -53,8 +54,14 @@ function dibujo(e) {
   if (i) return i;
   const s = h('span', { 'aria-hidden': 'true' }); s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${TRAZOS[e.tipo] || TRAZOS.objetos}</svg>`; return s;
 }
-export function hacerCarta({ nombre, texto, color, rareza, efecto }) {
-  const c = h('div', { class: 'carta ' + rareza }, h('div', { class: 'arte' }, dibujo(efecto)),
+/** Con imagen propia (dibujo: su identificador, o imagen: la que se está eligiendo) ocupa todo el hueco. Si no se puede leer, sale el dibujo de lo que da. */
+function arte({ efecto, dibujo: id, imagen }) {
+  const poner = src => h('img', { class: 'propia', src, alt: '' }), a = h('div', { class: 'arte' }, imagen ? poner(imagen) : !id && dibujo(efecto));
+  if (!imagen && id) dibujoPropio(id).then(d => a.replaceChildren(d ? poner(d) : dibujo(efecto)));
+  return a;
+}
+export function hacerCarta({ nombre, texto, color, rareza, efecto, ...suya }) {
+  const c = h('div', { class: 'carta ' + rareza }, arte({ efecto, ...suya }),
     h('div', { class: 'txt' }, h('strong', { class: nombre.length > 20 ? 'largo' : '' }, nombre), h('span', { class: 'des' }, texto || queDa(efecto))), rareza !== 'comun' && h('span', { class: 'rar' }, RAREZAS[rareza]));
   c.style.setProperty('--c', color);
   return h('div', { class: 'marco-carta' }, c);

@@ -168,6 +168,13 @@ create table if not exists public.cartas (
   efecto jsonb not null,
   activa boolean not null default true
 );
+-- Las imágenes propias de las cartas. id: huella SHA-256 de los datos, así que la misma solo está una vez
+create table if not exists public.dibujos (
+  id text primary key check (id ~ '^[0-9a-f]{64}$'),
+  datos text not null,                       -- data:image/…;base64
+  creado timestamptz not null default now()
+);
+alter table public.cartas add column if not exists dibujo text;   -- nulo, el icono de lo que da. Las ya repartidas llevan el suyo en su copia
 create table if not exists public.cofres (
   id bigint generated always as identity primary key,
   jugador uuid not null references public.jugadores on delete cascade,
@@ -222,7 +229,7 @@ $$ select exists (select 1 from public.admins where user_id = auth.uid()) $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['config','admins','jugadores','sesiones','eventos','partidas','capturas','muertes','randomizados','notificaciones_leidas','datos_rom','cartas','cofres','cartas_jugador','ruleta','overlays','fondos'] loop
+  foreach t in array array['config','admins','jugadores','sesiones','eventos','partidas','capturas','muertes','randomizados','notificaciones_leidas','datos_rom','cartas','cofres','cartas_jugador','ruleta','overlays','fondos','dibujos'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant select on public.%I to authenticated', t);

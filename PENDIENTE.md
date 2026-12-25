@@ -42,7 +42,6 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 - **Cartas y cofres.** Hechos (`README.md`, «Cofres, ruleta y wondertrade»). Falta:
   - sacar de una caja del PC un Pokémon de premio, y uno de nivel 1. En Sacred Gold ya se han visto en el juego los objetos (también 999 de uno), el dinero y un variocolor; en Negro, los objetos y un variocolor; y en los dos, seguir guardando después de un premio en una caja
   - ver en una partida de verdad las cartas de revivir y las de repetir ruta: solo se han probado con partidas fabricadas. La naturaleza y la habilidad ya se han visto en Sacred Gold, en el equipo y tras volver a guardar; en Negro, no
-  - poder poner una imagen propia a cada carta, como en «Cartas Stream». Hoy el dibujo sale solo de lo que da
 - **Música y sonido en la ruleta.** Hechos (`README.md`, «Música de la ruleta»). Falta oírla en un móvil de verdad, sobre todo en iPhone.
 - **Premios por ganar a un entrenador.** Hechos (`README.md`, «Cofres, ruleta y wondertrade»). Falta verlos en el juego con un líder, un rival y el Alto Mando: solo se han probado con partidas y combates fabricados. Si la historia da por vencidas a la vez las variantes de un rival, cuentan como un solo combate por guardado.
 - **Overlay para OBS.** Hecho (`README.md`, «Overlay para OBS»). Decidido por Jose (25/12/2026): la imagen de detrás la carga solo la administración, la misma para todos. Falta verlo en un OBS de verdad y con una partida en marcha, y hacer la imagen.

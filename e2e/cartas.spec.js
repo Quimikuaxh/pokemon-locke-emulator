@@ -242,3 +242,36 @@ test('objetos iniciales: se ponen en los ajustes y cada partida los recibe una v
   await page.evaluate(() => import('/js/api.js').then(m => m.llamar('borrar_partida'))); expect(await entrar()).toEqual({ esperan: ['Caramelo Raro ×999', 'Escama Corazón ×5'] });
   e = await page.evaluate(async () => { const { transaccion } = await import('/js/prueba/falso.js'); return transaccion(d => d.jugadores[0].iniciales_dados); }); expect(e).toBe(false);
 });
+
+test('una carta con imagen propia: se elige en el panel, sale del cofre con ella y se puede quitar', async ({ page, browserName }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await preparar(page, { cofres: 1 });
+  const foto = await page.evaluate(() => { const c = Object.assign(document.createElement('canvas'), { width: 1200, height: 900 }), p = c.getContext('2d'); const g = p.createLinearGradient(0, 0, 1200, 900); g.addColorStop(0, '#e0457b'); g.addColorStop(1, '#2b59c3'); p.fillStyle = g; p.fillRect(0, 0, 1200, 900); p.fillStyle = '#fff'; p.beginPath(); p.arc(600, 450, 260, 0, 7); p.fill(); return c.toDataURL('image/png').split(',')[1]; });
+  const nueva = page.locator('form', { has: page.getByRole('heading', { name: 'Nueva carta' }) }), cambiar = page.locator('form', { has: page.getByRole('heading', { name: 'Cambiar carta' }) }), mazo = page.locator('.enmano'), ver = x => x.locator('.propia');
+  const abrirPanel = async () => { await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Premios' }).click(); }, guardados = () => page.evaluate(async () => { const { transaccion } = await import('/js/prueba/falso.js'); return transaccion(d => d.dibujos.map(x => [x.id, x.datos.length])); });
+  await abrirPanel();
+  await nueva.getByLabel('Nombre', { exact: true }).fill('Carta con foto'); await nueva.getByLabel('Qué da').selectOption('vida');
+  await expect(nueva.getByRole('button', { name: 'Quitar imagen' })).toBeHidden();
+  await nueva.getByLabel('Imagen (opcional)').setInputFiles({ name: 'nota.png', mimeType: 'image/png', buffer: Buffer.from('no soy una imagen') });
+  await expect(page.getByText('No se ha podido leer la imagen.')).toBeVisible(); await expect(ver(nueva)).toHaveCount(0);
+  await nueva.getByLabel('Imagen (opcional)').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from(foto, 'base64') });
+  await expect(ver(nueva)).toHaveAttribute('src', /^data:image\/(webp|jpeg)/); await expect(nueva.getByRole('button', { name: 'Quitar imagen' })).toBeVisible();
+  if (process.env.CAPTURAS) for (const [w, a, n] of [[1280, 900, 'esc'], [360, 740, 'mov']]) { await page.setViewportSize({ width: w, height: a }); await nueva.screenshot({ path: `${process.env.CAPTURAS}/i-${n}.png` }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0); }
+  await nueva.getByRole('button', { name: 'Crear carta' }).click(); await expect(page.getByText('Carta creada.')).toBeVisible();
+  const d = await guardados(); expect(d).toHaveLength(1); expect(d[0][0]).toMatch(/^[0-9a-f]{64}$/); expect(d[0][1]).toBeLessThan(2e5);
+  // Sin tocar la imagen, sigue siendo la misma
+  await mazo.getByRole('button', { name: 'Cambiar Carta con foto' }).click(); await expect(ver(cambiar)).toHaveCount(1); await cambiar.getByLabel('Texto').fill('Con foto'); await cambiar.getByRole('button', { name: 'Guardar cambios' }).click(); await expect(page.getByText('Carta cambiada.')).toBeVisible(); await expect(ver(mazo)).toHaveCount(1);
+  await page.goto('/jugar.html'); await page.getByRole('button', { name: /Abrir un cofre/ }).click();
+  await expect(ver(page.getByRole('dialog')).first()).toHaveJSProperty('complete', true); expect(await ver(page.getByRole('dialog')).first().evaluate(x => x.naturalWidth)).toBe(640);
+  if (process.env.CAPTURAS) for (const [w, a, n] of [[1280, 800, 'esc'], [360, 740, 'mov']]) { await page.setViewportSize({ width: w, height: a }); await page.screenshot({ path: `${process.env.CAPTURAS}/j-${n}.png` }); }
+  await page.getByRole('dialog').getByRole('button', { name: /Guardarlas?/ }).click(); await expect(ver(mazo).first()).toBeVisible();
+  // Al volver a entrar sale de la copia del navegador, sin pedirla: el servidor ya no la tiene. Los contextos temporales de WebKit la pierden al recargar; con un perfil normal se conserva
+  const quitados = await page.evaluate(async () => { const { transaccion } = await import('/js/prueba/falso.js'); return transaccion(d => d.dibujos.splice(0)); });
+  await page.reload(); if (browserName !== 'webkit') await expect(ver(mazo).first()).toBeVisible();
+  await page.evaluate(async l => { const { transaccion } = await import('/js/prueba/falso.js'); await transaccion(d => { d.dibujos = l; }); }, quitados);
+  // Se quita del mazo, pero la que ya tiene el jugador conserva la suya, aunque haya pasado tiempo
+  await page.evaluate(async () => { const { transaccion } = await import('/js/prueba/falso.js'); await transaccion(d => { d.dibujos[0].creado = '2020-01-01T00:00:00.000Z'; }); });
+  await abrirPanel(); await mazo.getByRole('button', { name: 'Cambiar Carta con foto' }).click(); await cambiar.getByRole('button', { name: 'Quitar imagen' }).click(); await expect(ver(cambiar)).toHaveCount(0); await cambiar.getByRole('button', { name: 'Guardar cambios' }).click(); await expect(page.getByText('Carta cambiada.')).toBeVisible(); await expect(ver(mazo)).toHaveCount(0);
+  expect(await guardados()).toHaveLength(1);
+  await page.evaluate(async () => { const { transaccion } = await import('/js/prueba/falso.js'); await transaccion(d => { d.cartas_jugador = []; }); });
+  page.on('dialog', x => x.accept()); await mazo.getByRole('button', { name: 'Borrar Carta con foto' }).click(); await expect(page.getByText('Carta borrada.')).toBeVisible(); expect(await guardados()).toHaveLength(0);
+});

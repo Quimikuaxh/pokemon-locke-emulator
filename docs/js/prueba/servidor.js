@@ -951,6 +951,67 @@ function ganadosEn(a) {
   return [...r2];
 }
 
+// servidor/fuente/overlay.ts
+var MAX_FONDO = 35e5;
+var num = (v, max) => Number.isInteger(v) && v > 0 && v <= max ? v : 0;
+function equipoDe(l, muertos = /* @__PURE__ */ new Set()) {
+  return (Array.isArray(l) ? l : []).slice(0, 6).map((m) => m?.esHuevo === true ? { huevo: true } : { especie: num(m?.especie, 649), nombre: nombreEspecie(num(m?.especie, 649)), nivel: num(m?.nivel, 100), ...m?.variocolor === true && { variocolor: true }, ...(m?.ps === 0 || muertos.has(m?.clave)) && { caido: true } }).filter((m) => m.huevo || m.especie);
+}
+var FIRMAS = { png: (c) => c.startsWith("PNG"), webp: (c) => c.startsWith("RIFF") && c.slice(8, 12) === "WEBP", jpeg: (c) => c.startsWith("ÿØÿ") };
+function limpiarImagen(datos, tipos, max, falla) {
+  const m = typeof datos === "string" && datos.length <= max && /^data:image\/([a-z]+);base64,([A-Za-z0-9+/]+=*)$/.exec(datos);
+  if (!m || !tipos.includes(m[1]) || !FIRMAS[m[1]](atob(m[2].slice(0, 16)))) falla("La imagen no es válida o pesa demasiado");
+  return datos;
+}
+var limpiarFondo = (datos, falla) => limpiarImagen(datos, ["png", "webp"], MAX_FONDO, falla);
+function crearOverlay({ db: db2, q: q2, Fallo: Fallo2, ultimaPartida: ultimaPartida2, leerPartida: leerPartida2 }) {
+  const mal = (m) => {
+    throw new Fallo2(400, m);
+  };
+  const publico = (o) => o && { clave: o.clave, camara: o.camara, capturas: o.capturas, muertes: o.muertes };
+  const suyo = (id) => q2(db2.from("overlays").select("*").eq("jugador", id).maybeSingle());
+  const conMuertos = async (id, l) => equipoDe(l, new Set((await q2(db2.from("muertes").select("clave").eq("jugador", id).eq("anulada", false))).map((m) => m.clave)));
+  const nueva = () => crypto.randomUUID().replaceAll("-", "");
+  async function mi_overlay(j) {
+    return { overlay: publico(await suyo(j.id)) };
+  }
+  async function guardar_overlay(j, c) {
+    const x = {};
+    for (const k of ["camara", "capturas", "muertes"]) if (c[k] !== void 0) x[k] = c[k] === true;
+    if (await suyo(j.id)) {
+      if (c.otra === true) x.clave = nueva();
+      if (Object.keys(x).length) await q2(db2.from("overlays").update(x).eq("jugador", j.id));
+      return mi_overlay(j);
+    }
+    let equipo = [];
+    try {
+      const p = await ultimaPartida2(j.id), cfg = p && await q2(db2.from("config").select("perfil").single());
+      if (p) equipo = await conMuertos(j.id, (await leerPartida2(p, cfg.perfil)).a.equipo);
+    } catch (e) {
+      console.error(e);
+    }
+    await q2(db2.from("overlays").upsert({ jugador: j.id, clave: nueva(), equipo, ...x }, { onConflict: "jugador", ignoreDuplicates: true }));
+    return mi_overlay(j);
+  }
+  async function quitar_overlay(j) {
+    await q2(db2.from("overlays").delete().eq("jugador", j.id));
+    return { overlay: null };
+  }
+  const ponerEquipo = async (id, equipo) => {
+    if (await suyo(id)) await q2(db2.from("overlays").update({ equipo: await conMuertos(id, equipo) }).eq("jugador", id));
+  };
+  const ADMIN2 = {
+    async admin_fondo(c) {
+      if (!["con", "sin"].includes(c.variante)) mal("Elige con cámara o sin cámara");
+      const datos = c.datos === null ? null : limpiarFondo(c.datos, mal);
+      await q2(db2.from("fondos").delete().eq("variante", c.variante));
+      if (datos) await q2(db2.from("fondos").insert({ variante: c.variante, datos, version: crypto.randomUUID() }));
+      return { ok: true };
+    }
+  };
+  return { ADMIN: ADMIN2, JUGADOR: { mi_overlay, guardar_overlay, quitar_overlay }, ponerEquipo, tiene: async (id) => !!await suyo(id) };
+}
+
 // servidor/fuente/cartas.ts
 var RAREZAS = { comun: 60, rara: 25, epica: 10, legendaria: 5 };
 function limpiarRarezas(x, falla) {
@@ -1196,7 +1257,7 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
     if (!cofre) throw new Fallo2(409, "Ese cofre ya está abierto.");
     let filas;
     try {
-      filas = await q2(db2.from("cartas_jugador").insert(sacarCartas(mazo, cofre.cartas ?? cfg.cofre_cartas, cfg.cofre_rarezas).map((x) => ({ jugador: j.id, cofre: id, carta: { nombre: x.nombre, texto: x.texto, color: x.color, rareza: x.rareza, efecto: x.efecto } }))).select());
+      filas = await q2(db2.from("cartas_jugador").insert(sacarCartas(mazo, cofre.cartas ?? cfg.cofre_cartas, cfg.cofre_rarezas).map((x) => ({ jugador: j.id, cofre: id, carta: { nombre: x.nombre, texto: x.texto, color: x.color, rareza: x.rareza, efecto: x.efecto, ...x.dibujo && { dibujo: x.dibujo } } }))).select());
     } catch (e) {
       await q2(db2.from("cofres").update({ abierto: null }).eq("id", id));
       throw e;
@@ -1459,6 +1520,23 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
     await suceso2(j.id, null, "objetos_iniciales", { objetos: enTexto(l) });
     return { dados: enTexto(l) };
   }
+  async function dibujos(_j, c) {
+    const ids = (Array.isArray(c.ids) ? c.ids : []).filter((x) => /^[0-9a-f]{64}$/.test(x)).slice(0, 20);
+    return { dibujos: ids.length ? await q2(db2.from("dibujos").select("id, datos").in("id", ids)) : [] };
+  }
+  async function guardarDibujo(datos) {
+    const id = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(datos)))].map((x) => x.toString(16).padStart(2, "0")).join("");
+    await q2(db2.from("dibujos").upsert({ id, datos, creado: (/* @__PURE__ */ new Date()).toISOString() }, { onConflict: "id", ignoreDuplicates: true }));
+    return id;
+  }
+  async function limpiarDibujos() {
+    try {
+      const usados = new Set((await q2(db2.from("cartas").select("dibujo"))).map((x) => x.dibujo));
+      for (const { id } of await q2(db2.from("dibujos").select("id").lt("creado", new Date(Date.now() - 36e5).toISOString()))) if (!usados.has(id) && !(await q2(db2.from("cartas_jugador").select("id").is("usada", null).eq("carta->>dibujo", id).limit(1))).length) await q2(db2.from("dibujos").delete().eq("id", id));
+    } catch (e) {
+      console.error(e);
+    }
+  }
   const ADMIN2 = {
     async admin_carta(c) {
       const cfg = await conf(), nombre = String(c.nombre || "").trim().slice(0, 40), texto2 = String(c.texto || "").trim().slice(0, 160);
@@ -1467,8 +1545,11 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
       if (!/^#[0-9a-f]{6}$/i.test(c.color)) mal("Color no válido");
       if (!cfg.perfil) mal("Antes hay que elegir la ROM del locke");
       const x = { nombre, texto: texto2, color: c.color, rareza: c.rareza, activa: c.activa !== false, efecto: limpiarEfecto(c.efecto, cfg.perfil, await datosDe(cfg.rom_sha256), mal) };
-      if (c.id) await q2(db2.from("cartas").update(x).eq("id", entero2(c.id, 1, 1e15)));
+      const id = c.id && entero2(c.id, 1, 1e15);
+      if (c.imagen !== void 0) x.dibujo = c.imagen === null ? null : await guardarDibujo(limpiarImagen(c.imagen, ["webp", "jpeg", "png"], 2e5, mal));
+      if (id) await q2(db2.from("cartas").update(x).eq("id", id));
       else await q2(db2.from("cartas").insert(x));
+      await limpiarDibujos();
       return { ok: true };
     },
     async admin_ruleta(c) {
@@ -1487,6 +1568,7 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
     },
     async admin_borrar_carta(c) {
       await q2(db2.from("cartas").delete().eq("id", entero2(c.id, 1, 1e15)));
+      await limpiarDibujos();
       return { ok: true };
     },
     async admin_dar(c) {
@@ -1515,68 +1597,7 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
       return { ok: true };
     }
   };
-  return { ADMIN: ADMIN2, JUGADOR: { cartas, abrir_cofre, opciones_carta, usar_carta, girar, opciones_intercambio, intercambiar }, premiarMedallas, ganadosAhora, premiarEntrenadores, objetosIniciales };
-}
-
-// servidor/fuente/overlay.ts
-var MAX_FONDO = 35e5;
-var num = (v, max) => Number.isInteger(v) && v > 0 && v <= max ? v : 0;
-function equipoDe(l, muertos = /* @__PURE__ */ new Set()) {
-  return (Array.isArray(l) ? l : []).slice(0, 6).map((m) => m?.esHuevo === true ? { huevo: true } : { especie: num(m?.especie, 649), nombre: nombreEspecie(num(m?.especie, 649)), nivel: num(m?.nivel, 100), ...m?.variocolor === true && { variocolor: true }, ...(m?.ps === 0 || muertos.has(m?.clave)) && { caido: true } }).filter((m) => m.huevo || m.especie);
-}
-function limpiarFondo(datos, falla) {
-  const m = typeof datos === "string" && datos.length <= MAX_FONDO && /^data:image\/(png|webp);base64,([A-Za-z0-9+/]+=*)$/.exec(datos);
-  if (!m) falla("La imagen no es válida o pesa demasiado");
-  const cabeza = atob(m[2].slice(0, 16));
-  if (m[1] === "png" ? !cabeza.startsWith("PNG") : !(cabeza.startsWith("RIFF") && cabeza.slice(8, 12) === "WEBP")) falla("La imagen no es válida o pesa demasiado");
-  return datos;
-}
-function crearOverlay({ db: db2, q: q2, Fallo: Fallo2, ultimaPartida: ultimaPartida2, leerPartida: leerPartida2 }) {
-  const mal = (m) => {
-    throw new Fallo2(400, m);
-  };
-  const publico = (o) => o && { clave: o.clave, camara: o.camara, capturas: o.capturas, muertes: o.muertes };
-  const suyo = (id) => q2(db2.from("overlays").select("*").eq("jugador", id).maybeSingle());
-  const conMuertos = async (id, l) => equipoDe(l, new Set((await q2(db2.from("muertes").select("clave").eq("jugador", id).eq("anulada", false))).map((m) => m.clave)));
-  const nueva = () => crypto.randomUUID().replaceAll("-", "");
-  async function mi_overlay(j) {
-    return { overlay: publico(await suyo(j.id)) };
-  }
-  async function guardar_overlay(j, c) {
-    const x = {};
-    for (const k of ["camara", "capturas", "muertes"]) if (c[k] !== void 0) x[k] = c[k] === true;
-    if (await suyo(j.id)) {
-      if (c.otra === true) x.clave = nueva();
-      if (Object.keys(x).length) await q2(db2.from("overlays").update(x).eq("jugador", j.id));
-      return mi_overlay(j);
-    }
-    let equipo = [];
-    try {
-      const p = await ultimaPartida2(j.id), cfg = p && await q2(db2.from("config").select("perfil").single());
-      if (p) equipo = await conMuertos(j.id, (await leerPartida2(p, cfg.perfil)).a.equipo);
-    } catch (e) {
-      console.error(e);
-    }
-    await q2(db2.from("overlays").upsert({ jugador: j.id, clave: nueva(), equipo, ...x }, { onConflict: "jugador", ignoreDuplicates: true }));
-    return mi_overlay(j);
-  }
-  async function quitar_overlay(j) {
-    await q2(db2.from("overlays").delete().eq("jugador", j.id));
-    return { overlay: null };
-  }
-  const ponerEquipo = async (id, equipo) => {
-    if (await suyo(id)) await q2(db2.from("overlays").update({ equipo: await conMuertos(id, equipo) }).eq("jugador", id));
-  };
-  const ADMIN2 = {
-    async admin_fondo(c) {
-      if (!["con", "sin"].includes(c.variante)) mal("Elige con cámara o sin cámara");
-      const datos = c.datos === null ? null : limpiarFondo(c.datos, mal);
-      await q2(db2.from("fondos").delete().eq("variante", c.variante));
-      if (datos) await q2(db2.from("fondos").insert({ variante: c.variante, datos, version: crypto.randomUUID() }));
-      return { ok: true };
-    }
-  };
-  return { ADMIN: ADMIN2, JUGADOR: { mi_overlay, guardar_overlay, quitar_overlay }, ponerEquipo, tiene: async (id) => !!await suyo(id) };
+  return { ADMIN: ADMIN2, JUGADOR: { cartas, dibujos, abrir_cofre, opciones_carta, usar_carta, girar, opciones_intercambio, intercambiar }, premiarMedallas, ganadosAhora, premiarEntrenadores, objetosIniciales };
 }
 
 // docs/js/nucleo/muertes.js

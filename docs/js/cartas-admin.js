@@ -4,6 +4,7 @@ import { h, plural, fecha, tabla, fila } from './util.js';
 import { dibujarRuleta } from './ruleta.js';
 import { editorObjetos, listaObjetos, objetosDe } from './objetos.js';
 import { hacerCarta, queDa, RAREZAS } from './carta.js';
+import { leerDibujosCon, prepararDibujo } from './dibujos.js';
 import { faltanDatos, completarDatos } from './randomizado.js';
 import { leerRom } from './almacen.js';
 import { sabeLeerRom } from './nucleo/rom.js';
@@ -12,6 +13,7 @@ import { premiables } from './nucleo/entrenadores.js';
 import { ESPECIES, NATURALEZAS } from './nucleo/datos.js';
 import { PERFILES } from './nucleo/partida.js';
 
+leerDibujosCon(async ids => { const { data, error } = await sb.from('dibujos').select('id, datos').in('id', ids); if (error) throw error; return data; });
 const TIPOS = { objetos: 'Objetos y dinero', pokemon: 'Un Pokémon', variocolor: 'Convertir un Pokémon en variocolor', naturaleza: 'Cambiar la naturaleza de un Pokémon', habilidad: 'Cambiar la habilidad de un Pokémon', revivir: 'Revivir a un Pokémon', vida: 'Ganar o perder vidas', dar_vida: 'Dar una vida a otro jugador', ruta: 'Repetir la captura de una ruta', premios: 'Cofres, tiradas o wondertrades', sorteo: 'Una cosa al azar entre varias', manual: 'Lo aplica la administración' };
 const EN_SORTEO = { objetos: TIPOS.objetos, vida: TIPOS.vida, premios: TIPOS.premios, nada: 'Nada' };
 const COSAS = { cofres: ['cofre', 'cofres'], tiradas: ['tirada', 'tiradas'], intercambios: ['wondertrade', 'wondertrades'] };
@@ -135,16 +137,20 @@ export async function panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }) {
     const rareza = h('select', { name: 'rareza' }, opciones(RAREZAS, c.rareza)), color = h('input', { name: 'color', type: 'color', value: c.color });
     const activa = h('input', { type: 'checkbox', checked: c.activa });
     const efecto = elegirEfecto(e0, () => pintar());
+    // Sin tocar, la que tuviera; elegida, sus datos; quitada, null
+    let imagen; const archivo = h('input', { type: 'file', accept: 'image/png,image/webp,image/jpeg', onchange: async () => { const a = archivo.files[0]; if (!a) return; guarda.disabled = true; try { imagen = await prepararDibujo(a, color.value); } catch (e) { avisar(e.message, true); archivo.value = ''; } guarda.disabled = false; pintar(); } });
+    const quitar = h('button', { type: 'button', class: 'peligro', onclick: () => { imagen = null; archivo.value = ''; pintar(); archivo.focus(); } }, 'Quitar imagen'), guarda = h('button', { class: 'principal' }, c.id ? 'Guardar cambios' : 'Crear carta');
     const lee = firme => ({ nombre: nombre.value.trim(), texto: texto.value.trim(), color: color.value, rareza: rareza.value, activa: activa.checked, efecto: efecto.lee(firme) });
-    const pintar = () => { const x = lee(); if (x.efecto.tipo === 'pokemon' && !x.efecto.especie && !x.efecto.azar && !x.efecto.especies?.length) x.texto ||= 'Elige un Pokémon'; if (x.efecto.tipo === 'objetos' && !x.efecto.objetos.length && !x.efecto.dinero) x.texto ||= 'Elige lo que da'; muestra.replaceChildren(hacerCarta({ ...x, nombre: x.nombre || 'Sin nombre' })); };
+    const pintar = () => { const x = lee(); if (x.efecto.tipo === 'pokemon' && !x.efecto.especie && !x.efecto.azar && !x.efecto.especies?.length) x.texto ||= 'Elige un Pokémon'; if (x.efecto.tipo === 'objetos' && !x.efecto.objetos.length && !x.efecto.dinero) x.texto ||= 'Elige lo que da'; muestra.replaceChildren(hacerCarta({ ...x, nombre: x.nombre || 'Sin nombre', ...(imagen ? { imagen } : imagen === undefined && { dibujo: c.dibujo }) })); quitar.hidden = !(imagen || (imagen === undefined && c.dibujo)); };
     editor.replaceChildren(h('form', { class: 'panel', oninput: pintar, onchange: pintar, onsubmit: async e => {
       e.preventDefault(); let x; try { x = lee(true); } catch (y) { return avisar(y.message, true); }
-      await hacer('admin_carta', { ...x, ...(c.id && { id: c.id }) }, c.id ? 'Carta cambiada.' : 'Carta creada.');
+      await hacer('admin_carta', { ...x, ...(c.id && { id: c.id }), ...(imagen !== undefined && { imagen }) }, c.id ? 'Carta cambiada.' : 'Carta creada.');
     } }, h('h2', { tabIndex: -1 }, c.id ? 'Cambiar carta' : 'Nueva carta'), h('div', { class: 'editor' }, h('div', {},
       h('div', { class: 'campos' }, h('label', {}, 'Nombre', nombre), h('label', {}, 'Rareza', rareza)), h('label', {}, 'Texto', texto),
+      h('div', { class: 'imagen-carta' }, h('label', {}, 'Imagen (opcional)', archivo), quitar), h('p', { class: 'suave' }, 'Llena el hueco del dibujo: se recorta por los bordes si no es casi cuadrada. Sin imagen, sale el icono de lo que da.'),
       h('div', { class: 'campos arriba' }, h('label', {}, 'Qué da', efecto.tipo), h('div', {}, h('label', {}, 'Color', color), paletaDe(color, () => pintar()))), efecto.especial,
       h('label', { class: 'marca' }, activa, h('span', {}, 'Puede salir en los cofres')),
-      h('div', { class: 'fila' }, h('button', { class: 'principal' }, c.id ? 'Guardar cambios' : 'Crear carta'), c.id && h('button', { type: 'button', onclick: () => editar(undefined) }, 'Cancelar'))), muestra)));
+      h('div', { class: 'fila' }, guarda, c.id && h('button', { type: 'button', onclick: () => editar(undefined) }, 'Cancelar'))), muestra)));
     pintar(); if (foco) { editor.scrollIntoView({ block: 'start' }); editor.querySelector('h2').focus({ preventScroll: true }); }
   }
   editar(undefined, false);
