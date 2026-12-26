@@ -39,6 +39,13 @@ export const nombreEntrenador = (n, gen) => { const e = buscar(n, gen); return e
 export const premiables = perfil => ({ hgss: HGSS, bw: BW }[perfil] || []).map(([cargo, nombre]) => ({ cargo, nombre: `${cargo} ${nombre}` }));
 // De quién es cada medalla, en el orden de cada juego. En Negro/Blanco, la primera y la última dependen del inicial y de la versión
 const DE_MEDALLA = { hgss: [20, 21, 30, 31, 34, 33, 32, 35, 253, 254, 255, 256, 257, 258, 259, 261], bw: [null, 21, 22, 23, 24, 25, 131, null] };
+// Los que comparten medalla en Negro/Blanco: por ella sola no se sabe a cuál se ganó
+const COMPARTEN = { bw: { 11: 0, 12: 0, 13: 0, 132: 7, 133: 7 } };
+/** Qué bit de `insignias` pone el entrenador al ganarle, o null si no da medalla. */
+export function medallaDe(n, perfil) {
+  const i = COMPARTEN[perfil]?.[n] ?? (DE_MEDALLA[perfil] || []).indexOf(n);
+  return i < 0 ? null : i + (perfil === 'bw' ? 16 : 0);
+}
 /** Números de los importantes a los que se ha ganado según una partida analizada: por su marca de vencido o, si es líder, por su medalla. */
 export function ganadosEn(a) {
   const gen = a.gen, r = new Set(), v = a.vencidos || [], bits = gen === 5 ? (a.insignias || 0) >>> 16 : a.insignias || 0;

@@ -5,8 +5,8 @@ const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >
 
 // Dónde está cada tabla y, dentro de cada ataque, sus PP
 const TABLAS = {
-  hgss: { gen: 4, especies: 'a/0/0/2', movs: 'a/0/1/1', pp: 6, nivel: 'a/0/3/3', textos: 'a/0/2/7' },
-  bw: { gen: 5, especies: 'a/0/1/6', movs: 'a/0/2/1', pp: 5, nivel: 'a/0/1/8', textos: 'a/0/0/2' }
+  hgss: { gen: 4, especies: 'a/0/0/2', movs: 'a/0/1/1', pp: 6, nivel: 'a/0/3/3', textos: 'a/0/2/7', entrenadores: 'a/0/5/5', equipos: 'a/0/5/6' },
+  bw: { gen: 5, especies: 'a/0/1/6', movs: 'a/0/2/1', pp: 5, nivel: 'a/0/1/8', textos: 'a/0/0/2', entrenadores: 'a/0/9/2', equipos: 'a/0/9/3' }
 };
 /** Cambia al leer más cosas: los datos guardados con otra se vuelven a leer. */
 export const VERSION = 2;
@@ -85,4 +85,18 @@ export function leerDatosRom(b, perfil) {
     especies.push({ c: d[0x13 + g5], s: d[0x10 + g5], a: d[0x12 + g5], h: g5 ? [d[0x18], d[0x19], d[0x1A]] : [d[0x16], d[0x17]], b: [...d.subarray(0, 6)], n: porNivel, q: nom[n] });
   }
   return { v: VERSION, gen: T.gen, pp: lee(T.movs).map(m => m[T.pp] || 0), especies };
+}
+
+/** { n.º de entrenador: nivel de su Pokémon más alto } de los que se piden. Si uno no cuadra, no sale. */
+export function leerNiveles(b, perfil, numeros) {
+  const T = TABLAS[perfil], r = {}; if (!T || !numeros.length) return r;
+  const F = archivos(b), quien = narc(F.get(T.entrenadores)), equipos = narc(F.get(T.equipos));
+  for (const n of numeros) {
+    const e = quien[n], q = equipos[n]; if (!e || !q || e.length < 4) continue;
+    // Cada Pokémon ocupa 8 bytes, con su nivel en el tercero, y más si lleva ataques u objeto propios
+    const cuantos = e[3], tam = 8 + (e[0] & 1 ? 8 : 0) + (e[0] & 2 ? 2 : 0); if (!cuantos || cuantos > 6 || q.length < cuantos * tam) continue;
+    const niveles = Array.from({ length: cuantos }, (_, i) => u16(q, i * tam + 2));
+    if (niveles.every(x => x >= 1 && x <= 100)) r[n] = Math.max(...niveles);
+  }
+  return r;
 }

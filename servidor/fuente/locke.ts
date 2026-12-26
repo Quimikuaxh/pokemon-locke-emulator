@@ -168,7 +168,7 @@ async function iniciar(jug: any, c: any) {
     propios: caps.map((x: any) => x.clave), muertos: mue.map((x: any) => x.clave), perdonados: [...new Set(perdonados.map((x: any) => x.clave))], reglas: reglasMuertes(cfg), iniciales, nick: jug.nick, overlay: await OVERLAY.tiene(jug.id), ...v };
 }
 
-const TIPOS = new Set(['salvaje', 'captura', 'no_capturado', 'muerte', 'muerto_pelea', 'medalla', 'reinicio', 'inicial', 'combate', 'combate_fin', 'objeto', 'poke_balls']);
+const TIPOS = new Set(['salvaje', 'captura', 'no_capturado', 'muerte', 'muerto_pelea', 'sobrenivel', 'medalla', 'reinicio', 'inicial', 'combate', 'combate_fin', 'objeto', 'poke_balls']);
 const FINALES = ['ganado', 'perdido', 'terminado', 'reinicio', 'cierre'];
 const num = (v: any, max = 1e6) => (Number.isInteger(v) && v >= 0 && v <= max ? v : null);
 
@@ -195,6 +195,7 @@ async function registrar(jug: any, ses: any, lista: any) {
         if (motivo && e.tipo === 'muerto_pelea') continue;
         if (motivo) datos.no_cuenta = motivo;
       }
+      if (e.tipo === 'sobrenivel') { datos.tope = num(d.tope, 100); datos.lider = nombreEntrenador(num(d.de, 2000) ?? 0, gen); }
       if (e.tipo === 'no_capturado') datos.resultado = ['debilitado', 'escapado', 'reinicio', 'cierre'].includes(d.resultado) ? d.resultado : 'escapado';
     } else if (e.tipo === 'medalla') {
       const nuevas = (Array.isArray(d.nuevas) ? d.nuevas : []).filter((n: any) => num(n, 23) !== null).slice(0, 16);

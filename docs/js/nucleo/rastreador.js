@@ -1,8 +1,9 @@
-// Convierte lecturas sucesivas de memoria en sucesos: inicial, salvajes, capturas, muertes, muertos que pelean, combates, objetos, medallas, reinicios.
+// Convierte lecturas sucesivas de memoria en sucesos: inicial, salvajes, capturas, muertes, muertos que pelean, los que pasan del level cap, combates, objetos, medallas, reinicios.
 import { lineaDe } from './lineas.js';
 import { esBall, nombreLugar } from './pk.js';
 import { importante } from './entrenadores.js';
 import { noCuenta } from './muertes.js';
+import { topeDe } from './tope.js';
 const CONFIRMAR = 2;     // lecturas seguidas para dar algo por cierto
 const SUELTO = 3;        // lecturas seguidas con señales de que el combate ha terminado para darlo por acabado
 const PERDER = 4;        // lecturas sin verlo para dar el combate por terminado
@@ -18,10 +19,15 @@ const ficha = m => ({ clave: m.clave, especie: m.especie, nivel: m.nivel ?? m.ni
 // En 5.ª generación el Pokémon de enfrente sigue con toda su vida en memoria aunque caiga. Lo que delata que cayó: con un entrenador,
 // el dinero del premio; con un salvaje, la experiencia, que no se gana al capturar ni al huir.
 const ocultaVida = g => g.gen === 5;
+// Lo que delata que ha peleado entre dos lecturas de la partida: gastar PP o, si acaba de haber un combate, perder vida que no sea por veneno
+const gastaPP = (a, m) => m.movs.some((v, i) => v && v === a.movs[i] && m.pps[i] < a.pps[i]);
+const pierdeVida = (a, m) => m.ps < a.ps && !m.envenenado && !a.envenenado;
+// Cómo estaba la partida al empezar un combate: la medalla y los niveles que se ganen en él no cambian su level cap
+const puntoDe = g => ({ perfil: g.perfil, insignias: g.insignias, liga: g.liga, niveles: new Map(g.equipo.map(m => [m.clave, m.nivel])) });
 const experiencia = g => new Map(g.equipo.map(m => [m.clave, m.exp]));
 
 export class Rastreador {
-  constructor({ propios = [], especies = [], muertos = [], perdonados = [], reglas = null, medallas = null, balls = false, rutas = [], segundas = [], emitir, alLlegar = () => {} }) {
+  constructor({ propios = [], especies = [], muertos = [], perdonados = [], reglas = null, topes = null, medallas = null, balls = false, rutas = [], segundas = [], emitir, alLlegar = () => {} }) {
     this.propios = new Set(propios);
     this.muertos = new Set(muertos);
     this.reglas = reglas;            // qué muertes cuentan (muertes.js). Sin reglas, todas
@@ -29,6 +35,10 @@ export class Rastreador {
     this.recientes = new Map();      // muertos en este combate: el juego aún no ha pasado a la partida cómo acabó
     this.dentro = new Map();         // muertos que llevan en el equipo, tal como estaban en la lectura anterior
     this.delatados = new Set();      // muertos de los que ya se ha avisado en este combate
+    this.topes = topes;              // nivel más alto de cada líder y miembro del Alto Mando (rom.js). Sin él no se mira el level cap
+    this.pelea = null;               // el último combate, hasta que empieza otro o el jugador se aleja
+    this.pasados = new Set();        // los que pasan del level cap de los que ya se ha avisado en ese combate
+    this.previos = new Map();        // el equipo y sus copias en la memoria, como estaban en la lectura anterior
     this.fueraDeCombate = 0;
     this.lineas = new Set(especies.map(lineaDe));   // líneas evolutivas que ya ha tenido, también de los muertos: no gastan ruta salvo que las capture
     this.medallas = medallas;
@@ -77,6 +87,7 @@ export class Rastreador {
     const equipo = new Map(general.equipo.map(m => [m.clave, m]));
     this.#inicial(general);
     this.#muertosQuePelean(equipo, mons, general);
+    this.#sobreNivel(equipo, mons, general);
     this.#muertes(equipo, mons, general);
     this.#combates(equipo, mons, general, rivales);
     this.#objetos(general);
@@ -151,7 +162,7 @@ export class Rastreador {
     for (const m of nuevos) { this.rivales.set(m.clave, true); this.dudosos.delete(m.clave); }
     while (this.rivales.size > 200) this.rivales.delete(this.rivales.keys().next().value);
     const claves = new Set(nuevos.map(m => m.clave));
-    this.combate = { claves, vivos: new Set(claves), lugar: g.lugar, pos: g.pos, edad: 0, ausente: 0, suelto: 0, perdido: false, quienes, dinero: g.dinero, tiempo: g.tiempo };
+    this.combate = { claves, vivos: new Set(claves), lugar: g.lugar, pos: g.pos, edad: 0, ausente: 0, suelto: 0, perdido: false, quienes, dinero: g.dinero, tiempo: g.tiempo, punto: puntoDe(g) };
     this.emitir('combate', { ...(quienes.length && { entrenadores: quienes }), rivales: nuevos.slice(0, 12).map(m => ({ especie: m.especie, nivel: m.nivel })), lugar: g.lugar, gen: g.gen });
   }
   #saldo(c, g) { return c.perdido ? 'perdido' : c.vivos.size && !(ocultaVida(g) && g.dinero > c.dinero) ? 'terminado' : 'ganado'; }
@@ -222,12 +233,35 @@ export class Rastreador {
       if (this.recientes.has(k)) { if (m.ps === 0 || (!reciente && g.pos !== this.recientes.get(k))) this.recientes.delete(k); continue; }
       const a = antes.get(k);
       if (!a || !(a.m.ps > 0) || this.delatados.has(k) || noCuenta(g, this.reglas)) continue;
-      const mueve = m.movs.some((v, i) => v && v === a.m.movs[i] && m.pps[i] < a.m.pps[i]);
-      const sufre = reciente && m.ps < a.m.ps && !m.envenenado && !a.m.envenenado;
+      const mueve = gastaPP(a.m, m), sufre = reciente && pierdeVida(a.m, m);
       const cae = reciente && [...copias].some(([dir, ps]) => ps === 0 && a.copias.get(dir) > 0);
       if (!mueve && !sufre && !cae) continue;
       this.delatados.add(k);
       this.emitir('muerto_pelea', { ...ficha(m), lugar: g.lugar, medallas: g.medallas, liga: !!g.liga });
+    }
+  }
+
+  /** Avisa si combate un Pokémon que ya empezó por encima del level cap: los niveles que suba en ese combate no cuentan. Se nota al momento si sus
+      copias del combate pierden PP o vida por debajo de lo que dice la partida, y si no, al acabar, cuando la partida lo recoge. */
+  #sobreNivel(equipo, mons, g) {
+    if (!this.topes) return;
+    const ahora = this.combate || [...this.salvajes.values()].at(-1), reciente = this.fueraDeCombate < PERDER;
+    if (ahora && ahora !== this.pelea) { this.pelea = ahora; this.pasados.clear(); }
+    else if (!ahora && !reciente && this.pelea?.pos !== g.pos) { this.pelea = null; this.pasados.clear(); }
+    const antes = this.previos; this.previos = new Map();
+    for (const [k, m] of equipo) {
+      if (m.esHuevo) continue;
+      const copias = new Map(mons.filter(x => x.clave === k && x.ps !== null).map(x => [x.dir, x]));
+      this.previos.set(k, { m, copias });
+      const a = antes.get(k); if (!a || this.pasados.has(k)) continue;
+      // Una copia vieja puede ponerse al día y bajar sin que haya peleado: por eso tiene que quedar también por debajo de la partida
+      const enDirecto = ahora && [...copias].some(([dir, c]) => { const v = a.copias.get(dir); return v && ((c.ps < v.ps && c.ps < m.ps) || (gastaPP(v, c) && gastaPP(m, c))); });
+      if (!enDirecto && !gastaPP(a.m, m) && !(reciente && pierdeVida(a.m, m))) continue;
+      const punto = this.pelea?.punto || puntoDe(this.ultimo), tope = topeDe(this.topes, punto, this.pelea?.quienes);
+      const nivel = Math.min(a.m.nivel, punto.niveles.get(k) ?? 100);
+      if (!tope || nivel <= tope.nivel) continue;
+      this.pasados.add(k);
+      this.emitir('sobrenivel', { ...ficha(m), nivel, tope: tope.nivel, de: tope.de, lugar: g.lugar });
     }
   }
 
@@ -258,7 +292,7 @@ export class Rastreador {
       this.posibles.delete(k);
       const ruta = nombreLugar(g.lugar, g.gen), cuenta = this.balls && !!ruta, libre = cuenta && !this.gastadas.has(ruta);
       const segunda = cuenta && !libre && this.segundas.get(ruta) === m.especie, repetido = libre && this.lineas.has(lineaDe(m.especie)), primero = segunda || (libre && !repetido);
-      this.salvajes.set(k, { m, cuenta, repetido, primero, lugar: g.lugar, pos: g.pos, ausente: 0, cero: 0, edad: 0, nuevo: true, tiempo: g.tiempo, exp: experiencia(g) });
+      this.salvajes.set(k, { m, cuenta, repetido, primero, lugar: g.lugar, pos: g.pos, ausente: 0, cero: 0, edad: 0, nuevo: true, tiempo: g.tiempo, exp: experiencia(g), punto: puntoDe(g) });
       nuevo = true;
       if (primero) { this.gastadas.add(ruta); this.segundas.delete(ruta); }
       this.emitir('salvaje', { ...ficha(m), lugar: g.lugar, ...(primero && { primero }), ...(segunda && { segunda }), ...(repetido && { repetido }) });
@@ -298,6 +332,7 @@ export class Rastreador {
     for (const [k, s] of this.salvajes) this.#cerrar(k, s, 'reinicio');
     this.#acabar('reinicio');
     this.recientes.clear(); this.dentro.clear(); this.delatados.clear();
+    this.pelea = null; this.pasados.clear(); this.previos.clear();
     this.posibles.clear(); this.caidos.clear(); this.dudosos.clear();
     this.bolsa = this.porVer = this.vencidos = null; this.acabados = [];
     if (this.empezando && this.propios.size <= 1) { this.propios.clear(); this.lineas.clear(); }   // puede elegir otro inicial

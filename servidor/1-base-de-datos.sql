@@ -294,7 +294,7 @@ grant select on public.clasificacion, public.clasificacion_capturas to authentic
 create or replace view public.notificaciones with (security_invoker = true) as
   select e.*, exists (select 1 from public.notificaciones_leidas l where l.evento = e.id and l.admin = auth.uid()) as leida
   from public.eventos e
-  where e.tipo in ('muerto_pelea', 'sin_guardar')
+  where e.tipo in ('muerto_pelea', 'sobrenivel', 'sin_guardar')
      or (e.tipo = 'partida_guardada' and e.datos->'avisos' is not null and e.datos->'avisos' <> '[]'::jsonb)
      or (e.tipo = 'captura' and e.datos->>'fuera' = 'true')
      or (e.tipo = 'carta_usada' and e.datos->>'manual' = 'true');

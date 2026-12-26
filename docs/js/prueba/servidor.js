@@ -1787,7 +1787,7 @@ async function iniciar(jug, c) {
     ...v
   };
 }
-var TIPOS = /* @__PURE__ */ new Set(["salvaje", "captura", "no_capturado", "muerte", "muerto_pelea", "medalla", "reinicio", "inicial", "combate", "combate_fin", "objeto", "poke_balls"]);
+var TIPOS = /* @__PURE__ */ new Set(["salvaje", "captura", "no_capturado", "muerte", "muerto_pelea", "sobrenivel", "medalla", "reinicio", "inicial", "combate", "combate_fin", "objeto", "poke_balls"]);
 var FINALES = ["ganado", "perdido", "terminado", "reinicio", "cierre"];
 var num2 = (v, max = 1e6) => Number.isInteger(v) && v >= 0 && v <= max ? v : null;
 var entrenadores = (d) => (Array.isArray(d.entrenadores) ? d.entrenadores : []).map((n) => num2(n, 2e3)).filter((n) => n).slice(0, 2);
@@ -1820,6 +1820,10 @@ async function registrar(jug, ses, lista) {
         const motivo = noCuenta({ medallas: num2(d.medallas, 24) ?? jug.medallas, liga: d.liga === true }, reglas);
         if (motivo && e.tipo === "muerto_pelea") continue;
         if (motivo) datos.no_cuenta = motivo;
+      }
+      if (e.tipo === "sobrenivel") {
+        datos.tope = num2(d.tope, 100);
+        datos.lider = nombreEntrenador(num2(d.de, 2e3) ?? 0, gen);
       }
       if (e.tipo === "no_capturado") datos.resultado = ["debilitado", "escapado", "reinicio", "cierre"].includes(d.resultado) ? d.resultado : "escapado";
     } else if (e.tipo === "medalla") {

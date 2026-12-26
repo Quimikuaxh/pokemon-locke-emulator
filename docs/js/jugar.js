@@ -5,6 +5,10 @@ import { leerRom, recordarRom, olvidarRom, huella } from './almacen.js';
 import { montarRom } from './randomizado.js';
 import { arrancar } from './emulador.js';
 import { Rastreador } from './nucleo/rastreador.js';
+import { leerNiveles } from './nucleo/rom.js';
+import { conTope } from './nucleo/tope.js';
+import { nombreEspecie } from './nucleo/pk.js';
+import { nombreEntrenador } from './nucleo/entrenadores.js';
 import { analizarPartida } from './nucleo/partida.js';
 import { crearPar, recibirLlave, cifrar, descifrar } from './nucleo/cifrado.js';
 import { crearAvisos } from './avisos.js';
@@ -117,6 +121,8 @@ async function jugar(sitio, p, llave) {
   pintarEstado();
 
   const inicial = p.partida ? await flujo(await descifrar(llave, p.partida, p.sesion, 'bajar'), new DecompressionStream('gzip')) : null;
+  let topes = null;
+  try { topes = leerNiveles(sitio[0], p.perfil, conTope(p.perfil)); } catch (e) { console.error(e); }   // sin ellos se juega igual, sin level cap
   let juego;
   try { juego = await arrancar({ contenedor: caja, rom: sitio.pop(), partida: inicial, turbo: p.turbo }); }
   catch (e) { telon.replaceChildren(h('div', {}, 'No se ha podido arrancar el juego: ' + e.message)); despedir('cerrar', { sesion: p.sesion }); throw e; }
@@ -126,11 +132,12 @@ async function jugar(sitio, p, llave) {
   /* ── Sucesos ── */
   let cola = [], enviando = false, ultimoEnvio = Date.now(), enOverlay = null;   // enOverlay: el equipo que ya enseña su overlay de OBS
   let contaba = null, quitarRuta = () => {};
-  const rastro = new Rastreador({ propios: p.propios, especies: p.especies, muertos: p.muertos, perdonados: p.perdonados, reglas: p.reglas, medallas: p.medallas, balls: p.balls, rutas: p.rutas, segundas: p.segundas, alLlegar: rutaNueva, emitir: (tipo, datos) => {
+  const rastro = new Rastreador({ propios: p.propios, especies: p.especies, muertos: p.muertos, perdonados: p.perdonados, reglas: p.reglas, topes, medallas: p.medallas, balls: p.balls, rutas: p.rutas, segundas: p.segundas, alLlegar: rutaNueva, emitir: (tipo, datos) => {
     cola.push({ uid: uid(), tipo, datos, momento: new Date().toISOString() });
     // El recordatorio de la ruta sobra en cuanto se resuelve el encuentro que contaba
     if (tipo === 'salvaje' && datos.primero) contaba = datos.clave;
     else if ((tipo === 'captura' && datos.primero) || (contaba && datos.clave === contaba && (tipo === 'captura' || tipo === 'no_capturado'))) { contaba = null; quitarRuta(); }
+    if (tipo === 'sobrenivel') avisar({ titulo: 'Has superado el level cap', texto: `${nombreEspecie(datos.especie)} ha combatido a nivel ${datos.nivel} y el máximo es ${datos.tope} (${nombreEntrenador(datos.de, datos.gen)}).`, tipo: 'mal', dura: 15000 });
     if (tipo === 'muerte' && !datos.no_cuenta) vidas.textContent = Math.max(0, +vidas.textContent - 1);
   } });
 

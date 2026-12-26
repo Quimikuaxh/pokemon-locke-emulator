@@ -23,7 +23,7 @@ const VISTAS = {
   publico_config: d => d.config,
   clasificacion: d => d.jugadores.filter(j => j.activo).map(({ correo, ...j }) => { const n = viva(d, j.id).length; return { ...j, vidas_max: j.vidas, muertes: n, vidas: Math.max(j.vidas - n, 0), capturas: d.capturas.filter(c => c.jugador === j.id).length,
     jugando: d.sesiones.some(s => s.jugador === j.id && !s.fin && Date.now() - Date.parse(s.latido) < 18e4) }; }),
-  notificaciones: d => d.eventos.filter(e => ['muerto_pelea', 'sin_guardar'].includes(e.tipo) || (e.tipo === 'partida_guardada' && e.datos.avisos?.length) || (e.tipo === 'captura' && e.datos.fuera) || (e.tipo === 'carta_usada' && e.datos.manual))
+  notificaciones: d => d.eventos.filter(e => ['muerto_pelea', 'sobrenivel', 'sin_guardar'].includes(e.tipo) || (e.tipo === 'partida_guardada' && e.datos.avisos?.length) || (e.tipo === 'captura' && e.datos.fuera) || (e.tipo === 'carta_usada' && e.datos.manual))
     .map(e => ({ ...e, leida: d.notificaciones_leidas.some(l => l.evento === e.id && l.admin === ADMIN) })),
   clasificacion_capturas: d => d.capturas.map(c => ({ ...c, muerto: viva(d, c.jugador).some(m => m.clave === c.clave) }))
 };
