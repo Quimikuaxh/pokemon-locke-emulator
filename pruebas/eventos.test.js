@@ -258,6 +258,15 @@ test('negro: se sabe contra quién se lucha, se gane o se pierda', () => {
   j.paso(8, [rival5(3)], []); assert.equal('entrenadores' in j.suc[0][1], false);   // si no se lee, no se inventa
   assert.deepEqual([60, 53, 11, 132, 100].map(n => nombreEntrenador(n, 5)), ['Rival Bel', 'Rival Cheren', 'Líder Zeo', 'Líder Iris', 'Entrenador n.º 100']);
 });
+test('negro: ganar a un líder no se apunta a los demás de su gimnasio, y cuenta aunque no se dé un paso', () => {
+  const j = negro({ balls: true }), fin = () => j.suc.filter(([t]) => t === 'combate_fin').map(([, d]) => [d.resultado, d.entrenadores]); j.paso(2);
+  j.paso(8, [rival5(1)], [rivalBW(13, 38)]); j.est.dinero = 4680; j.est.medallas = 1; j.est.vencidos = [9, 10]; j.paso(1, [rival5(1)], [rivalBW(13, 38, true)]);
+  assert.deepEqual(fin(), [['ganado', [13]]]); j.suc.length = 0;
+  j.paso(8, [rival5(2)], [rivalBW(21, 38)]); j.est.dinero = 6000; j.paso(4, [rival5(2)], [rivalBW(21, 38, true)]);   // sin marcas y sin moverse
+  assert.deepEqual(fin(), [['ganado', [21]]]); j.suc.length = 0;
+  j.paso(8, [rival5(3)], [rivalBW(100, 38)]); j.est.vencidos = [9, 10, 100]; j.paso(1, [rival5(3)], [rivalBW(100, 38, true)]);   // uno normal: lo dice su marca
+  assert.deepEqual(fin(), [['ganado', [100]]]);
+});
 test('negro: un salvaje debilitado se distingue de uno del que se huye por la experiencia', () => {
   const j = negro({ balls: true }), salvaje = pid => pokemon({ pid, especie: 504, gen: 5 }); j.est.mapa = mapaBW('Ruta 1'); j.paso(2);
   j.paso(8, [salvaje(21)]); j.est.x++; j.paso(1); assert.deepEqual(j.tipos(), ['salvaje', 'no_capturado:escapado']);
