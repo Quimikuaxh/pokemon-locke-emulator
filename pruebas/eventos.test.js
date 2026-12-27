@@ -258,6 +258,25 @@ test('negro: se sabe contra quién se lucha, se gane o se pierda', () => {
   j.paso(8, [rival5(3)], []); assert.equal('entrenadores' in j.suc[0][1], false);   // si no se lee, no se inventa
   assert.deepEqual([60, 53, 11, 132, 100].map(n => nombreEntrenador(n, 5)), ['Rival Bel', 'Rival Cheren', 'Líder Zeo', 'Líder Iris', 'Entrenador n.º 100']);
 });
+test('negro: la copia de la partida que el juego machaca al abrir menús no da victorias falsas', () => {
+  const suc = [], r = new Rastreador({ propios: ['otro'], emitir: t => suc.push(t) }), yo = (o = {}) => pokemon({ pid: 0xAABBCCDD, especie: 498, lugar: 4, gen: 5, ...o }); let antes = null;
+  // El tiempo de juego no avanza en memoria hasta guardar: la buena y la copia empatan
+  const lee = (equipo, medias, basura = [13, 22, 60, 131]) => {
+    const ram = new Uint8Array(0x80000); general(ram, 0x10000, 'bw', { equipo, tiempo: 100 }); general(ram, 0x40000, 'bw', { equipo: [yo()], tiempo: 100, vencidos: basura });
+    if (medias) ram.fill(0, 0x10000 + 0x18E08 + 0x60, 0x10000 + 0x18E08 + 0x88);
+    const x = escanear(ram, 'bw', antes); antes = x.general || antes; r.leer(x); return x;
+  };
+  for (let i = 0; i < 3; i++) assert.equal(lee([yo()], false, []).general.base, 0x10000);
+  for (let i = 0; i < 5; i++) assert.equal(lee([yo()], true).ocupada, true);
+  for (let i = 0; i < 5; i++) assert.equal(lee([yo(), yo({ pid: 0x5555 })], true).ocupada, true);   // recién sacado uno del PC
+  for (let i = 0; i < 5; i++) assert.equal(lee([yo(), yo({ pid: 0x5555 })]).general.base, 0x10000);
+  assert.ok(!suc.includes('combate_fin'), suc.join());
+});
+test('negro: al entrar, si solo se podía leer la copia, se pasa a la buena en cuanto se puede', () => {
+  const yo = pokemon({ pid: 0xAABBCCDD, especie: 498, lugar: 4, gen: 5 }), ram = new Uint8Array(0x80000);
+  general(ram, 0x40000, 'bw', { equipo: [yo], tiempo: 100 }); const copia = escanear(ram, 'bw').general; assert.equal(copia.base, 0x40000);
+  general(ram, 0x10000, 'bw', { equipo: [yo], tiempo: 100 }); assert.equal(escanear(ram, 'bw', copia).general.base, 0x10000);
+});
 test('negro: ganar a un líder no se apunta a los demás de su gimnasio, y cuenta aunque no se dé un paso', () => {
   const j = negro({ balls: true }), fin = () => j.suc.filter(([t]) => t === 'combate_fin').map(([, d]) => [d.resultado, d.entrenadores]); j.paso(2);
   j.paso(8, [rival5(1)], [rivalBW(13, 38)]); j.est.dinero = 4680; j.est.medallas = 1; j.est.vencidos = [9, 10]; j.paso(1, [rival5(1)], [rivalBW(13, 38, true)]);

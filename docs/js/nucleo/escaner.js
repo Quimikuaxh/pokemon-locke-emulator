@@ -52,9 +52,11 @@ export function escanear(ram, idPerfil, antes = null) {
     g.base = base; copias.push(g);
     if (!general || g.tiempo > general.tiempo) general = g;   // si hay copias, la más reciente
   }
-  // Si lo que sale es otra copia más antigua (la que el juego deja al continuar), también se mira si la buena sigue en su sitio: en pausa puede quedarse a medio cifrar
-  const g = antes && (!general || (general.base !== antes.base && general.tiempo < antes.tiempo)) ? leerGeneral(ram, antes.base, idPerfil, true) : null;
-  const ocupada = !!g && g.tid === antes.tid && g.sid === antes.sid && g.numEquipo === antes.numEquipo && Math.abs(g.tiempo - antes.tiempo) < 60;
+  // Si lo que sale es otra copia (la que el juego deja al continuar), también se mira si la buena sigue en su sitio: en pausa puede quedarse a medio
+  // cifrar. En Negro/Blanco el tiempo no avanza hasta guardar, así que empatan; la copia va detrás y el juego la machaca al abrir menús.
+  const otra = general && antes && general.base !== antes.base && (general.tiempo < antes.tiempo || (general.tiempo === antes.tiempo && general.base > antes.base));
+  const g = antes && (!general || otra) ? leerGeneral(ram, antes.base, idPerfil, true) : null;
+  const ocupada = !!g && g.tid === antes.tid && g.sid === antes.sid && g.numEquipo >= 1 && g.numEquipo <= 6 && Math.abs(g.tiempo - antes.tiempo) < 60;
   if (ocupada) general = null;
   // El juego deja en memoria las dos copias del cartucho, y en la anterior un Pokémon puede seguir a 0 PS después de revivirlo: lo de dentro no cuenta
   const deOtra = m => copias.some(c => c !== general && m.dir >= c.base + P.equipo && m.dir < c.base + P.equipo + 6 * tam);
