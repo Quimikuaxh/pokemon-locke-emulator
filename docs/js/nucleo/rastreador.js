@@ -22,18 +22,19 @@ const ocultaVida = g => g.gen === 5;
 // Lo que delata que ha peleado entre dos lecturas de la partida: gastar PP o, si acaba de haber un combate, perder vida que no sea por veneno
 const gastaPP = (a, m) => m.movs.some((v, i) => v && v === a.movs[i] && m.pps[i] < a.pps[i]);
 const pierdeVida = (a, m) => m.ps < a.ps && !m.envenenado && !a.envenenado;
-// Cómo estaba la partida al empezar un combate: la medalla y los niveles que se ganen en él no cambian su level cap
 /** HeartGold/SoulSilver guarda al entrar en el Salón de la Fama y, tras los créditos, se reinicia solo: el reloj vuelve a la hora de ese guardado,
     pero no se pierde nada. El dinero lo distingue de reiniciar allí antes de que guarde, que sí pierde lo ganado al Campeón. */
 const SALON = '306:';
 const trasCreditos = (antes, g) => g.perfil === 'hgss' && antes.pos.startsWith(SALON) && antes.liga && g.liga && g.dinero === antes.dinero;
+// Cómo estaba la partida al empezar un combate: la medalla y los niveles que se ganen en él no cambian su level cap
 const puntoDe = g => ({ perfil: g.perfil, insignias: g.insignias, liga: g.liga, niveles: new Map(g.equipo.map(m => [m.clave, m.nivel])) });
 const experiencia = g => new Map(g.equipo.map(m => [m.clave, m.exp]));
 
 export class Rastreador {
-  constructor({ propios = [], especies = [], muertos = [], perdonados = [], reglas = null, topes = null, medallas = null, balls = false, rutas = [], segundas = [], emitir, alLlegar = () => {} }) {
+  constructor({ propios = [], especies = [], muertos = [], perdonados = [], reglas = null, topes = null, medallas = null, balls = false, rutas = [], segundas = [], desde = null, emitir, alLlegar = () => {} }) {
     this.propios = new Set(propios);
     this.muertos = new Set(muertos);
+    this.desde = desde;              // la partida con la que se entra: { tid, sid, tiempo }
     this.reglas = reglas;            // qué muertes cuentan (muertes.js). Sin reglas, todas
     this.perdonados = new Map(perdonados.map(k => [k, 0]));   // cayeron cuando no contaba y aún no se los ha visto recuperados
     this.recientes = new Map();      // muertos en este combate: el juego aún no ha pasado a la partida cómo acabó
@@ -76,6 +77,8 @@ export class Rastreador {
       if (this.ultimo && ++this.sinPartida === PERDER) this.#reinicio(null);
       return;
     }
+    // Al arrancar puede verse antes la copia anterior del cartucho: lo que cambia de una a otra no acaba de pasar
+    const d = this.desde; if (d && general.tid === d.tid && general.sid === d.sid && general.tiempo < d.tiempo) return;
     // Al continuar, el juego deja en memoria la copia recién leída. Si justo no se puede leer la buena, sale esa: no es un reinicio
     if (this.ultimo && general.base !== this.ultimo.base && general.tiempo < this.ultimo.tiempo && ++this.viejas < VIEJA) return;
     this.viejas = 0;

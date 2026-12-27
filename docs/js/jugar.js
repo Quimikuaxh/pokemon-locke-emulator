@@ -121,6 +121,7 @@ async function jugar(sitio, p, llave) {
   pintarEstado();
 
   const inicial = p.partida ? await flujo(await descifrar(llave, p.partida, p.sesion, 'bajar'), new DecompressionStream('gzip')) : null;
+  const cargada = inicial && analizarPartida(inicial, p.perfil);
   let topes = null;
   try { topes = leerNiveles(sitio[0], p.perfil, conTope(p.perfil)); } catch (e) { console.error(e); }   // sin ellos se juega igual, sin level cap
   let juego;
@@ -132,7 +133,7 @@ async function jugar(sitio, p, llave) {
   /* ── Sucesos ── */
   let cola = [], enviando = false, ultimoEnvio = Date.now(), enOverlay = null;   // enOverlay: el equipo que ya enseña su overlay de OBS
   let contaba = null, quitarRuta = () => {};
-  const rastro = new Rastreador({ propios: p.propios, especies: p.especies, muertos: p.muertos, perdonados: p.perdonados, reglas: p.reglas, topes, medallas: p.medallas, balls: p.balls, rutas: p.rutas, segundas: p.segundas, alLlegar: rutaNueva, emitir: (tipo, datos) => {
+  const rastro = new Rastreador({ propios: p.propios, especies: p.especies, muertos: p.muertos, perdonados: p.perdonados, reglas: p.reglas, topes, medallas: p.medallas, balls: p.balls, rutas: p.rutas, segundas: p.segundas, desde: cargada, alLlegar: rutaNueva, emitir: (tipo, datos) => {
     cola.push({ uid: uid(), tipo, datos, momento: new Date().toISOString() });
     // El recordatorio de la ruta sobra en cuanto se resuelve el encuentro que contaba
     if (tipo === 'salvaje' && datos.primero) contaba = datos.clave;
@@ -170,7 +171,7 @@ async function jugar(sitio, p, llave) {
   /* ── Partida: se sube cuando cambia y lleva dos lecturas quieta ── */
   // Mientras el juego escribe un guardado, el chip pasa segundos quieto y válido con la partida de antes: se nota en que el tiempo jugado no
   // ha cambiado. No se sube, salvo que siga así mucho rato (el juego también guarda ahí cosas que no son la partida).
-  let enServidor = inicial ? resumen(inicial) : null, anterior = null, quietas = 0, tiempoServidor = inicial ? analizarPartida(inicial, p.perfil).tiempo : null;
+  let enServidor = inicial ? resumen(inicial) : null, anterior = null, quietas = 0, tiempoServidor = cargada ? cargada.tiempo : null;
   const LARGO = 24;   // lecturas de 2,5 s: un minuto
   const escribiendo = a => a.motivo === 'a medio guardar' || (a.valida && a.tiempo === tiempoServidor && quietas < LARGO);
   function mirarChip() {

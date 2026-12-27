@@ -339,6 +339,7 @@ function escanear(ram, idPerfil, antes2 = null) {
     i += (TAM_CAJA >> 1) - 2;
   }
   let general = null;
+  const copias = [];
   for (const dir of [...mons.filter((m) => m.ps !== null).map((m) => m.dir), ...claros]) {
     const base = dir - P.equipo;
     if (base < 0) continue;
@@ -349,12 +350,14 @@ function escanear(ram, idPerfil, antes2 = null) {
     const g2 = leerGeneral(ram, base, idPerfil, true);
     if (!g2.coherente || !g2.equipo.some((q) => q.tid === g2.tid && q.sid === g2.sid)) continue;
     g2.base = base;
+    copias.push(g2);
     if (!general || g2.tiempo > general.tiempo) general = g2;
   }
   const g = antes2 && (!general || general.base !== antes2.base && general.tiempo < antes2.tiempo) ? leerGeneral(ram, antes2.base, idPerfil, true) : null;
   const ocupada = !!g && g.tid === antes2.tid && g.sid === antes2.sid && g.numEquipo === antes2.numEquipo && Math.abs(g.tiempo - antes2.tiempo) < 60;
   if (ocupada) general = null;
-  return { general, ocupada, mons, rivales: P.rivales && general ? RIVALES[P.rivales](ram) : [] };
+  const deOtra = (m) => copias.some((c) => c !== general && m.dir >= c.base + P.equipo && m.dir < c.base + P.equipo + 6 * tam);
+  return { general, ocupada, mons: general ? mons.filter((m) => !deOtra(m)) : mons, rivales: P.rivales && general ? RIVALES[P.rivales](ram) : [] };
 }
 function rivalesBW(ram) {
   const w = new Uint32Array(ram.buffer, ram.byteOffset, ram.byteLength >> 2), r = /* @__PURE__ */ new Set();

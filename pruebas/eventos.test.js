@@ -111,6 +111,17 @@ test('una copia vieja de la partida en la memoria no es un reinicio', () => {
   for (let i = 0; i < 12; i++) j.r.leer(escanear(vieja, 'hgss')); assert.deepEqual(j.tipos(), ['reinicio']);   // si se queda, sí
 });
 
+test('uno revivido no vuelve a morir por la copia anterior del cartucho, y si cae de verdad sí', () => {
+  const suc = [], lee = (tiempo, ps, viva = true) => {
+    const ram = new Uint8Array(0x80000), g = (base, t, vida) => general(ram, base, 'hgss', { equipo: [mio(), mio({ pid: 0x77, especie: 19, ps: vida })], tiempo: t, mapa: 5, mochila: t < 500 ? {} : { 17: 3 } });
+    g(0x40000, 400, 0); if (viva) { g(0x60000, 1077, 18); g(0x10000, tiempo, ps); } r.leer(escanear(ram, 'hgss'));
+  };
+  const r = new Rastreador({ propios: ['otro'], balls: true, desde: { tid: 12345, sid: 54321, tiempo: 1077 }, emitir: (t, d) => suc.push([t, d.especie ?? d.objeto]) });
+  for (let i = 0; i < 3; i++) lee(0, 0, false);   // al arrancar puede verse sola la anterior
+  for (let i = 0; i < 8; i++) lee(1077 + i, 18); assert.deepEqual(suc, []); assert.equal(r.ultimo.tiempo, 1084);
+  for (let i = 0; i < 3; i++) lee(1090 + i, 0); assert.deepEqual(suc, [['muerte', 19]]);
+});
+
 test('tras los créditos de la liga el juego se reinicia solo y no se apunta', () => {
   const salon = (o = {}) => { const j = juego({ balls: true }); Object.assign(j.est, { tiempo: 1485, mapa: 306, liga: true, dinero: 28200, ...o }); j.paso(3); j.est.tiempo = 1676; j.paso(3); j.tipos(); return j; };
   let j = salon(); j.est.tiempo = 1485; j.paso(20); j.est.mapa = 64; j.paso(5); assert.deepEqual(j.tipos(), []); assert.equal(j.r.ultimo.tiempo, 1510);

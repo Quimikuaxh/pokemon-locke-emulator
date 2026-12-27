@@ -39,7 +39,7 @@ export function escanear(ram, idPerfil, antes = null) {
     i += (TAM_CAJA >> 1) - 2;
   }
   // ¿Dónde está el bloque de la partida? Donde haya un equipo cuyo entrenador cuadre.
-  let general = null;
+  let general = null; const copias = [];
   for (const dir of [...mons.filter(m => m.ps !== null).map(m => m.dir), ...claros]) {
     const base = dir - P.equipo;
     if (base < 0) continue;
@@ -49,14 +49,16 @@ export function escanear(ram, idPerfil, antes = null) {
     if (n < 1 || n > 6) continue;
     const g = leerGeneral(ram, base, idPerfil, true);
     if (!g.coherente || !g.equipo.some(q => q.tid === g.tid && q.sid === g.sid)) continue;
-    g.base = base;
+    g.base = base; copias.push(g);
     if (!general || g.tiempo > general.tiempo) general = g;   // si hay copias, la más reciente
   }
   // Si lo que sale es otra copia más antigua (la que el juego deja al continuar), también se mira si la buena sigue en su sitio: en pausa puede quedarse a medio cifrar
   const g = antes && (!general || (general.base !== antes.base && general.tiempo < antes.tiempo)) ? leerGeneral(ram, antes.base, idPerfil, true) : null;
   const ocupada = !!g && g.tid === antes.tid && g.sid === antes.sid && g.numEquipo === antes.numEquipo && Math.abs(g.tiempo - antes.tiempo) < 60;
   if (ocupada) general = null;
-  return { general, ocupada, mons, rivales: P.rivales && general ? RIVALES[P.rivales](ram) : [] };
+  // El juego deja en memoria las dos copias del cartucho, y en la anterior un Pokémon puede seguir a 0 PS después de revivirlo: lo de dentro no cuenta
+  const deOtra = m => copias.some(c => c !== general && m.dir >= c.base + P.equipo && m.dir < c.base + P.equipo + 6 * tam);
+  return { general, ocupada, mons: general ? mons.filter(m => !deOtra(m)) : mons, rivales: P.rivales && general ? RIVALES[P.rivales](ram) : [] };
 }
 
 /** En Negro/Blanco, números de los entrenadores del combate en curso. El juego reserva para cada uno un bloque de 0x44 bytes con la
