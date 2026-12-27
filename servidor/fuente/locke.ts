@@ -5,7 +5,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { analizarPartida, PERFILES } from '../../docs/js/nucleo/partida.js';
 import { comparar } from '../../docs/js/nucleo/comparar.js';
 import { aB64, cifrar, deB64, descifrar, entregarLlave, llaveDeSesion } from '../../docs/js/nucleo/cifrado.js';
-import { crearCartas, limpiarObjetos, limpiarRarezas, limpiarPorEntrenador } from './cartas.ts';
+import { crearCartas, deArchivo, enAlgunJuego, limpiarObjetos, limpiarRarezas, limpiarPorEntrenador, TODOS_PREMIABLES } from './cartas.ts';
+import { DE_AJUSTES, DE_COFRE, DE_PREMIOS } from '../../docs/js/nucleo/configuracion.js';
 import { crearOverlay } from './overlay.ts';
 import { noCuenta, reglasMuertes } from '../../docs/js/nucleo/muertes.js';
 import { nombreEntrenador, cargoEntrenador, nombreMedalla } from '../../docs/js/nucleo/entrenadores.js';
@@ -471,6 +472,30 @@ async function sinRepetir(nick: string | null, correo: string) {
   if (otro) throw new Fallo(400, `Ese correo ya es de ${otro.nick}`);
 }
 
+/** Los ajustes que vienen, comprobados. archivo: vienen de uno descargado, quizá con otro juego, así que lo que depende de él vale si vale en alguno. */
+async function limpiarAjustes(c: any, archivo?: { juego: any }) {
+  const x: any = {}, mal = (m: string): never => { throw new Fallo(400, m); };
+  if (c.titulo !== undefined) { x.titulo = String(c.titulo).trim().slice(0, 60); if (!x.titulo) throw new Fallo(400, 'Falta el título'); }
+  if (c.vidas_iniciales !== undefined) x.vidas_iniciales = entero(c.vidas_iniciales, 0, 999);
+  if (c.perfil !== undefined) { if (!(PERFILES as any)[c.perfil]) throw new Fallo(400, 'Juego no compatible'); x.perfil = c.perfil; }
+  if (c.rom_sha256 !== undefined) { if (!/^[0-9a-f]{64}$/.test(c.rom_sha256)) throw new Fallo(400, 'Huella no válida'); x.rom_sha256 = c.rom_sha256; x.rom_nombre = String(c.rom_nombre || '').slice(0, 120); }
+  if (c.objetos_iniciales !== undefined) {
+    const limpia = (p: string) => limpiarObjetos(c.objetos_iniciales, p, mal, 20, 999), perfil = x.perfil ?? (await q(db.from('config').select('perfil').single())).perfil;
+    if (!archivo && !perfil) mal('Antes hay que elegir la ROM del locke');
+    x.objetos_iniciales = archivo ? enAlgunJuego(archivo.juego, limpia) : limpia(perfil);
+  }
+  if (c.premios_entrenadores !== undefined) {
+    const cfg = await q(db.from('config').select('perfil, premios_entrenadores').single());
+    x.premios_entrenadores = limpiarPorEntrenador(c.premios_entrenadores, x.perfil ?? cfg.perfil, mal, archivo ? TODOS_PREMIABLES : (cfg.premios_entrenadores || []).map((r: any) => r.e));
+  }
+  if (c.cofre_cartas !== undefined) x.cofre_cartas = entero(c.cofre_cartas, 1, 10);
+  if (c.cofre_rarezas !== undefined) x.cofre_rarezas = limpiarRarezas(c.cofre_rarezas, mal);
+  for (const k of ['medalla_tiradas', 'medalla_intercambios']) if (c[k] !== undefined) x[k] = entero(c[k], 0, 10);
+  if (c.muertes_desde !== undefined) x.muertes_desde = entero(c.muertes_desde, 0, 8);
+  for (const k of ['turbo', 'bloquear_sin_vidas', 'abierto', 'muertes_hasta_liga', 'wonder_legendarios']) if (c[k] !== undefined) x[k] = c[k] === true;
+  return x;
+}
+
 const ADMIN: Record<string, (c: any, quien: string) => Promise<unknown>> = {
   async admin_leidas(c, quien) {
     const ids = (Array.isArray(c.eventos) ? c.eventos : []).slice(0, 500).filter((n: any) => Number.isSafeInteger(n) && n > 0);
@@ -487,23 +512,20 @@ const ADMIN: Record<string, (c: any, quien: string) => Promise<unknown>> = {
   },
   async admin_refrescar() { await q(db.rpc('cerrar_caducadas')); return { ok: true }; },
   async admin_config(c) {
-    const x: any = {};
-    if (c.titulo !== undefined) { x.titulo = String(c.titulo).trim().slice(0, 60); if (!x.titulo) throw new Fallo(400, 'Falta el título'); }
-    if (c.vidas_iniciales !== undefined) x.vidas_iniciales = entero(c.vidas_iniciales, 0, 999);
-    if (c.perfil !== undefined) { if (!(PERFILES as any)[c.perfil]) throw new Fallo(400, 'Juego no compatible'); x.perfil = c.perfil; }
-    if (c.rom_sha256 !== undefined) { if (!/^[0-9a-f]{64}$/.test(c.rom_sha256)) throw new Fallo(400, 'Huella no válida'); x.rom_sha256 = c.rom_sha256; x.rom_nombre = String(c.rom_nombre || '').slice(0, 120); }
-    if (c.objetos_iniciales !== undefined) {
-      const perfil = x.perfil ?? (await q(db.from('config').select('perfil').single())).perfil; if (!perfil) throw new Fallo(400, 'Antes hay que elegir la ROM del locke');
-      x.objetos_iniciales = limpiarObjetos(c.objetos_iniciales, perfil, m => { throw new Fallo(400, m); }, 20, 999);
-    }
-    if (c.premios_entrenadores !== undefined) x.premios_entrenadores = limpiarPorEntrenador(c.premios_entrenadores, x.perfil ?? (await q(db.from('config').select('perfil').single())).perfil, m => { throw new Fallo(400, m); });
-    if (c.cofre_cartas !== undefined) x.cofre_cartas = entero(c.cofre_cartas, 1, 10);
-    if (c.cofre_rarezas !== undefined) x.cofre_rarezas = limpiarRarezas(c.cofre_rarezas, m => { throw new Fallo(400, m); });
-    for (const k of ['medalla_tiradas', 'medalla_intercambios']) if (c[k] !== undefined) x[k] = entero(c[k], 0, 10);
-    if (c.muertes_desde !== undefined) x.muertes_desde = entero(c.muertes_desde, 0, 8);
-    for (const k of ['turbo', 'bloquear_sin_vidas', 'abierto', 'muertes_hasta_liga', 'wonder_legendarios']) if (c[k] !== undefined) x[k] = c[k] === true;
+    const x = await limpiarAjustes(c);
     if (Object.keys(x).length) await q(db.from('config').update(x).eq('id', 1));
     return { ok: true };
+  },
+  /** Carga un archivo de configuración. Se comprueba entero antes de guardar nada. */
+  async admin_importar(c) {
+    const mal = (m: string): never => { throw new Fallo(400, m); }, de = (o: any, claves: string[]) => Object.fromEntries(claves.filter(k => o?.[k] !== undefined).map(k => [k, o[k]]));
+    const cartas = c.cartas && deArchivo(c.cartas, 'cartas', mal), ruleta = c.ruleta && deArchivo(c.ruleta, 'ruleta', mal);
+    const x = await limpiarAjustes({ ...de(c.cofre, DE_COFRE), ...de(c.premios, DE_PREMIOS), ...de(c.ajustes, DE_AJUSTES) }, { juego: c.juego });
+    const n: any = {};
+    if (cartas?.length) n.cartas = await CARTAS.importar('cartas', cartas, c.sustituir === true);
+    if (ruleta?.length) n.ruleta = await CARTAS.importar('ruleta', ruleta, c.sustituir === true);
+    if (Object.keys(x).length) await q(db.from('config').update(x).eq('id', 1));
+    return n;
   },
   async admin_crear_jugador(c) {
     const nick = nombreDe(c.nick), correo = correoDe(c.correo);

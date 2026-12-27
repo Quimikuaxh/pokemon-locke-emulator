@@ -79,7 +79,7 @@ La web se usa por ediciones: se juega un locke, se termina y el siguiente empiez
   - *Partidas*: las `.sav` que se conservan de cada jugador
   - *Jugadores*: nombre, correo, vidas, medallas y tiempo, en `.csv`
   - *ROM randomizadas*: un parche `.bps` por jugador. Con la ROM del locke y un programa como Floating IPS sale su `.nds`. Enteras serían varios GB
-- **Empezar otro locke**: borra jugadores y sus cuentas, partidas, ROM randomizadas y registro. Se conservan los administradores (aunque también jugaran) y los ajustes, menos la ROM, que se elige de nuevo. No se puede deshacer y pide escribir el título del locke. Si se corta a medias, se repite. Las copias diarias tampoco sustituyen a la exportación: caducan a los 14 días.
+- **Empezar otro locke**: borra jugadores y sus cuentas, partidas, ROM randomizadas y registro. Se conservan los administradores (aunque también jugaran), las cartas, la ruleta y los ajustes, menos la ROM, que se elige de nuevo (ver «Cartas y ruleta de un locke a otro»). No se puede deshacer y pide escribir el título del locke. Si se corta a medias, se repite. Las copias diarias tampoco sustituyen a la exportación: caducan a los 14 días.
 
 ## Cómo funciona el seguimiento
 - **Las medallas y capturas de la clasificación** salen de la partida guardada dentro del juego. Si alguien captura y reinicia sin guardar, la captura queda en el registro de administradores, pero no en la clasificación.
@@ -109,6 +109,18 @@ La web se usa por ediciones: se juega un locke, se termina y el siguiente empiez
 
 ## Objetos iniciales
 En **Ajustes del locke > Objetos con los que se empieza** se ponen hasta 20 objetos distintos y su cantidad (999 como mucho), por ejemplo 999 Caramelos Raros y 5 Escamas Corazón. Cada jugador los recibe una vez por partida, sin hacer nada en el panel: se escriben en su partida guardada, no en la ROM, así que tiene que guardar por primera vez, cerrar el juego y volver a entrar. Un aviso se lo recuerda. Si borra la partida y empieza otra, los recibe de nuevo. Cambiar la lista no afecta a quien ya los tiene. Las partidas empezadas antes de ponerla también los reciben. Si ya lleva alguno de esos objetos, se le suman los que quepan. Restaurar una partida anterior a la entrega no los devuelve: se dan entonces con una carta.
+
+### Cartas y ruleta de un locke a otro
+Al empezar otro locke siguen ahí. Con la ROM nueva elegida, la pestaña **Premios** marca «Sin adaptar», con el motivo, lo que no vale en ese juego. **No sale en los cofres ni en la ruleta** hasta que se cambia y se guarda; lo demás sigue igual.
+- No vale un objeto o un Pokémon que no existe en ese juego, más cantidad de la que cabe, o un tipo de premio que ahí no funciona.
+- Una **MT concreta** se marca siempre al cambiar de juego, porque el mismo número puede enseñar otro ataque. Si vale como está, «Dejar así». Con otra ROM del mismo juego no se marca, y las de la lista «MT» y los objetos iniciales tampoco.
+- Los **premios por entrenador** de otro juego se ven como «de otro juego» y no se dan hasta elegir a alguien de este.
+- Los **objetos iniciales** que no existen no se dan, y Ajustes avisa de cuáles son. Los demás, sí.
+
+**Guardar o cargar la configuración** (en Ajustes del locke): un archivo `.json` con las partes que se marquen, para guardarlo o llevarlo a otra instalación.
+- Lleva las cartas con sus imágenes y las probabilidades del cofre, la ruleta, los premios por medalla y entrenador, y las vidas, reglas, turbo y objetos iniciales. No lleva el título, la ROM ni nada de los jugadores.
+- Al cargarlo, las cartas y la ruleta se añaden a las que hay, sin repetir las iguales, o las sustituyen. Los premios por medalla y entrenador y los ajustes siempre se sustituyen. Quien ya tiene una carta la conserva.
+- Se comprueba entero antes de guardar: si algo está mal, dice qué y no cambia nada. Vale el de un locke con otro juego: se marca lo que haya que adaptar.
 
 ## Cofres, ruleta y wondertrade
 Los administradores dan cofres; de cada uno salen cartas, que el jugador guarda y usa cuando quiere. Todo está en la pestaña **Premios** del panel.

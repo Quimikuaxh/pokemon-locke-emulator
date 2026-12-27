@@ -57,13 +57,18 @@ async function randomizados({ nick, base, progreso, faltan }) {
 }
 const HACER = { registro, partidas, jugadores, randomizados };
 
+/** Descarga un archivo con el título del locke, qué lleva y la fecha. */
+export function bajarArchivo(blob, titulo, que, extension) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = `${limpio(titulo)}-${que}-${new Date().toISOString().slice(0, 10)}.${extension}`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 /** cuales: claves de PARTES. lista: jugadores. describir(suceso): [qué, detalle]. Devuelve cuántos archivos lleva y qué ROM no se han podido incluir. */
 export async function exportar(cuales, { titulo, lista, describir, base, progreso }) {
   const n = new Map(lista.map(j => [j.id, j.nick])), faltan = [], op = { lista, describir, base, progreso, faltan, nick: id => n.get(id) || 'Desconocido' }, archivos = [];
   for (const k of cuales) { progreso(`Preparando: ${PARTES[k].replace(/^[RPJ](?!OM)/, x => x.toLowerCase())}…`); archivos.push(...await HACER[k](op)); }
   if (!archivos.length) return { archivos: 0, faltan };
   progreso('Creando el archivo…');
-  const url = URL.createObjectURL(await hacerZip(archivos)), a = document.createElement('a');
-  a.href = url; a.download = `${limpio(titulo)}-${cuales.length > 1 ? 'todo' : cuales[0]}-${new Date().toISOString().slice(0, 10)}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  bajarArchivo(await hacerZip(archivos), titulo, cuales.length > 1 ? 'todo' : cuales[0], 'zip');
   return { archivos: archivos.length, faltan };
 }

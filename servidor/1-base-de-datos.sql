@@ -205,6 +205,18 @@ create table if not exists public.ruleta (
   activa boolean not null default true
 );
 
+-- El juego en el que se guardó cada carta o premio por última vez: si el locke es de otro, se revisa si vale. A lo que ya había se le pone el de ahora, solo la primera vez
+do $$
+declare t text;
+begin
+  foreach t in array array['cartas','ruleta'] loop
+    if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = t and column_name = 'juego') then
+      execute format('alter table public.%I add column juego text', t);
+      execute format('update public.%I set juego = (select perfil from public.config where id = 1)', t);
+    end if;
+  end loop;
+end $$;
+
 -- Lo que escriben los jugadores a los administradores. datos: cómo iba su partida al mandarlo
 create table if not exists public.tickets (
   id bigint generated always as identity primary key,

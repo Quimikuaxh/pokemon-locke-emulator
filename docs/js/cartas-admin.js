@@ -12,6 +12,8 @@ import { nombreObjeto } from './nucleo/pk.js';
 import { premiables } from './nucleo/entrenadores.js';
 import { ESPECIES, NATURALEZAS } from './nucleo/datos.js';
 import { PERFILES } from './nucleo/partida.js';
+import { porAdaptar, ultimaEspecie } from './nucleo/adaptar.js';
+import { enFrase } from './configuracion.js';
 
 leerDibujosCon(async ids => { const { data, error } = await sb.from('dibujos').select('id, datos').in('id', ids); if (error) throw error; return data; });
 const TIPOS = { objetos: 'Objetos y dinero', pokemon: 'Un Pokémon', variocolor: 'Convertir un Pokémon en variocolor', naturaleza: 'Cambiar la naturaleza de un Pokémon', habilidad: 'Cambiar la habilidad de un Pokémon', revivir: 'Revivir a un Pokémon', vida: 'Ganar o perder vidas', dar_vida: 'Dar una vida a otro jugador', ruta: 'Repetir la captura de una ruta', premios: 'Cofres, tiradas o wondertrades', sorteo: 'Una cosa al azar entre varias', manual: 'Lo aplica la administración' };
@@ -42,9 +44,16 @@ export async function panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }) {
 
   // Para ofrecer solo lo que existe en el juego
   const objetos = objetosDe(cfg.perfil), especies = new Map();
-  for (let n = 1; n <= (PERFILES[cfg.perfil]?.gen === 5 ? 649 : 493); n++) especies.set(ESPECIES[n].toLowerCase(), n);
+  for (let n = 1; n <= ultimaEspecie(cfg.perfil); n++) especies.set(ESPECIES[n].toLowerCase(), n);
 
-  const pct = cfg.cofre_rarezas || { comun: 60, rara: 25, epica: 10, legendaria: 5 }, activas = cartas.filter(c => c.activa && pct[c.rareza] > 0), cuantas = k => activas.filter(c => c.rareza === k).length;
+  const pct = cfg.cofre_rarezas || { comun: 60, rara: 25, epica: 10, legendaria: 5 }, falla = x => porAdaptar(x.efecto, cfg.perfil, x.juego), activas = cartas.filter(c => c.activa && pct[c.rareza] > 0 && !falla(c)), cuantas = k => activas.filter(c => c.rareza === k).length;
+
+  /* ── Lo que viene de otro juego ── */
+  const pendientes = enFrase({ cartas: cartas.filter(falla).length, ruleta: ruleta.filter(falla).length });
+  const adaptar = pendientes && h('div', { class: 'aviso mal' }, `Hay que adaptar a este juego ${pendientes}. No salen hasta entonces. Más abajo se ve cuáles y por qué.`);
+  /** El motivo por el que no sale, y si solo es por revisar (una MT), un botón para darlo por bueno. */
+  const motivo = x => { const m = falla(x); return m && h('p', { class: 'adaptar' }, h('strong', {}, 'Sin adaptar: '), m + '.'); };
+  const valeAsi = (x, accion, bien) => falla(x) && !porAdaptar(x.efecto, cfg.perfil, cfg.perfil) && h('button', { class: 'chico asi', 'aria-label': 'Dejar así ' + x.nombre, onclick: () => hacer(accion, x, bien) }, 'Dejar así');
 
   /* ── Dar premios ── */
   const marcas = jugadores.filter(j => j.activo).map(j => h('label', { class: 'marca' }, h('input', { type: 'checkbox', name: 'j', value: j.id }), h('span', {}, j.nick)));
@@ -164,12 +173,12 @@ export async function panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }) {
     h('div', { class: 'campos rarezas', oninput: sumar }, Object.entries(RAREZAS).map(([k, t]) => h('label', {}, t + ' (%)', rarezas[k]))), suma,
     h('p', { class: 'suave' }, 'Para cada carta se sortea primero la rareza y luego una de las suyas. Si una rareza no tiene cartas, su parte se reparte entre las demás. Con 0 no sale nunca.'), h('button', { class: 'principal' }, 'Guardar'));
   const mazo = h('section', { class: 'panel' }, h('h2', {}, cartas.length ? plural(cartas.length, 'carta', 'cartas') : 'Cartas'),
-    cartas.length ? h('div', { class: 'mano' }, cartas.map(c => h('div', { class: 'enmano' + (c.activa ? '' : ' apagada') }, hacerCarta(c), h('p', { class: 'suave' }, activas.includes(c) ? `Probabilidad: ${prob(c)}` : 'No sale'), c.texto && h('p', { class: 'suave' }, queDa(c.efecto)),
-      h('div', { class: 'fila' }, h('button', { class: 'chico', 'aria-label': 'Cambiar ' + c.nombre, onclick: () => editar(c) }, 'Cambiar'), h('button', { class: 'chico peligro', 'aria-label': 'Borrar ' + c.nombre, onclick: () => { if (confirm(`Se borrará «${c.nombre}» y dejará de salir en los cofres. Quien ya la tenga la conserva. ¿Borrarla?`)) hacer('admin_borrar_carta', { id: c.id }, 'Carta borrada.'); } }, 'Borrar')))))
+    cartas.length ? h('div', { class: 'mano' }, cartas.map(c => h('div', { class: 'enmano' + (c.activa && !falla(c) ? '' : ' apagada') }, hacerCarta(c), motivo(c) || h('p', { class: 'suave' }, activas.includes(c) ? `Probabilidad: ${prob(c)}` : 'No sale'), c.texto && h('p', { class: 'suave' }, queDa(c.efecto)),
+      h('div', { class: 'fila' }, valeAsi(c, 'admin_carta', 'Carta revisada.'), h('button', { class: 'chico', 'aria-label': 'Cambiar ' + c.nombre, onclick: () => editar(c) }, 'Cambiar'), h('button', { class: 'chico peligro', 'aria-label': 'Borrar ' + c.nombre, onclick: () => { if (confirm(`Se borrará «${c.nombre}» y dejará de salir en los cofres. Quien ya la tenga la conserva. ¿Borrarla?`)) hacer('admin_borrar_carta', { id: c.id }, 'Carta borrada.'); } }, 'Borrar')))))
       : h('p', { class: 'suave' }, 'Todavía no hay ninguna.'));
 
   /* ── Ruleta ── */
-  const pesoRuleta = ruleta.filter(p => p.activa).reduce((s, p) => s + p.peso, 0), porciento = p => { const x = p.peso / pesoRuleta * 100; return x < 1 ? 'menos del 1 %' : x > 99 && x < 100 ? 'más del 99 %' : Math.round(x) + ' %'; };
+  const enRueda = ruleta.filter(p => p.activa && !falla(p)), pesoRuleta = enRueda.reduce((s, p) => s + p.peso, 0), porciento = p => { const x = p.peso / pesoRuleta * 100; return x < 1 ? 'menos del 1 %' : x > 99 && x < 100 ? 'más del 99 %' : Math.round(x) + ' %'; };
   const editorRuleta = h('div');
   function editarPremio(p = { nombre: '', color: COLORES[ruleta.length % COLORES.length], peso: 10, activa: true, efecto: { tipo: 'objetos' } }, foco = true) {
     const color = h('input', { type: 'color', value: p.color }), activa = h('input', { type: 'checkbox', checked: p.activa }), efecto = elegirEfecto(p.efecto, () => {}, { ...TIPOS, nada: 'Nada' });
@@ -184,8 +193,8 @@ export async function panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }) {
   editarPremio(undefined, false);
   const CAB = ['Premio', 'Qué da', 'Probabilidad', ''];
   const girable = h('section', { class: 'panel' }, h('h2', {}, 'Ruleta'), h('p', { class: 'suave' }, 'Cada tirada da un premio de esta lista. Le llega al jugador como una carta, para usarla cuando quiera.'),
-    ruleta.length > 0 && h('div', { class: 'ruleta-lista' }, ruleta.some(p => p.activa) && dibujarRuleta(ruleta.filter(p => p.activa)).nodo, tabla(CAB, ruleta.map(p => fila(CAB, [p.nombre, p.efecto.tipo === 'nada' ? 'Nada' : queDa(p.efecto), p.activa ? porciento(p) : 'No está en la ruleta',
-      h('div', { class: 'fila' }, h('button', { class: 'chico', 'aria-label': 'Cambiar ' + p.nombre, onclick: () => editarPremio(p) }, 'Cambiar'), h('button', { class: 'chico peligro', 'aria-label': 'Borrar ' + p.nombre, onclick: () => { if (confirm(`Se quitará «${p.nombre}» de la ruleta. Quien ya lo tenga lo conserva. ¿Borrarlo?`)) hacer('admin_borrar_ruleta', { id: p.id }, 'Premio borrado.'); } }, 'Borrar'))]))) ), editorRuleta);
+    ruleta.length > 0 && h('div', { class: 'ruleta-lista' }, enRueda.length > 0 && dibujarRuleta(enRueda).nodo, tabla(CAB, ruleta.map(p => fila(CAB, [p.nombre, p.efecto.tipo === 'nada' ? 'Nada' : queDa(p.efecto), motivo(p) || (p.activa ? porciento(p) : 'No está en la ruleta'),
+      h('div', { class: 'fila' }, valeAsi(p, 'admin_ruleta', 'Premio revisado.'), h('button', { class: 'chico', 'aria-label': 'Cambiar ' + p.nombre, onclick: () => editarPremio(p) }, 'Cambiar'), h('button', { class: 'chico peligro', 'aria-label': 'Borrar ' + p.nombre, onclick: () => { if (confirm(`Se quitará «${p.nombre}» de la ruleta. Quien ya lo tenga lo conserva. ¿Borrarlo?`)) hacer('admin_borrar_ruleta', { id: p.id }, 'Premio borrado.'); } }, 'Borrar'))]))) ), editorRuleta);
 
   /* ── Medallas y wondertrade ── */
   const reglas = h('form', { class: 'panel', onsubmit: e => { e.preventDefault(); const f = e.target; hacer('admin_config', { medalla_tiradas: f.t.value, medalla_intercambios: f.i.value, wonder_legendarios: f.l.checked }, 'Guardado.'); } }, h('h2', {}, 'Premios por medalla y wondertrade'),
@@ -196,18 +205,19 @@ export async function panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }) {
 
   /* ── Premios por ganar a alguien concreto ── */
   const rivales = premiables(cfg.perfil), grupoDe = c => (c === 'Líder' ? 'Líderes de gimnasio' : c === 'Rival' ? 'Rivales' : /^(Alto Mando|Campe)/.test(c) ? 'Alto Mando y campeones' : 'Otros'), grupos = ['Líderes de gimnasio', 'Rivales', 'Alto Mando y campeones', 'Otros'];
-  const filasE = h('div', { class: 'por-entrenador' }), masE = h('button', { type: 'button', class: 'chico', onclick: () => { ponerE(); filasE.lastChild.querySelector('select').focus(); } }, 'Añadir premio');
+  const posibles = new Set(rivales.map(x => x.nombre)), filasE = h('div', { class: 'por-entrenador' }), masE = h('button', { type: 'button', class: 'chico', onclick: () => { ponerE(); filasE.lastChild.querySelector('select').focus(); } }, 'Añadir premio');
   function ponerE(r = { e: '', que: 'cofres', n: 1, cada: false }) {
-    const quien = h('select', { required: true, 'aria-label': 'Entrenador' }, h('option', { value: '' }, 'Elige a quién'), grupos.map(g => h('optgroup', { label: g }, rivales.filter(x => grupoDe(x.cargo) === g).map(x => h('option', { value: x.nombre, selected: x.nombre === r.e }, x.nombre)))));
+    const quien = h('select', { required: true, 'aria-label': 'Entrenador' }, h('option', { value: '' }, 'Elige a quién'), r.e && !posibles.has(r.e) && h('option', { value: r.e, selected: true }, `${r.e} (de otro juego)`), grupos.map(g => h('optgroup', { label: g }, rivales.filter(x => grupoDe(x.cargo) === g).map(x => h('option', { value: x.nombre, selected: x.nombre === r.e }, x.nombre)))));
     const n = h('input', { type: 'number', min: 1, max: 20, value: r.n, required: true, 'aria-label': 'Cantidad' }), que = h('select', { 'aria-label': 'Qué da' }, opciones({ cofres: 'Cofres', tiradas: 'Tiradas de ruleta', intercambios: 'Wondertrades' }, r.que)), cada = h('select', { 'aria-label': 'Cuándo' }, opciones({ una: 'Solo la primera vez', cada: 'En cada combate distinto' }, r.cada ? 'cada' : 'una'));
     const f = h('div', { class: 'fila' }, quien, n, que, cada, h('button', { type: 'button', class: 'chico', 'aria-label': 'Quitar este premio', onclick: () => { f.remove(); masE.focus(); } }, 'Quitar'));
     f.lee = () => ({ e: quien.value, que: que.value, n: +n.value, cada: cada.value === 'cada' }); filasE.append(f);
   }
-  const posibles = new Set(rivales.map(x => x.nombre)); (cfg.premios_entrenadores || []).filter(r => posibles.has(r.e)).forEach(r => ponerE(r));   // con otro juego, los del anterior no valen
+  const deOtro = (cfg.premios_entrenadores || []).filter(r => !posibles.has(r.e)).length; (cfg.premios_entrenadores || []).forEach(r => ponerE(r));
   const porEntrenador = rivales.length > 0 && h('form', { class: 'panel', onsubmit: e => { e.preventDefault(); hacer('admin_config', { premios_entrenadores: [...filasE.children].map(f => f.lee()) }, 'Premios por entrenador guardados.'); } }, h('h2', {}, 'Premios por ganar a un entrenador'),
     h('p', { class: 'suave' }, 'Los reciben solos al guardar después de ganarle. Se suman a los de la medalla, y lo que ya tenían ganado no cuenta. «En cada combate distinto» sirve para el rival y las revanchas.'),
+    deOtro > 0 && h('div', { class: 'aviso mal' }, `Hay ${plural(deOtro, 'premio', 'premios')} por entrenadores de otro juego. No se dan hasta que elijas a alguien de este.`),
     filasE, h('div', { class: 'fila' }, masE, h('button', { class: 'principal' }, 'Guardar premios')));
 
   const datalist = (id, l) => h('datalist', { id }, l.map(t => h('option', { value: t })));
-  cuerpo.replaceChildren(...[datos, dar, reglas, porEntrenador, reparto, editor, mazo, girable, ...listaObjetos(objetos, cfg.perfil), datalist('lista-pokemon', [...especies.values()].map(n => ESPECIES[n]))].filter(Boolean));
+  cuerpo.replaceChildren(...[datos, adaptar, dar, reglas, porEntrenador, reparto, editor, mazo, girable, ...listaObjetos(objetos, cfg.perfil), datalist('lista-pokemon', [...especies.values()].map(n => ESPECIES[n]))].filter(Boolean));
 }

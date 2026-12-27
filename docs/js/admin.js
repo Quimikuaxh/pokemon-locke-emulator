@@ -6,11 +6,14 @@ import { clasificacion, refrescar } from './clasificacion.js';
 import { huella, leerRom, recordarRom, olvidarRom } from './almacen.js';
 import { panelFondos } from './overlay.js';
 import { exportar, PARTES } from './exportar.js';
+import { panelConfiguracion } from './configuracion.js';
 import { panelCartas, premiosDe } from './cartas-admin.js';
 import { cargarRandomizado, mandarDatos, mb } from './randomizado.js';
 import { deB64 } from './nucleo/cifrado.js';
 import { iconoPokemon, iconoObjeto, iconoMedalla, iconoEntrenador } from './iconos.js';
 import { PERFILES, perfilPorCodigo } from './nucleo/partida.js';
+import { bolsilloDe } from './nucleo/premios.js';
+import { nombreObjeto } from './nucleo/pk.js';
 import { sabeLeerRom } from './nucleo/rom.js';
 
 pie();
@@ -302,14 +305,15 @@ function ajustes() {
     h('button', { class: 'principal' }, 'Guardar ajustes')),
   h('form', { class: 'panel', onsubmit: e => { e.preventDefault(); const v = e.target.v.value; if (confirm(`Todos los jugadores pasarán a tener ${v} vidas totales. ¿Seguir?`)) hacer('admin_vidas_todos', { vidas: v }, 'Vidas actualizadas para todos.'); } },
     h('h3', {}, 'Cambiar las vidas de todos a la vez'), h('div', { class: 'campos' }, h('label', {}, 'Vidas totales', h('input', { name: 'v', type: 'number', min: 0, max: 999, value: cfg.vidas_iniciales, required: true })), h('button', {}, 'Aplicar a todos'))),
-  panelIniciales(), panelFondos(avisar), panelExportar(), panelNuevo());
+  panelIniciales(), panelFondos(avisar), panelConfiguracion(cfg, cfg.titulo, async t => { await cargar(); marco(); avisar(t); }), panelExportar(), panelNuevo());
 }
 
 function panelIniciales() {
   const cab = [h('h3', {}, 'Objetos con los que se empieza'), h('p', { class: 'suave' }, 'Cada jugador los recibe solo, una vez por partida: guarda por primera vez, cierra el juego y al volver a entrar los tiene en la mochila. También los recibirán las partidas ya empezadas que aún no los tengan.')];
   const objetos = objetosDe(cfg.perfil);
   if (!objetos.size) return h('section', { class: 'panel' }, cab, h('p', { class: 'suave' }, cfg.perfil ? 'En este juego no se pueden dar objetos.' : 'Antes hay que elegir la ROM del locke.'));
-  const lista = editorObjetos(objetos, cfg.objetos_iniciales, { filas: 20, cantidad: 999 });
+  const lista = editorObjetos(objetos, cfg.objetos_iniciales, { filas: 20, cantidad: 999 }), faltan = (cfg.objetos_iniciales || []).filter(o => !o.l && bolsilloDe(cfg.perfil, o.n) === null).map(o => nombreObjeto(o.n));   // de un locke con otro juego
+  if (faltan.length) cab.push(h('div', { class: 'aviso mal' }, `En este juego no se pueden dar: ${faltan.join(', ')}. Se dan los demás. Cámbialos o quítalos.`));
   return h('form', { class: 'panel', onsubmit: e => { e.preventDefault(); let l; try { l = lista.lee(true); } catch (x) { return avisar(x.message, true); } hacer('admin_config', { objetos_iniciales: l }, 'Objetos iniciales guardados.'); } }, cab, lista.nodos, listaObjetos(objetos, cfg.perfil), h('div', { class: 'fila iniciales' }, h('button', { class: 'principal' }, 'Guardar objetos')));
 }
 function panelExportar() {
@@ -335,6 +339,6 @@ function panelNuevo() {
     const r = await hacer('admin_nuevo_locke', { confirmar: t.trim() }); if (!r) return;
     await olvidarRom(); filtro.jugador = ''; avisar(`Todo limpio: ${plural(r.jugadores, 'jugador borrado', 'jugadores borrados')}. Elige la ROM del nuevo locke.`);
   };
-  return h('section', { class: 'panel' }, h('h3', {}, 'Empezar otro locke'), h('p', { class: 'suave' }, 'Borra jugadores, partidas, ROM randomizadas y registro. Se conservan los administradores y los ajustes, menos la ROM, que hay que elegir de nuevo.'),
+  return h('section', { class: 'panel' }, h('h3', {}, 'Empezar otro locke'), h('p', { class: 'suave' }, 'Borra jugadores, partidas, ROM randomizadas y registro. Se conservan los administradores, las cartas, la ruleta y los ajustes, menos la ROM, que hay que elegir de nuevo.'),
     h('button', { class: 'peligro', onclick: nuevo }, 'Borrar todo y empezar otro'));
 }
