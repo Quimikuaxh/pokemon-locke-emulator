@@ -356,9 +356,10 @@ function escanear(ram, idPerfil, antes2 = null) {
   const otra = general && antes2 && general.base !== antes2.base && (general.tiempo < antes2.tiempo || general.tiempo === antes2.tiempo && general.base > antes2.base);
   const g = antes2 && (!general || otra) ? leerGeneral(ram, antes2.base, idPerfil, true) : null;
   const ocupada = !!g && g.tid === antes2.tid && g.sid === antes2.sid && g.numEquipo >= 1 && g.numEquipo <= 6 && Math.abs(g.tiempo - antes2.tiempo) < 60;
+  const vaciada = !!otra && !ocupada;
   if (ocupada) general = null;
   const deOtra = (m) => copias.some((c) => c !== general && m.dir >= c.base + P.equipo && m.dir < c.base + P.equipo + 6 * tam);
-  return { general, ocupada, mons: general ? mons.filter((m) => !deOtra(m)) : mons, rivales: P.rivales && general ? RIVALES[P.rivales](ram) : [] };
+  return { general, ocupada, vaciada, mons: general ? mons.filter((m) => !deOtra(m)) : mons, rivales: P.rivales && general ? RIVALES[P.rivales](ram) : [] };
 }
 function rivalesBW(ram) {
   const w = new Uint32Array(ram.buffer, ram.byteOffset, ram.byteLength >> 2), r = /* @__PURE__ */ new Set();

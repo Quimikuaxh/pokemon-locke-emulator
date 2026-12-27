@@ -127,7 +127,7 @@ const TIPOS = {
   objeto: [d => d.comprado ? 'Compra' : 'Objeto nuevo', d => `${d.nombre}${d.cantidad > 1 ? ' ×' + d.cantidad : ''}${en(d)}`],
   poke_balls: ['Primeras Poké Balls', d => `Tiene ${d.cantidad}${en(d)}. Desde aquí cuentan las capturas`, 'captura'],
   medalla: ['Medalla', d => `${d.nombres ? d.nombres.join(' y ') + '. ' : ''}Ya tiene ${d.total}${en(d)}`],
-  reinicio: ['Reinicia la consola', d => d.tiempo_ahora === null || d.tiempo_ahora === undefined ? 'Volvió a la pantalla de título' : `Volvió atrás ${duracion(Math.max(0, d.tiempo_antes - d.tiempo_ahora))} de juego sin guardar`, 'sesion'],
+  reinicio: ['Reinicia la consola', d => d.tiempo_ahora === null || d.tiempo_ahora === undefined ? 'Volvió a la pantalla de título' : d.tiempo_ahora === d.tiempo_antes ? 'Volvió a su última partida guardada' : `Volvió atrás ${duracion(Math.max(0, d.tiempo_antes - d.tiempo_ahora))} de juego sin guardar`, 'sesion'],
   vidas_cambiadas: ['Vidas cambiadas', d => `De ${d.antes} a ${d.ahora}${d.de ? `: se la da ${d.de}` : ''}`], muerte_anulada: ['Muerte anulada', d => d.pokemon], muerte_restaurada: ['Muerte restaurada', d => d.pokemon],
   cofres_dados: ['Recibe cofres', d => `Un administrador le ha dado ${plural(d.cantidad, 'cofre', 'cofres')}`, 'captura'], cofre_abierto: ['Abre un cofre', d => `Le salen: ${d.cartas.join(', ')}`, 'captura'], carta_usada: [d => d.manual ? 'OJO: carta que os toca aplicar' : 'Usa una carta', d => `${d.nombre}. ${d.resumen}`, d => d.manual ? 'aviso-f' : 'captura'],
   objetos_iniciales: ['Objetos iniciales', d => `Recibe: ${d.objetos.join(', ')}`, 'captura'],

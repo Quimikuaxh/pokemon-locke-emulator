@@ -26,6 +26,10 @@ const pierdeVida = (a, m) => m.ps < a.ps && !m.envenenado && !a.envenenado;
     pero no se pierde nada. El dinero lo distingue de reiniciar allí antes de que guarde, que sí pierde lo ganado al Campeón. */
 const SALON = '306:';
 const trasCreditos = (antes, g) => g.perfil === 'hgss' && antes.pos.startsWith(SALON) && antes.liga && g.liga && g.dinero === antes.dinero;
+/** En Negro/Blanco el tiempo de juego no avanza en memoria hasta guardar: un reinicio no se nota en él. Se nota en lo que nunca baja jugando. */
+const retrocede = (a, g) => (a.insignias & ~g.insignias) !== 0 || (a.liga && !g.liga) || !!a.vencidos?.some((v, i) => v & ~g.vencidos[i])
+  || g.equipo.some(m => a.equipo.some(x => x.clave === m.clave && x.exp > m.exp));
+const estadoDe = g => JSON.stringify([g.pos, g.dinero, g.mochila, g.equipo.map(m => [m.clave, m.exp, m.ps])]);
 // Cómo estaba la partida al empezar un combate: la medalla y los niveles que se ganen en él no cambian su level cap
 const puntoDe = g => ({ perfil: g.perfil, insignias: g.insignias, liga: g.liga, niveles: new Map(g.equipo.map(m => [m.clave, m.nivel])) });
 const experiencia = g => new Map(g.equipo.map(m => [m.clave, m.exp]));
@@ -66,12 +70,13 @@ export class Rastreador {
     this.bolsa = null;
     this.porVer = null;
     this.vencidos = null;
+    this.vueltas = 0; this.vaciada = false;
     this.ultimo = null;
     this.sinPartida = 0;
     this.viejas = 0;
   }
 
-  leer({ general, ocupada = false, mons, rivales = [] }) {
+  leer({ general, ocupada = false, vaciada = false, mons, rivales = [] }) {
     if (!general) {
       if (ocupada) return;   // la partida sigue ahí: con el juego en pausa puede quedarse así todo el rato
       if (this.ultimo && ++this.sinPartida === PERDER) this.#reinicio(null);
@@ -80,12 +85,22 @@ export class Rastreador {
     // Al arrancar puede verse antes la copia anterior del cartucho: lo que cambia de una a otra no acaba de pasar
     const d = this.desde; if (d && general.tid === d.tid && general.sid === d.sid && general.tiempo < d.tiempo) return;
     // Al continuar, el juego deja en memoria la copia recién leída. Si justo no se puede leer la buena, sale esa: no es un reinicio
-    if (this.ultimo && general.base !== this.ultimo.base && general.tiempo < this.ultimo.tiempo && ++this.viejas < VIEJA) return;
+    if (vaciada) this.vaciada = true;
+    const u = this.ultimo, vieja = u && general.base !== u.base && (general.tiempo < u.tiempo || (general.tiempo === u.tiempo && general.base > u.base));
+    if (vieja && ++this.viejas < VIEJA) return;
     this.viejas = 0;
     this.sinPartida = 0; this.gen = general.gen;
     if (this.ultimo && general.tiempo < this.ultimo.tiempo - 3) {
       if (trasCreditos(this.ultimo, general)) this.ultimo = null; else this.#reinicio(general);
     }
+    if (this.ultimo && general.gen === 5 && general.tiempo === this.ultimo.tiempo) {
+      // Al continuar se carga por partes: un momento está el equipo, pero aún no las medallas ni las victorias. Tiene que verse igual dos veces
+      const atras = retrocede(this.ultimo, general);
+      if ((atras || this.vaciada) && ++this.vueltas < CONFIRMAR) return;
+      // Si no se pierde nada, no cuenta: tras los créditos el juego guarda y se reinicia solo
+      if (atras || (this.vaciada && (this.combate || this.salvajes.size || estadoDe(general) !== estadoDe(this.ultimo)))) this.#reinicio(general);
+    }
+    this.vueltas = 0; this.vaciada = false;
     if (this.medallas === null) this.medallas = general.medallas;
     if (general.medallas > this.medallas) {
       const mas = this.ultimo && general.insignias & ~this.ultimo.insignias, nuevas = Array.from({ length: 24 }, (_, i) => i).filter(i => mas >> i & 1);

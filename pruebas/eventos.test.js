@@ -277,6 +277,29 @@ test('negro: al entrar, si solo se podía leer la copia, se pasa a la buena en c
   general(ram, 0x40000, 'bw', { equipo: [yo], tiempo: 100 }); const copia = escanear(ram, 'bw').general; assert.equal(copia.base, 0x40000);
   general(ram, 0x10000, 'bw', { equipo: [yo], tiempo: 100 }); assert.equal(escanear(ram, 'bw', copia).general.base, 0x10000);
 });
+/** Negro/Blanco tal como lo lee el hilo: la partida en 0x10000 y la copia recién leída del cartucho en 0x40000. */
+function reinicios() {
+  const suc = [], r = new Rastreador({ propios: ['otro'], reglas: { desde: 0, hastaLiga: true }, emitir: (t, d) => suc.push([t, d]) }); let antes = null;
+  const yo = (o = {}) => pokemon({ pid: 0xAABBCCDD, especie: 498, lugar: 4, gen: 5, ...o });
+  const ve = (viva, copia, n = 1) => { for (let i = 0; i < n; i++) { const ram = new Uint8Array(0x80000); if (viva) general(ram, 0x10000, 'bw', { equipo: [yo()], ...viva }); general(ram, 0x40000, 'bw', { equipo: [yo()], ...copia });
+    const x = escanear(ram, 'bw', antes); antes = x.general || antes; r.leer(x); } };
+  return { suc, ve, tipos: () => suc.splice(0).map(([t]) => t) };
+}
+const LLENA = { tiempo: 900, medallas: 0xFF, liga: true, vencidos: [13, 22, 60], x: 21, dinero: 9000 }, MEDIA = { tiempo: 900, x: 21, dinero: 0 };
+test('negro: al volver tras los créditos no hay reinicio, ni medallas ni victorias repetidas aunque se lea a medio cargar', () => {
+  for (const medias of [0, 1]) for (const vacia of [0, 1, 3]) {
+    const j = reinicios(); j.ve(LLENA, LLENA, 5); j.ve(null, LLENA, vacia); j.ve(MEDIA, LLENA, medias); j.ve(LLENA, LLENA, 5); j.ve({ ...LLENA, x: 24 }, LLENA, 3);
+    assert.deepEqual(j.tipos(), [], `medias ${medias}, vacía ${vacia}`);
+  }
+});
+test('negro: reiniciar sin guardar se apunta una vez, aunque el tiempo de juego no cambie', () => {
+  const j = reinicios(); j.ve(LLENA, LLENA, 3); j.ve({ ...LLENA, x: 27 }, LLENA, 3); j.ve(null, LLENA, 1); j.ve(MEDIA, LLENA, 1); j.ve(LLENA, LLENA, 6);
+  assert.deepEqual(j.tipos(), ['reinicio']);
+  // Con el turbo puede no verse la memoria vacía: se nota si se pierde una medalla
+  const k = reinicios(), antes = { ...LLENA, medallas: 0x7F }; k.ve(antes, antes, 3); k.ve(LLENA, antes, 3); assert.deepEqual(k.tipos(), ['medalla']); k.ve(antes, antes, 6); assert.deepEqual(k.tipos(), ['reinicio']);
+  // Andar más de 128 pasos da la vuelta al contador, y no es un reinicio
+  const l = reinicios(); l.ve({ ...LLENA, x: 126 }, LLENA, 3); l.ve({ ...LLENA, x: 2 }, LLENA, 5); assert.deepEqual(l.tipos(), []);
+});
 test('negro: ganar a un líder no se apunta a los demás de su gimnasio, y cuenta aunque no se dé un paso', () => {
   const j = negro({ balls: true }), fin = () => j.suc.filter(([t]) => t === 'combate_fin').map(([, d]) => [d.resultado, d.entrenadores]); j.paso(2);
   j.paso(8, [rival5(1)], [rivalBW(13, 38)]); j.est.dinero = 4680; j.est.medallas = 1; j.est.vencidos = [9, 10]; j.paso(1, [rival5(1)], [rivalBW(13, 38, true)]);
