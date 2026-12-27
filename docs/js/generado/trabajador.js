@@ -351,8 +351,9 @@ function escanear(ram, idPerfil, antes2 = null) {
     g2.base = base;
     if (!general || g2.tiempo > general.tiempo) general = g2;
   }
-  const g = !general && antes2 ? leerGeneral(ram, antes2.base, idPerfil, true) : null;
+  const g = antes2 && (!general || general.base !== antes2.base && general.tiempo < antes2.tiempo) ? leerGeneral(ram, antes2.base, idPerfil, true) : null;
   const ocupada = !!g && g.tid === antes2.tid && g.sid === antes2.sid && g.numEquipo === antes2.numEquipo && Math.abs(g.tiempo - antes2.tiempo) < 60;
+  if (ocupada) general = null;
   return { general, ocupada, mons, rivales: P.rivales && general ? RIVALES[P.rivales](ram) : [] };
 }
 function rivalesBW(ram) {

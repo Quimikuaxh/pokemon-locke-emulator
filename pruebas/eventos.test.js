@@ -92,6 +92,18 @@ test('un Pokémon del equipo descifrado mientras el juego lo usa no corta la lec
   assert.equal(analizarPartida(partida('hgss', { equipo: [enUso(mio())] })).valida, false);
 });
 
+test('en pausa con la partida a medio cifrar no se da por buena la copia vieja, por mucho que dure', () => {
+  const suc = [], r = new Rastreador({ propios: ['otro'], emitir: t => suc.push(t) }); let antes = null;
+  const lee = (tiempo, medias) => {
+    const ram = new Uint8Array(0x80000); general(ram, 0x10000, 'hgss', { equipo: [mio(), mio({ pid: 0x5555 })], tiempo }); general(ram, 0x40000, 'hgss', { equipo: [mio(), mio({ pid: 0x5555 })], tiempo: 100 });
+    if (medias) ram.fill(0, 0x10000 + 0x98 + 0x60, 0x10000 + 0x98 + 0x88);
+    const x = escanear(ram, 'hgss', antes); antes = x.general || antes; r.leer(x); return x;
+  };
+  assert.equal(lee(500).general.tiempo, 500);
+  for (let i = 0; i < 30; i++) { const x = lee(501, true); assert.equal(x.general, null); assert.equal(x.ocupada, true); }
+  assert.equal(lee(502).general.tiempo, 502); assert.equal(r.ultimo.tiempo, 502); assert.ok(!suc.includes('reinicio'));
+});
+
 test('una copia vieja de la partida en la memoria no es un reinicio', () => {
   const j = juego({ balls: true }); j.paso(3); j.suc.splice(0);
   const vieja = new Uint8Array(0x60000); general(vieja, 0x20000, 'hgss', { equipo: [mio()], ...j.est, tiempo: 50 });
