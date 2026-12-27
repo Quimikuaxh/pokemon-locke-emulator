@@ -10,7 +10,8 @@ const HILO = `let n = 0; onmessage = ({ data }) => { n++; postMessage({ ram: dat
 test('combatir por encima del level cap avisa al jugador y a los administradores', async ({ page }) => {
   await page.route('**/generado/trabajador.js*', r => r.fulfill({ contentType: 'text/javascript', body: HILO }));
   await abrir(page); await elegirRom(page, Buffer.from(conEntrenadores({ 20: [9, 13] }))); await esperarJuego(page);
-  const aviso = page.locator('.ventanita.mal');
+  const tope = page.locator('.tope button'), aviso = page.locator('.ventanita.mal');
+  await expect(tope).toHaveText(/Level cap: .*13.*Líder Pegaso/); await expect(tope).toHaveAttribute('aria-expanded', 'true');
   await expect(aviso).toContainText('Has superado el level cap', { timeout: 30_000 });
   await expect(aviso).toContainText('Cyndaquil ha combatido a nivel 14 y el máximo es 13 (Líder Pegaso).');
   if (process.env.CAPTURAS) for (const [n, width] of [['esc', 1280], ['mov', 390]]) { await page.setViewportSize({ width, height: 800 }); await page.screenshot({ path: `${process.env.CAPTURAS}/tope-juego-${n}.png` }); }
@@ -21,4 +22,25 @@ test('combatir por encima del level cap avisa al jugador y a los administradores
   await expect(page.getByRole('region', { name: 'Notificaciones' }).getByRole('listitem').filter({ hasText: /Supera el level cap.*Cyndaquil/ })).toHaveCount(1);
   expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
   if (process.env.CAPTURAS) for (const [n, width] of [['esc', 1280], ['mov', 390]]) { await page.setViewportSize({ width, height: 800 }); await page.screenshot({ path: `${process.env.CAPTURAS}/tope-admin-${n}.png` }); }
+});
+
+/** Un juego falso: lo que se lee de su memoria se pone desde el test en window.leido. */
+const HILO_FIJO = `onmessage = ({ data }) => { const c = new BroadcastChannel('leido'); c.onmessage = e => { c.close(); postMessage({ ram: data.ram, r: e.data }, [data.ram]); }; c.postMessage('dame'); };`;
+const general = (insignias, liga = false) => ({ ocupada: false, mons: [], rivales: [], general: { perfil: 'hgss', gen: 4, base: 0, tiempo: 100, tid: 1, lugar: 126, medallas: 0, insignias, liga, pos: '1', dinero: 0, mochila: null, vencidos: null, hayPokemon: false, equipo: [] } });
+test('el level cap se ve siempre: se recoge hasta el número, cambia con la medalla y se quita cuando no hay', async ({ page }) => {
+  await page.route('**/generado/trabajador.js*', r => r.fulfill({ contentType: 'text/javascript', body: HILO_FIJO }));
+  await page.addInitScript(() => { const c = new BroadcastChannel('leido'); c.onmessage = e => { if (e.data === 'dame' && window.leido) c.postMessage({ ...window.leido, general: { ...window.leido.general, tiempo: 100 + Math.floor(performance.now() / 1000) } }); }; });
+  await abrir(page); await elegirRom(page, Buffer.from(conEntrenadores({ 20: [9, 13], 21: [17] }))); await esperarJuego(page);
+  const tope = page.locator('.tope button'), poner = g => page.evaluate(g => { window.leido = g; }, g);
+  const foto = async n => { if (process.env.CAPTURAS) for (const [v, width, height] of [['esc', 1280, 800], ['mov', 360, 740], ['tum', 667, 331]]) { await page.setViewportSize({ width, height }); await page.locator('.consola').screenshot({ path: `${process.env.CAPTURAS}/cap-${n}-${v}.png` }); } };
+  await expect(tope).toHaveCount(0);   // en la pantalla del título de una partida nueva no se sabe
+  await poner(general(0)); await expect(tope).toHaveText(/13.*Líder Pegaso/);
+  await page.evaluate(() => __xd.avisar({ titulo: 'Ruta 29: puedes capturar', texto: 'Solo cuenta el primer salvaje.', recordatorio: true })); await foto('abierto');
+  const [a, b] = await Promise.all([tope.boundingBox(), page.locator('.ventanita').boundingBox()]); expect(a.x + a.width).toBeLessThan(b.x); expect(Math.abs(a.height - b.height)).toBeLessThanOrEqual(1);
+  expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
+
+  await expect(tope).toHaveAttribute('aria-expanded', 'false', { timeout: 15_000 }); await expect(tope.locator('b')).toBeInViewport(); await foto('recogido');
+  await tope.click(); await expect(tope).toHaveAttribute('aria-expanded', 'true'); await tope.click(); await expect(tope).toHaveAttribute('aria-expanded', 'false');
+  await poner(general(1)); await expect(tope).toHaveText(/17.*Líder Antón/); await expect(tope).toHaveAttribute('aria-expanded', 'true');
+  await poner(general(0xFFFF, true)); await expect(tope).toHaveCount(0);
 });

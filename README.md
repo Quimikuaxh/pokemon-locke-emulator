@@ -92,6 +92,7 @@ La web se usa por ediciones: se juega un locke, se termina y el siguiente empiez
   - Contra un líder o miembro del Alto Mando manda el suyo. En los demás combates, si hay varios que se pueden hacer en distinto orden (Fredo, Yasmina y Aníbal; todo Kanto menos Azul), el más alto de ellos, hasta ganarles a todos: así el máximo no baja al conseguir una medalla.
   - En la liga va combate a combate; los de fuera se miden con el primero (en Negro/Blanco, donde el Alto Mando va en cualquier orden, con el más alto). El último es Lance, o N y Ghechis en Negro/Blanco. Después, en HeartGold/SoulSilver sigue Kanto; tras Azul, o tras la liga de Negro/Blanco, ya no hay máximo.
   - Se sabe que combate porque gasta PP o pierde vida: puede avisar en pleno combate o al acabar. Ir en el equipo, ganar experiencia con Repartir Experiencia o salir y retirarse sin atacar ni recibir daño no avisa.
+  - El jugador lo ve siempre en la esquina superior izquierda del juego: 10 segundos completo, con quién lo marca, y después solo el número (al pulsarlo se despliega). Se despliega solo cada vez que cambia. En un combate enseña el que manda en él, así que contra un líder o en la liga puede cambiar al empezar. Sin máximo no sale.
   - Solo en HeartGold/SoulSilver, Negro/Blanco y sus hacks.
 - **Salvajes**: se apuntan al empezar el combate y, al acabar, si se capturó, se debilitó o se escapó.
 - **Qué captura vale**: la web lo anota para los administradores, no impide capturar.

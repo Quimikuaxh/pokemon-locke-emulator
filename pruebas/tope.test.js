@@ -90,3 +90,10 @@ test('no avisa: en el máximo justo, sin pelear, curarse, veneno, copias viejas,
   j = juego(); j.paso(3); j.est.tiempo = 10; j.paso(3, [mio({ pp: 20 }), otro]); assert.equal(j.pasados().length, 0);
   j = juego({ topes: null }); j.paso(3); j.paso(4, undefined, [rival(1)]); j.paso(3, [mio({ pp: 30 }), otro]); assert.equal(j.pasados().length, 0);
 });
+
+test('el que se enseña: el de la partida, y en un combate el que manda en él', () => {
+  const j = juego(); assert.equal(j.r.tope, undefined);   // aún sin partida
+  j.paso(3); assert.deepEqual(j.r.tope, { nivel: 13, de: 20 });
+  j.paso(4, undefined, [mio(), rival(1)]); assert.deepEqual(j.r.tope, { nivel: 13, de: 20 });
+  assert.equal(juego({ topes: null }).r.tope, undefined); const s = juego({ topes: null }); s.paso(3); assert.equal(s.r.tope, null);
+});

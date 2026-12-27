@@ -6,12 +6,12 @@ import { montarRom } from './randomizado.js';
 import { arrancar } from './emulador.js';
 import { Rastreador } from './nucleo/rastreador.js';
 import { leerNiveles } from './nucleo/rom.js';
-import { conTope } from './nucleo/tope.js';
+import { conTope, topeDe } from './nucleo/tope.js';
 import { nombreEspecie, nombreLugar } from './nucleo/pk.js';
 import { nombreEntrenador } from './nucleo/entrenadores.js';
 import { analizarPartida } from './nucleo/partida.js';
 import { crearPar, recibirLlave, cifrar, descifrar } from './nucleo/cifrado.js';
-import { crearAvisos } from './avisos.js';
+import { crearAvisos, crearTope } from './avisos.js';
 import { crearMandos } from './mandos.js';
 import { panelCofres } from './cofres.js';
 import { panelOverlay } from './overlay.js';
@@ -94,6 +94,7 @@ async function jugar(sitio, p, llave) {
   } }, 'Turbo');
   const consola = h('div', { class: 'consola' }, caja, telon);
   const avisar = crearAvisos(consola, () => juego?.enfocar());
+  const verTope = crearTope(consola, () => juego?.enfocar());
   const nivel = h('output', { class: 'num', 'aria-hidden': 'true' });
   const volumen = h('input', { id: 'volumen', type: 'range', min: 0, max: 100, step: 5, oninput: () => { juego.volumen(volumen.value / 100); pintarVolumen(); }, onpointerup: () => juego.enfocar() });
   const pintarVolumen = () => { nivel.textContent = volumen.value === '0' ? 'Sin sonido' : volumen.value + '\u00a0%'; };
@@ -144,6 +145,10 @@ async function jugar(sitio, p, llave) {
     if (tipo === 'muerte' && !datos.no_cuenta) vidas.textContent = Math.max(0, +vidas.textContent - 1);
   } });
 
+  /** t: undefined = no se sabe (en la pantalla del título), se queda el que había. */
+  const pintarTope = t => { if (t !== undefined) verTope(t && { nivel: t.nivel, quien: nombreEntrenador(t.de, (rastro.ultimo || cargada).gen) }); };
+  if (cargada?.valida) pintarTope(topeDe(topes, cargada));   // el de la partida guardada, hasta que se entre en ella
+
   const jugado = () => rastro.ultimo?.tiempo ?? null;   // para saber en el servidor si se cierra sin guardar
   function rutaNueva(ruta) {
     quitarRuta();   // solo se recuerda la última ruta
@@ -172,7 +177,7 @@ async function jugar(sitio, p, llave) {
   /* ── Memoria de la consola ── */
   const hilo = new Worker(import.meta.resolve('./generado/trabajador.js'), { type: 'module' });
   let ocupado = false, bufer = null;
-  hilo.onmessage = ({ data }) => { ocupado = false; bufer = data.ram; if (data.error) console.error(data.error); else if (!fin) rastro.leer(data.r); };
+  hilo.onmessage = ({ data }) => { ocupado = false; bufer = data.ram; if (data.error) console.error(data.error); else if (!fin) { rastro.leer(data.r); pintarTope(rastro.tope); } };
   hilo.onerror = e => { ocupado = false; console.error(e.message); };
   const mirar = () => { if (ocupado || fin || juego.emu.paused) return; const r = juego.ram(bufer); if (!r) return; ocupado = true; bufer = null; hilo.postMessage({ ram: r.buffer, perfil: p.perfil }, [r.buffer]); };
 

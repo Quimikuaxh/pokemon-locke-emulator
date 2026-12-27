@@ -268,11 +268,15 @@ export class Rastreador {
     }
   }
 
+  /** El level cap de ahora, para enseñarlo: { nivel, de }, o null si no hay. Durante un combate, el que manda en él. Sin partida en marcha no se sabe: undefined. */
+  get tope() { const c = this.#enCurso(); return this.ultimo ? topeDe(this.topes, c?.punto || this.ultimo, c?.quienes) : undefined; }
+  #enCurso() { return this.combate || [...this.salvajes.values()].at(-1); }
+
   /** Avisa si combate un Pokémon que ya empezó por encima del level cap: los niveles que suba en ese combate no cuentan. Se nota al momento si sus
       copias del combate pierden PP o vida por debajo de lo que dice la partida, y si no, al acabar, cuando la partida lo recoge. */
   #sobreNivel(equipo, mons, g) {
     if (!this.topes) return;
-    const ahora = this.combate || [...this.salvajes.values()].at(-1), reciente = this.fueraDeCombate < PERDER;
+    const ahora = this.#enCurso(), reciente = this.fueraDeCombate < PERDER;
     if (ahora && ahora !== this.pelea) { this.pelea = ahora; this.pasados.clear(); }
     else if (!ahora && !reciente && this.pelea?.pos !== g.pos) { this.pelea = null; this.pasados.clear(); }
     const antes = this.previos; this.previos = new Map();

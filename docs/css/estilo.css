@@ -92,9 +92,16 @@ body.jugando main{min-height:0;padding:1rem 1.25rem}
 .ventanita>div{min-width:0;overflow-wrap:anywhere}.ventanita strong{display:block;font-size:var(--mini);line-height:1.3}.ventanita p{margin:0;font-size:var(--mini);line-height:1.3;color:#dfe5ea}
 .ventanita button{flex:none;width:28px;min-height:28px;padding:0;border:0;background:none;color:inherit;font-size:1rem;line-height:1}
 .ventanita:has(.icono){padding-left:.25rem;gap:.25rem}.ventanita.recogido{gap:0}.ventanita.recogido>div{display:none}.ventanita button:hover{background:#ffffff26}.ventanita :focus-visible{outline-color:#fff}
+/* El level cap, en la otra esquina. Recogido queda el número; el resto, solo para lectores de pantalla */
+.tope{position:absolute;top:.5rem;left:.5rem;max-width:min(200px,calc(50% - .75rem));z-index:99998;pointer-events:none}
+.tope button{pointer-events:auto;display:block;width:auto;min-height:calc(28px + .6rem + 2px);margin:0;padding:.3rem .6rem;text-align:left;font-size:var(--mini);line-height:1.3;background:#12181dd1;color:#fff;border:1px solid #ffffff2e;border-radius:8px;animation:entra-izq .2s ease-out}
+.tope button:hover:not(:disabled){background:#2a323ae6;border-color:#ffffff2e}.tope :focus-visible{outline-color:#fff}
+.tope strong,.tope .de{display:block}.tope .de{color:#dfe5ea}.tope button:not(.recogido) .corto{display:none}
+.tope .recogido :is(.largo,.de){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* En pantallas pequeñas, una línea: con icono sobra la explicación, que queda solo para lectores de pantalla */
 @media(max-width:800px),(max-height:500px){
-.avisos{top:.25rem;right:.25rem}
+.avisos{top:.25rem;right:.25rem;max-width:min(250px,calc(100% - 7rem))}
+.tope{top:.25rem;left:.25rem}.tope button{min-height:26px;padding:0 .4rem;border-radius:6px}.tope .de{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ventanita{gap:.3rem;padding:0 0 0 .4rem;border-radius:6px}.ventanita:has(.icono){padding-left:0;gap:0}
 .ventanita .icono svg{width:14px;height:14px}
 .ventanita strong{font-size:var(--mini)}.ventanita p{font-size:var(--mini)}
@@ -102,7 +109,8 @@ body.jugando main{min-height:0;padding:1rem 1.25rem}
 .ventanita button{width:24px;min-height:24px;font-size:1rem}
 }
 @keyframes entra{from{opacity:0;transform:translateX(12px)}}
-@media(prefers-reduced-motion:reduce){.ventanita{animation:none}}
+@keyframes entra-izq{from{opacity:0;transform:translateX(-12px)}}
+@media(prefers-reduced-motion:reduce){.ventanita,.tope button{animation:none}}
 /* Móvil en vertical: el panel va debajo, compacto */
 @media(max-width:800px) and (orientation:portrait){
   body.jugando main{padding:.5rem}body.jugando .cab>div{padding:.3rem .75rem}

@@ -26,3 +26,21 @@ export function crearAvisos(contenedor, alCerrar = () => {}) {
     return quitar;
   };
 }
+
+/** El level cap, siempre a la vista en la otra esquina. Devuelve poner({ nivel, quien }), o poner(null) para quitarlo: solo hace algo si ha cambiado.
+    Con cada cambio se despliega y al rato se recoge, pero el número se sigue viendo. Al pulsarlo se despliega o se recoge. */
+export function crearTope(contenedor, alPulsar = () => {}) {
+  const nivel = h('b', {}), quien = h('span', { class: 'de' });
+  const boton = h('button', { type: 'button', onclick: () => { recoger(!recogido()); alPulsar(); } }, h('strong', {}, h('span', { class: 'largo' }, 'Level cap: '), h('span', { class: 'corto' }, 'Nv.\u00a0'), nivel), quien);
+  const sitio = h('div', { class: 'tope', role: 'status', 'aria-live': 'polite' }); contenedor.append(sitio);
+  let reloj = null, puesto = '';
+  const recogido = () => boton.classList.contains('recogido');
+  const recoger = si => { clearTimeout(reloj); boton.classList.toggle('recogido', si); boton.setAttribute('aria-expanded', String(!si)); if (!si) reloj = setTimeout(esperar, RECORDATORIO); };
+  const esperar = () => { if (boton.matches(':hover, :focus-visible')) reloj = setTimeout(esperar, 1500); else recoger(true); };
+  return function poner(tope) {
+    const nuevo = tope ? tope.nivel + ' ' + tope.quien : ''; if (nuevo === puesto) return;
+    puesto = nuevo; clearTimeout(reloj);
+    if (!tope) return sitio.replaceChildren();
+    nivel.textContent = tope.nivel; quien.textContent = tope.quien; sitio.replaceChildren(boton); recoger(false);
+  };
+}
