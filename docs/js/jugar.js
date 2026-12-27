@@ -7,7 +7,7 @@ import { arrancar } from './emulador.js';
 import { Rastreador } from './nucleo/rastreador.js';
 import { leerNiveles } from './nucleo/rom.js';
 import { conTope } from './nucleo/tope.js';
-import { nombreEspecie } from './nucleo/pk.js';
+import { nombreEspecie, nombreLugar } from './nucleo/pk.js';
 import { nombreEntrenador } from './nucleo/entrenadores.js';
 import { analizarPartida } from './nucleo/partida.js';
 import { crearPar, recibirLlave, cifrar, descifrar } from './nucleo/cifrado.js';
@@ -15,6 +15,7 @@ import { crearAvisos } from './avisos.js';
 import { crearMandos } from './mandos.js';
 import { panelCofres } from './cofres.js';
 import { panelOverlay } from './overlay.js';
+import { panelTicket, abrirTicket } from './ticket.js';
 
 pie();
 const app = $('#app');
@@ -76,7 +77,7 @@ async function elegirRom(aviso) {
     h('p', {}, 'Es el archivo .nds de tu copia del juego. Se queda en tu navegador: no se sube a ningún sitio. Tiene que ser exactamente la misma que han elegido los administradores.'),
     err, h('div', { class: 'fila', style: 'margin-top:1rem' }, botones.filter(b => b !== borrar), input), progreso,
     h('ul', { class: 'suave' }, h('li', {}, 'Tu partida se guarda en el servidor cuando guardas dentro del juego.'), h('li', {}, 'Se registran tus sesiones, encuentros, capturas y muertes para los administradores.')),
-    h('div', { class: 'fila' }, borrar)), cofres.nodo, panelOverlay(alFallar)));
+    h('div', { class: 'fila' }, borrar)), cofres.nodo, panelOverlay(alFallar), panelTicket(alFallar)));
 }
 
 const resumen = b => { const u = new Uint32Array(b.buffer, b.byteOffset, b.byteLength >> 2); let a = 0x811C9DC5, c = 7; for (let i = 0; i < u.length; i++) { a = Math.imul(a ^ u[i], 0x01000193); c = (Math.imul(c, 31) + u[i]) | 0; } return a + ':' + c; };
@@ -99,7 +100,7 @@ async function jugar(sitio, p, llave) {
   const completa = consola.requestFullscreen && h('button', { onclick: () => document.fullscreenElement ? document.exitFullscreen() : (tactil ? mesa : consola).requestFullscreen().then(() => juego.enfocar(), () => avisar({ titulo: 'No se ha podido poner la pantalla completa', texto: 'Prueba con la del navegador (F11).', tipo: 'mal' })) }, 'Pantalla completa');
   const ajustes = h('fieldset', { class: 'ajustes', disabled: true },
     h('div', { class: 'volumen' }, h('label', { for: 'volumen' }, 'Volumen'), nivel, volumen),
-    h('button', { onclick: () => juego.abrirControles() }, 'Controles'), completa, turbo);
+    h('button', { onclick: () => juego.abrirControles() }, 'Controles'), completa, turbo, h('button', { onclick: () => ticket() }, 'Abrir un ticket'));
   const mandos = tactil && crearMandos((n, si) => juego?.pulsar(n, si));
   const abrir = si => { mandos.soltar(); opciones.classList.toggle('abiertas', si); desplegar.setAttribute('aria-expanded', String(si)); };
   const desplegar = tactil && h('button', { class: 'desplegar', 'aria-expanded': 'false', 'aria-controls': 'opciones', onclick: () => abrir(!opciones.classList.contains('abiertas')) }, 'Ajustes');
@@ -138,6 +139,7 @@ async function jugar(sitio, p, llave) {
     // El recordatorio de la ruta sobra en cuanto se resuelve el encuentro que contaba
     if (tipo === 'salvaje' && datos.primero) contaba = datos.clave;
     else if ((tipo === 'captura' && datos.primero) || (contaba && datos.clave === contaba && (tipo === 'captura' || tipo === 'no_capturado'))) { contaba = null; quitarRuta(); }
+    if (tipo === 'captura' && datos.fuera) avisar({ titulo: 'Esta captura no cuenta', texto: `Ya habías gastado la captura de ${nombreLugar(datos.lugar, datos.gen)}. Los administradores lo verán.`, tipo: 'mal', dura: 15000 });
     if (tipo === 'sobrenivel') avisar({ titulo: 'Has superado el level cap', texto: `${nombreEspecie(datos.especie)} ha combatido a nivel ${datos.nivel} y el máximo es ${datos.tope} (${nombreEntrenador(datos.de, datos.gen)}).`, tipo: 'mal', dura: 15000 });
     if (tipo === 'muerte' && !datos.no_cuenta) vidas.textContent = Math.max(0, +vidas.textContent - 1);
   } });
@@ -152,6 +154,12 @@ async function jugar(sitio, p, llave) {
     if (e.codigo === 'sesion' || e.codigo === 'entrar') return expulsado(e.message);
     red.hidden = false; red.textContent = e.codigo === 'red' ? 'Sin conexión. Se enviará todo cuando vuelva.' : e.message;
   };
+  function ticket() {
+    if (tactil) abrir(false);
+    abrirTicket(mesa, { datos: () => { const g = rastro.ultimo; return g && { sesion: p.sesion, lugar: g.lugar, gen: g.gen, medallas: g.medallas, tiempo: g.tiempo }; },
+      alFallar: async e => { if (e.codigo !== 'sesion' && e.codigo !== 'entrar') return false; fallo(e); return true; }, alCerrar: () => juego.enfocar(),
+      alEnviar: () => avisar({ titulo: 'Ticket enviado', texto: 'Los administradores ya pueden verlo.', tipo: 'bien' }) });
+  }
   async function latir() {
     if (enviando || subiendo || fin) return;
     const equipo = p.overlay && rastro.ultimo ? rastro.ultimo.equipo.map(({ clave, especie, nivel, ps, variocolor, esHuevo }) => ({ clave, especie, nivel, ps, variocolor, esHuevo })) : null, visto = equipo && JSON.stringify(equipo.map(m => ({ ...m, ps: m.ps === 0 })));

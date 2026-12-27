@@ -16,9 +16,9 @@ test('combatir por encima del level cap avisa al jugador y a los administradores
   if (process.env.CAPTURAS) for (const [n, width] of [['esc', 1280], ['mov', 390]]) { await page.setViewportSize({ width, height: 800 }); await page.screenshot({ path: `${process.env.CAPTURAS}/tope-juego-${n}.png` }); }
   await expect.poll(() => page.evaluate(() => __xd.estado().cola), { timeout: 20_000 }).toBe(0);
   await page.goto('/admin.html');
-  await expect(page.getByRole('row', { name: /OJO: supera el level cap.*Cyndaquil Nv\. 14.*el máximo era 13 \(Líder Pegaso\)/ })).toHaveCount(1);
+  await expect(page.getByRole('row', { name: /Supera el level cap.*Cyndaquil Nv\. 14.*el máximo era 13 \(Líder Pegaso\)/ })).toHaveCount(1);
   await page.getByRole('button', { name: /^Notificaciones:/ }).click();
-  await expect(page.getByRole('region', { name: 'Notificaciones' }).getByRole('listitem').filter({ hasText: /OJO: supera el level cap.*Cyndaquil/ })).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'Notificaciones' }).getByRole('listitem').filter({ hasText: /Supera el level cap.*Cyndaquil/ })).toHaveCount(1);
   expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
   if (process.env.CAPTURAS) for (const [n, width] of [['esc', 1280], ['mov', 390]]) { await page.setViewportSize({ width, height: 800 }); await page.screenshot({ path: `${process.env.CAPTURAS}/tope-admin-${n}.png` }); }
 });

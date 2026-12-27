@@ -42,9 +42,9 @@ function marco() {
   clearInterval(reloj);
   cuerpo = h('div');
   app.replaceChildren(
-    h('div', { class: 'pest', role: 'tablist' }, [['registro', 'Registro'], ['clasificacion', 'Clasificación'], ['jugadores', 'Jugadores'], ['cartas', 'Premios'], ['ajustes', 'Ajustes del locke']].map(([k, t]) => h('button', { role: 'tab', 'aria-selected': String(vista === k), onclick: () => { vista = k; detalle = null; marco(); } }, t))), cuerpo);
+    h('div', { class: 'pest', role: 'tablist' }, [['registro', 'Registro'], ['clasificacion', 'Clasificación'], ['jugadores', 'Jugadores'], ['cartas', 'Premios'], ['tickets', 'Tickets'], ['ajustes', 'Ajustes del locke']].map(([k, t]) => h('button', { role: 'tab', 'aria-selected': String(vista === k), onclick: () => { vista = k; detalle = null; marco(); } }, t))), cuerpo);
   if (!cfg.rom_sha256 && vista !== 'ajustes') cuerpo.before(h('div', { class: 'aviso' }, 'Todavía no has elegido la ROM del locke. Nadie puede jugar hasta que lo hagas en «Ajustes del locke».'));
-  ({ registro, clasificacion: verClasificacion, jugadores: verJugadores, cartas: () => panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }), ajustes })[vista]();
+  ({ registro, clasificacion: verClasificacion, jugadores: verJugadores, cartas: () => panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }), tickets: verTickets, ajustes })[vista]();
 }
 const avisar = (t, mal) => { const a = h('div', { class: 'aviso ' + (mal ? 'mal' : 'bien'), role: 'status' }, t); cuerpo.before(a); setTimeout(() => a.remove(), mal ? 9000 : 4000); };
 /** Ejecuta una acción del servidor con aviso de resultado y refresco. */
@@ -119,8 +119,9 @@ const TIPOS = {
   no_capturado: ['No lo captura', d => `${ficha(d)}${en(d)}: ${RESULTADO[d.resultado] || d.resultado}`],
   obtenido: ['Pokémon nuevo en la partida', d => `${ficha(d)}${en(d)} (${rasgos(d)}). Origen: ${ORIGEN[d.origen]}`],
   muerte: [d => d.no_cuenta ? 'Muerte (no cuenta)' : 'Muerte', d => `${ficha(d)}${en(d)}${d.fuente === 'partida' ? ' (detectada al guardar)' : ''}${d.no_cuenta ? '. No quita vida: ' + NO_CUENTA[d.no_cuenta] : ''}`, d => d.no_cuenta ? '' : 'muerte'],
-  muerto_pelea: ['OJO: pelea un muerto', d => `${ficha(d)}${en(d)}. Ya había muerto y ha vuelto a combatir`, 'aviso-f'],
-  sobrenivel: ['OJO: supera el level cap', d => `${ficha(d)}${en(d)}. Ha combatido y el máximo era ${d.tope} (${d.lider})`, 'aviso-f'],
+  muerto_pelea: ['Pelea un muerto', d => `${ficha(d)}${en(d)}. Ya había muerto y ha vuelto a combatir`, 'aviso-f'],
+  ticket: ['Abre un ticket', d => d.texto, 'sesion'],
+  sobrenivel: ['Supera el level cap', d => `${ficha(d)}${en(d)}. Ha combatido y el máximo era ${d.tope} (${d.lider})`, 'aviso-f'],
   inicial: ['Elige su inicial', d => `${ficha(d)}${en(d)} (${rasgos(d)})`, 'captura'],
   combate: ['Combate con entrenador', d => `${d.entrenadores ? d.entrenadores.join(' y ') : 'Rival'}${en(d)}: ${d.equipo.join(', ')}`],
   combate_fin: [d => d.lider ? 'Combate con líder' : 'Fin del combate', d => `${FINAL[d.resultado] || d.resultado}${en(d)}${d.entrenadores ? '. ' + d.entrenadores.join(' y ') : ''}`, d => d.resultado === 'perdido' ? 'muerte' : d.lider ? 'captura' : ['reinicio', 'cierre'].includes(d.resultado) ? 'aviso-f' : ''],
@@ -129,7 +130,7 @@ const TIPOS = {
   medalla: ['Medalla', d => `${d.nombres ? d.nombres.join(' y ') + '. ' : ''}Ya tiene ${d.total}${en(d)}`],
   reinicio: ['Reinicia la consola', d => d.tiempo_ahora === null || d.tiempo_ahora === undefined ? 'Volvió a la pantalla de título' : d.tiempo_ahora === d.tiempo_antes ? 'Volvió a su última partida guardada' : `Volvió atrás ${duracion(Math.max(0, d.tiempo_antes - d.tiempo_ahora))} de juego sin guardar`, 'sesion'],
   vidas_cambiadas: ['Vidas cambiadas', d => `De ${d.antes} a ${d.ahora}${d.de ? `: se la da ${d.de}` : ''}`], muerte_anulada: ['Muerte anulada', d => d.pokemon], muerte_restaurada: ['Muerte restaurada', d => d.pokemon],
-  cofres_dados: ['Recibe cofres', d => `Un administrador le ha dado ${plural(d.cantidad, 'cofre', 'cofres')}`, 'captura'], cofre_abierto: ['Abre un cofre', d => `Le salen: ${d.cartas.join(', ')}`, 'captura'], carta_usada: [d => d.manual ? 'OJO: carta que os toca aplicar' : 'Usa una carta', d => `${d.nombre}. ${d.resumen}`, d => d.manual ? 'aviso-f' : 'captura'],
+  cofres_dados: ['Recibe cofres', d => `Un administrador le ha dado ${plural(d.cantidad, 'cofre', 'cofres')}`, 'captura'], cofre_abierto: ['Abre un cofre', d => `Le salen: ${d.cartas.join(', ')}`, 'captura'], carta_usada: [d => d.manual ? 'Carta que os toca aplicar' : 'Usa una carta', d => `${d.nombre}. ${d.resumen}`, d => d.manual ? 'aviso-f' : 'captura'],
   objetos_iniciales: ['Objetos iniciales', d => `Recibe: ${d.objetos.join(', ')}`, 'captura'],
   premios_dados: ['Recibe premios', d => d.carta ? `La carta «${d.carta}», de ${d.de}` : [d.cofres && plural(d.cofres, 'cofre', 'cofres'), d.tiradas && plural(d.tiradas, 'tirada de ruleta', 'tiradas de ruleta'), d.intercambios && plural(d.intercambios, 'wondertrade', 'wondertrades')].filter(Boolean).join(', ') + (d.por ? `, por ganar a ${d.por.join(', ')}` : d.medallas ? `, por ${plural(d.medallas, 'medalla nueva', 'medallas nuevas')}` : ', de un administrador'), 'captura'],
   ruleta: ['Gira la ruleta', d => `Le sale: ${d.premio}${d.resumen ? '. ' + d.resumen : ''}`, 'captura'], wondertrade: ['Wondertrade', d => `Da ${d.da} y recibe ${ficha(d)} (${rasgos(d)})`, 'captura'],
@@ -250,6 +251,32 @@ async function verDetalle() {
     h('section', { class: 'panel' }, h('h2', {}, 'Partidas guardadas'), h('p', { class: 'suave' }, 'Se conservan las 3 últimas. Si restauras una, el jugador seguirá desde ella la próxima vez que entre.'),
       pa.length ? tabla(PAR, pa.map((p, i) => fila(PAR, [h('td', { class: 'num' }, fecha(p.momento), i === 0 && h('span', { class: 'eti verde' }, 'Actual')), num(tiempo(p.tiempo)), num(p.medallas), p.avisos.map(a => AVISOS[a] || a).join('; ') || '-',
         h('div', { class: 'fila' }, h('button', { class: 'chico', onclick: () => bajar(p) }, 'Descargar .sav'), i > 0 && h('button', { class: 'chico', onclick: () => { if (confirm(`${j.nick} volverá a la partida del ${fecha(p.momento)}. Si está jugando, se le cerrará el juego. ¿Restaurar?`)) hacer('admin_restaurar', { partida: p.id }, 'Copia restaurada.'); } }, 'Restaurar'))]))) : h('p', { class: 'suave' }, 'Todavía no ha guardado.')));
+}
+
+/* ─────────── Tickets ─────────── */
+let ticketsResueltos = false;   // qué lista se está viendo
+const TIC = ['Jugador', 'Descripción', 'Su partida', 'Cuándo', ''];
+/** De qué navegador es, en corto. Entero sale al pasar por encima. */
+const navegadorDe = n => { const cual = /Edg\//.test(n) ? 'Edge' : /OPR\//.test(n) ? 'Opera' : /Firefox|FxiOS/.test(n) ? 'Firefox' : /Chrome|CriOS/.test(n) ? 'Chrome' : /Safari/.test(n) ? 'Safari' : 'Otro navegador';
+  const donde = /Android/.test(n) ? 'Android' : /iPhone|iPad/.test(n) ? 'iOS' : /Windows/.test(n) ? 'Windows' : /Mac OS/.test(n) ? 'Mac' : /Linux/.test(n) ? 'Linux' : ''; return cual + (donde && ' en ' + donde); };
+function verTickets() {
+  const lista = h('div', {}, h('p', { class: 'suave' }, 'Cargando…')); let marca = null;
+  async function pintar() {
+    const resueltos = ticketsResueltos; let l;
+    try { l = await todo(() => sb.from('tickets').select('*').order('id', { ascending: false })); } catch { if (marca === null) lista.replaceChildren(h('p', { class: 'suave' }, 'No se han podido leer los tickets.')); return; }
+    if (resueltos !== ticketsResueltos) return;
+    l = l.filter(t => !!t.resuelto === resueltos);
+    const nueva = resueltos + ':' + l.map(t => t.id); if (nueva === marca) return; marca = nueva;   // sin cambios no se toca, para no quitar el foco
+    lista.replaceChildren(l.length ? tabla(TIC, l.map(t => { const d = t.datos, nick = jugadores.find(j => j.id === t.jugador)?.nick || '-';
+      return fila(TIC, [h('strong', {}, nick), h('div', { class: 'escrito' }, t.texto),
+        h('div', { title: d.navegador }, [d.ruta, plural(d.medallas ?? 0, 'medalla', 'medallas'), `${tiempo(d.tiempo ?? 0)} jugadas`, d.jugando ? 'escrito jugando' : 'escrito sin jugar', navegadorDe(d.navegador || '')].filter(Boolean).join(', ')), fecha(t.momento),
+        h('button', { class: 'chico', 'aria-label': `${resueltos ? 'Volver a abrir' : 'Marcar como resuelto'} el ticket de ${nick}`, onclick: async e => { e.target.disabled = true;
+          try { await llamar('admin_ticket', { ticket: t.id, resuelto: !resueltos }); await pintar(); elegir.focus(); avisar(resueltos ? 'Ticket abierto de nuevo.' : 'Ticket resuelto.'); } catch (x) { avisar(x.message, true); e.target.disabled = false; } } }, resueltos ? 'Volver a abrir' : 'Marcar como resuelto')]); }))
+      : h('p', { class: 'suave' }, resueltos ? 'Ninguno resuelto todavía.' : 'No hay tickets pendientes.'));
+  }
+  const elegir = h('select', { onchange: () => { ticketsResueltos = elegir.value === 'si'; pintar(); } }, h('option', { value: 'no', selected: !ticketsResueltos }, 'Pendientes'), h('option', { value: 'si', selected: ticketsResueltos }, 'Resueltos'));
+  cuerpo.replaceChildren(h('section', { class: 'panel' }, h('div', { class: 'campos', style: 'margin-top:0' }, h('label', {}, 'Mostrar', elegir), h('p', { class: 'suave' }, 'Al jugador se le contesta fuera de la web.')), lista));
+  pintar(); reloj = setInterval(() => { if (!document.hidden) pintar(); }, 15000);
 }
 
 /* ─────────── Ajustes ─────────── */

@@ -111,7 +111,7 @@ body.jugando main{min-height:0;padding:1rem 1.25rem}
   .mando h2{font-size:1.25rem}.mando .vidas{margin:0!important}.mando .vidas b{font-size:var(--grande)}
   .mando hr,.mando .consejo{display:none}.mando .estado{grid-column:1/-1;padding:.35rem .6rem;font-size:var(--mini)}
   .mando button{margin:0;padding:.4rem .5rem;font-size:1rem}.mando .cerrar{grid-column:1/-1}
-  .ajustes{grid-column:1/-1;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:.5rem}
+  .ajustes{grid-column:1/-1;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.ajustes>button:last-child:nth-child(even){grid-column:1/-1}
   .volumen{grid-column:1/-1;grid-template-columns:auto minmax(0,1fr) 5.2rem;align-items:center}.volumen output{order:1;text-align:right}.volumen input[type=range]{grid-column:auto}
 }
 /* Ventanas bajas: panel más apretado, con los botones en dos columnas */
@@ -193,6 +193,7 @@ body.tactil .ajustes>button:last-child:nth-child(even){grid-column:1/-1}
 }
 textarea{font:inherit;font-size:1rem;padding:.5rem .65rem;border:1px solid var(--control);border-radius:6px;background:var(--panel2);color:var(--tinta);display:block;width:100%;margin-top:.25rem;resize:vertical}
 input[type=color]{padding:.2rem;width:100%}
+.ticket label{display:block;margin:1rem 0}.escrito{white-space:pre-wrap;overflow-wrap:anywhere;max-width:52ch}
 /* Cartas: diseño de «Cartas Stream». La carta mide 300×420 y --e la escala entera */
 .marco-carta{--e:.7;width:calc(300px*var(--e));height:calc(420px*var(--e));flex:none}
 .carta,.dorso{position:relative;width:300px;height:420px;border-radius:20px;overflow:hidden;transform:scale(var(--e));transform-origin:0 0}

@@ -236,6 +236,26 @@ async function latido(jug: any, c: any) {
   return vidasDe(jug);
 }
 
+const MAX_TICKETS = 5;             // sin resolver a la vez, por jugador
+/** El jugador escribe a los administradores. Jugando, con cómo va su partida en ese momento; si no, con la última guardada. */
+async function ticket(jug: any, c: any) {
+  const texto = String(c.texto ?? '').normalize('NFC').trim();
+  if (texto.length < 5) throw new Fallo(400, 'Escribe qué ha pasado.');
+  if (texto.length > 1000) throw new Fallo(400, 'El texto es demasiado largo: el máximo son 1000 letras.');
+  const abiertos = await q(db.from('tickets').select('id').eq('jugador', jug.id).is('resuelto', null).limit(MAX_TICKETS));
+  if (abiertos.length >= MAX_TICKETS) throw new Fallo(429, `Ya tienes ${MAX_TICKETS} tickets sin resolver. Espera a que los administradores los miren.`);
+  const g = c.juego && typeof c.juego === 'object' ? c.juego : null, navegador = String(c.navegador || '').slice(0, 200);
+  let datos: any;
+  if (g) datos = { jugando: true, ruta: nombreLugar(num(g.lugar, 65535) || 0, g.gen === 5 ? 5 : 4), medallas: num(g.medallas, 24), tiempo: num(g.tiempo, 4e6), navegador };
+  else {
+    const p = (await q(db.from('eventos').select('datos').eq('jugador', jug.id).eq('tipo', 'partida_guardada').order('id', { ascending: false }).limit(1)))[0];
+    datos = { jugando: false, ruta: jug.ultimo_guardado ? p?.datos.ruta ?? null : null, medallas: jug.medallas, tiempo: jug.tiempo, navegador };
+  }
+  await q(db.from('tickets').insert({ jugador: jug.id, texto, datos }));
+  await suceso(jug.id, null, 'ticket', { texto });
+  return { ok: true };
+}
+
 async function cerrar(jug: any, c: any) {
   const s = await sesionViva(jug, c);
   await registrar(jug, s, c.eventos);
@@ -460,6 +480,11 @@ const ADMIN: Record<string, (c: any, quien: string) => Promise<unknown>> = {
     }
     return { ok: true };
   },
+  async admin_ticket(c) {
+    const t = await q(db.from('tickets').update({ resuelto: c.resuelto === true ? new Date().toISOString() : null }).eq('id', entero(c.ticket, 1, Number.MAX_SAFE_INTEGER)).select('id'));
+    if (!t.length) throw new Fallo(404, 'Ese ticket ya no existe');
+    return { ok: true };
+  },
   async admin_refrescar() { await q(db.rpc('cerrar_caducadas')); return { ok: true }; },
   async admin_config(c) {
     const x: any = {};
@@ -639,7 +664,7 @@ async function borrar_partida(jug: any) {
 const CARTAS = crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultimaPartida, leerPartida, archivarPremio, estadoRutas });
 const OVERLAY = crearOverlay({ db, q, Fallo, ultimaPartida, leerPartida });
 Object.assign(ADMIN, CARTAS.ADMIN, OVERLAY.ADMIN);
-const JUGADOR: Record<string, (j: any, c: any) => Promise<unknown>> = { iniciar, latido, guardar, cerrar, borrar_partida, ...CARTAS.JUGADOR, ...OVERLAY.JUGADOR };
+const JUGADOR: Record<string, (j: any, c: any) => Promise<unknown>> = { iniciar, latido, guardar, cerrar, borrar_partida, ticket, ...CARTAS.JUGADOR, ...OVERLAY.JUGADOR };
 
 export async function atender(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });

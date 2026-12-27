@@ -38,9 +38,9 @@ test('la campanita cuenta lo que está sin leer y se marca como leído', async (
   // Pidgey (1) murió de verdad; Pidgeotto (2) cayó cuando no contaba y Pidgeot (3) está vivo
   await mandar(page, [['muerte', 1, 1], ['muerto_pelea', 1, 1], ['muerte', 2, 0], ['muerto_pelea', 2, 1], ['muerto_pelea', 3, 1], ['muerto_pelea', 1, 8, true]]);
   await page.goto('/admin.html');
-  const campana = page.getByRole('button', { name: /^Notificaciones:/ }), caja = page.getByRole('region', { name: 'Notificaciones' }), pelea = caja.getByRole('listitem').filter({ hasText: /OJO: pelea un muerto.*Pidgey/ }), sin = caja.getByRole('listitem').filter({ hasText: 'Salió sin guardar' });
+  const campana = page.getByRole('button', { name: /^Notificaciones:/ }), caja = page.getByRole('region', { name: 'Notificaciones' }), pelea = caja.getByRole('listitem').filter({ hasText: /Pelea un muerto.*Pidgey/ }), sin = caja.getByRole('listitem').filter({ hasText: 'Salió sin guardar' });
   await expect(campana).toHaveAccessibleName('Notificaciones: 2 sin leer'); await expect(campana).toHaveText('2'); await expect(caja).toBeHidden();
-  await expect(page.getByRole('row', { name: /OJO: pelea un muerto.*Pidgey/ })).toHaveCount(1);   // también está en el registro
+  await expect(page.getByRole('row', { name: /Pelea un muerto.*Pidgey/ })).toHaveCount(1);   // también está en el registro
   await campana.click(); await expect(caja.getByRole('listitem')).toHaveCount(2);
   expect((await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id)).toEqual([]);
   if (process.env.CAPTURAS) for (const [n, width] of [['esc', 1280], ['mov', 390]]) { await page.setViewportSize({ width, height: 800 }); await page.screenshot({ path: `${process.env.CAPTURAS}/al-${n}.png` }); }
@@ -56,5 +56,5 @@ test('la campanita cuenta lo que está sin leer y se marca como leído', async (
   // Si un administrador anula la muerte, puede usarlo
   await page.evaluate(async () => { const { transaccion } = await import('/js/prueba/falso.js'); await transaccion(d => { d.muertes.forEach(m => { m.anulada = true; }); }); });
   await page.goto('/jugar.html'); await mandar(page, [['muerto_pelea', 1, 1]]);
-  await page.goto('/admin.html'); await expect(page.getByRole('row', { name: /OJO: pelea un muerto/ })).toHaveCount(1);
+  await page.goto('/admin.html'); await expect(page.getByRole('row', { name: /Pelea un muerto/ })).toHaveCount(1);
 });

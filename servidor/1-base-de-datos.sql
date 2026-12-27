@@ -205,6 +205,17 @@ create table if not exists public.ruleta (
   activa boolean not null default true
 );
 
+-- Lo que escriben los jugadores a los administradores. datos: cómo iba su partida al mandarlo
+create table if not exists public.tickets (
+  id bigint generated always as identity primary key,
+  jugador uuid not null references public.jugadores on delete cascade,
+  texto text not null,
+  datos jsonb not null default '{}',
+  momento timestamptz not null default now(),
+  resuelto timestamptz                       -- nulo mientras esté pendiente
+);
+create index if not exists tickets_jugador on public.tickets (jugador, id);
+
 -- El overlay para OBS de cada jugador que lo quiera. Quien tenga la clave ve su equipo, sin entrar
 create table if not exists public.overlays (
   jugador uuid primary key references public.jugadores on delete cascade,
@@ -229,7 +240,7 @@ $$ select exists (select 1 from public.admins where user_id = auth.uid()) $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['config','admins','jugadores','sesiones','eventos','partidas','capturas','muertes','randomizados','notificaciones_leidas','datos_rom','cartas','cofres','cartas_jugador','ruleta','overlays','fondos','dibujos'] loop
+  foreach t in array array['config','admins','jugadores','sesiones','eventos','partidas','capturas','muertes','randomizados','notificaciones_leidas','datos_rom','cartas','cofres','cartas_jugador','ruleta','overlays','fondos','dibujos','tickets'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant select on public.%I to authenticated', t);
@@ -294,7 +305,7 @@ grant select on public.clasificacion, public.clasificacion_capturas to authentic
 create or replace view public.notificaciones with (security_invoker = true) as
   select e.*, exists (select 1 from public.notificaciones_leidas l where l.evento = e.id and l.admin = auth.uid()) as leida
   from public.eventos e
-  where e.tipo in ('muerto_pelea', 'sobrenivel', 'sin_guardar')
+  where e.tipo in ('muerto_pelea', 'sobrenivel', 'sin_guardar', 'ticket')
      or (e.tipo = 'partida_guardada' and e.datos->'avisos' is not null and e.datos->'avisos' <> '[]'::jsonb)
      or (e.tipo = 'captura' and e.datos->>'fuera' = 'true')
      or (e.tipo = 'carta_usada' and e.datos->>'manual' = 'true');
