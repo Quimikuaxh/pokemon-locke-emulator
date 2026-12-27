@@ -37,7 +37,7 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
   - el tiempo de arranque y la memoria, sobre todo en móvil: durante un momento están en memoria la ROM base y la randomizada
 
 - **Muertes que no cuentan y muertos que pelean.** Hechas (`README.md`, «Muertes»). Falta verlas en el juego: la medalla, la marca de liga pasada y la alerta al pelear con un muerto revivido solo están probadas con memoria fabricada. La marca de la liga sale de pret (4.ª generación) y PKHeX (5.ª).
-- **Level cap.** Hecho (`README.md`, «Level cap»). Falta desplegarlo (`servidor/1-base-de-datos.sql` y la función) y verlo con las ROM: solo está probado con memoria y tablas fabricadas. Con Sacred Gold, comprobar que los niveles de los líderes que se leen son los suyos, que avisa en el combate y que no hay falsos avisos.
+- **Level cap.** Hecho (`README.md`, «Level cap»). Desplegado. Los niveles que se leen de Sacred Gold cuadran con los vistos en combate contra Pegaso (15), Mento (55) y Koga (55). Falta verlo en el juego: que avisa en el combate y que no hay falsos avisos; y leer los niveles de Negro/Blanco.
 - **Cartas y cofres.** Hechos (`README.md`, «Cofres, ruleta y wondertrade»). Falta:
   - sacar de una caja del PC un Pokémon de premio, y uno de nivel 1. En Sacred Gold ya se han visto en el juego los objetos (también 999 de uno), el dinero y un variocolor; en Negro, los objetos y un variocolor; y en los dos, seguir guardando después de un premio en una caja
   - ver en una partida de verdad las cartas de revivir y las de repetir ruta: solo se han probado con partidas fabricadas. La naturaleza y la habilidad ya se han visto en Sacred Gold, en el equipo y tras volver a guardar; en Negro, no
