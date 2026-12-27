@@ -23,6 +23,10 @@ const ocultaVida = g => g.gen === 5;
 const gastaPP = (a, m) => m.movs.some((v, i) => v && v === a.movs[i] && m.pps[i] < a.pps[i]);
 const pierdeVida = (a, m) => m.ps < a.ps && !m.envenenado && !a.envenenado;
 // Cómo estaba la partida al empezar un combate: la medalla y los niveles que se ganen en él no cambian su level cap
+/** HeartGold/SoulSilver guarda al entrar en el Salón de la Fama y, tras los créditos, se reinicia solo: el reloj vuelve a la hora de ese guardado,
+    pero no se pierde nada. El dinero lo distingue de reiniciar allí antes de que guarde, que sí pierde lo ganado al Campeón. */
+const SALON = '306:';
+const trasCreditos = (antes, g) => g.perfil === 'hgss' && antes.pos.startsWith(SALON) && antes.liga && g.liga && g.dinero === antes.dinero;
 const puntoDe = g => ({ perfil: g.perfil, insignias: g.insignias, liga: g.liga, niveles: new Map(g.equipo.map(m => [m.clave, m.nivel])) });
 const experiencia = g => new Map(g.equipo.map(m => [m.clave, m.exp]));
 
@@ -76,7 +80,9 @@ export class Rastreador {
     if (this.ultimo && general.base !== this.ultimo.base && general.tiempo < this.ultimo.tiempo && ++this.viejas < VIEJA) return;
     this.viejas = 0;
     this.sinPartida = 0; this.gen = general.gen;
-    if (this.ultimo && general.tiempo < this.ultimo.tiempo - 3) this.#reinicio(general);
+    if (this.ultimo && general.tiempo < this.ultimo.tiempo - 3) {
+      if (trasCreditos(this.ultimo, general)) this.ultimo = null; else this.#reinicio(general);
+    }
     if (this.medallas === null) this.medallas = general.medallas;
     if (general.medallas > this.medallas) {
       const mas = this.ultimo && general.insignias & ~this.ultimo.insignias, nuevas = Array.from({ length: 24 }, (_, i) => i).filter(i => mas >> i & 1);

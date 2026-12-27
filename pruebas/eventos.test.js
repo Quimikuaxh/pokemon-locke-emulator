@@ -111,6 +111,15 @@ test('una copia vieja de la partida en la memoria no es un reinicio', () => {
   for (let i = 0; i < 12; i++) j.r.leer(escanear(vieja, 'hgss')); assert.deepEqual(j.tipos(), ['reinicio']);   // si se queda, sí
 });
 
+test('tras los créditos de la liga el juego se reinicia solo y no se apunta', () => {
+  const salon = (o = {}) => { const j = juego({ balls: true }); Object.assign(j.est, { tiempo: 1485, mapa: 306, liga: true, dinero: 28200, ...o }); j.paso(3); j.est.tiempo = 1676; j.paso(3); j.tipos(); return j; };
+  let j = salon(); j.est.tiempo = 1485; j.paso(20); j.est.mapa = 64; j.paso(5); assert.deepEqual(j.tipos(), []); assert.equal(j.r.ultimo.tiempo, 1510);
+  j.est.tiempo = 900; j.paso(3); assert.deepEqual(j.tipos(), ['reinicio']);   // los de después, sí
+  j = salon(); Object.assign(j.est, { tiempo: 1200, mapa: 305, dinero: 16200, liga: false }); j.paso(3); assert.deepEqual(j.tipos(), ['reinicio']);   // allí, antes de guardar
+  j = salon(); Object.assign(j.est, { tiempo: 1200, mapa: 305, dinero: 16200 }); j.paso(3); assert.deepEqual(j.tipos(), ['reinicio']);   // lo mismo en una segunda liga
+  j = salon({ mapa: 5 }); j.est.tiempo = 1485; j.paso(3); assert.deepEqual(j.tipos(), ['reinicio']);
+});
+
 test('vencidos sin combate a la vista: solo los importantes', () => {
   const j = juego({ balls: true }); j.paso(2); j.est.vencidos = [100, 101, 102]; j.paso(2); assert.deepEqual(j.tipos(), []);
   j.est.vencidos = [100, 101, 102, 21]; j.paso(2); assert.deepEqual(j.suc[0][1].entrenadores, [21]);
