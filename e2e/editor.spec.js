@@ -49,22 +49,27 @@ test('el editor cambia, añade y quita Pokémon, objetos y dinero, y el jugador 
   await page.getByRole('button', { name: 'Añadir un Pokémon' }).click(); await f.getByLabel('Pokémon', { exact: true }).fill('Eevee'); await f.getByLabel('Nivel').fill('12'); await f.getByRole('button', { name: 'Añadir', exact: true }).click();
   await expect(page.getByLabel('Dónde')).toHaveValue('1'); await expect(poke.getByRole('button')).toHaveText([/Pikachu/, /Eevee/]);
   const m = panel(page, 'Mochila y dinero'); await m.getByLabel('Dinero').fill('9999'); await m.getByLabel('Objeto para añadir').fill('Bici'); await m.getByRole('button', { name: 'Añadir a la mochila' }).click(); await expect(m).toContainText('Objetos clave (1)');
-  await m.locator('summary').first().click(); await m.getByLabel('Cantidad de Poción').fill('20'); await m.getByLabel('Cantidad de Poción').blur();
-  const c = panel(page, 'Cambios sin guardar'); await expect(c.getByRole('listitem')).toHaveCount(6); await c.getByLabel(/Motivo/).fill('Se le corrompió la caja');
+  // Dentro de cada bolsillo, solo lo que va en él. El que ya tiene algo sale abierto
+  const balls = m.locator('details', { has: page.locator('summary', { hasText: 'Poké Balls' }) }), otra = balls.getByLabel('Nuevo en Poké Balls'); await expect(otra).toBeHidden(); await balls.locator('summary').click();
+  await otra.fill('Bici'); await balls.getByRole('button', { name: 'Añadir a Poké Balls' }).click(); await expect(balls).toContainText('«Bici» no es un objeto de «Poké Balls»');
+  for (const [n, c] of [['Poké Ball', '5'], ['Poké Ball', '2'], ['Ultra Ball', '1']]) { await otra.fill(n); await balls.getByLabel('Cuántos en Poké Balls').fill(c); await balls.getByRole('button', { name: 'Añadir a Poké Balls' }).click(); await expect(otra).toHaveValue(''); await expect(otra).toBeFocused(); }
+  await balls.getByRole('button', { name: 'Quitar Ultra Ball' }).click(); await expect(balls).toContainText('Poké Balls (1)'); await expect(balls.getByLabel('Cantidad de Poké Ball')).toHaveValue('7');
+  await m.getByLabel('Cantidad de Poción').fill('20'); await m.getByLabel('Cantidad de Poción').blur();
+  const c = panel(page, 'Cambios sin guardar'); await expect(c.getByRole('listitem')).toHaveCount(7); await c.getByLabel(/Motivo/).fill('Se le corrompió la caja');
   await foto(page, 'cambios'); expect(await graves(page)).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   expect((await estado(page)).partidas).toHaveLength(1);   // hasta aquí no se ha guardado nada
   await c.getByRole('button', { name: 'Guardar en su partida' }).click(); await expect(page.getByText('Partida de Nacho cambiada.')).toBeVisible();
 
   const e = await estado(page), q = e.lista[0];
   expect([q.especie, q.nivel, q.mote, q.variocolor, q.objeto, q.ataques, q.naturaleza, q.evs[1], q.ps === q.psMax]).toEqual([155, 30, 'Fuego', true, 17, [33, 57, 0, 0], 13, 252, true]);
-  expect(e.lista.map(x => x.especie)).toEqual([155, 25, 133]); expect([e.dinero, e.bolsa.find(o => o.n === 17).c, e.bolsa.some(o => o.bolsillo === 7)]).toEqual([9999, 20, true]);
+  expect(e.lista.map(x => x.especie)).toEqual([155, 25, 133]); expect([e.dinero, e.bolsa.find(o => o.n === 17).c, e.bolsa.some(o => o.bolsillo === 7), e.bolsa.filter(o => o.bolsillo === 2)]).toEqual([9999, 20, true, [{ n: 4, c: 7, bolsillo: 2 }]]);
   expect(e.partidas).toEqual([['editada'], []]); expect(e.muertes).toEqual([]);
   // Es el mismo Pokémon aunque cambie de clave; el quitado sale de las capturas y el nuevo se sabe de dónde viene
   expect(e.capturas.map(x => [x.id < 4 ? x.id : 'nueva', x.especie, x.origen, x.variocolor]).sort()).toEqual([[1, 155, 'otro', true], [3, 25, 'otro', false], ['nueva', 133, 'administrador', false]]); expect(e.capturas.find(x => x.id === 1).clave).toBe(q.clave);
   await page.getByRole('tab', { name: 'Registro' }).click(); await expect(page.getByText('Partida cambiada por un administrador').first()).toBeVisible(); await expect(page.getByText(/Motivo: Se le corrompió la caja/)).toBeVisible(); await foto(page, 'registro');
 
   await page.goto('/jugar.html'); await elegirRom(page); await esperarJuego(page);
-  const aviso = page.locator('.ventanita', { hasText: 'Un administrador ha cambiado tu partida' }); await expect(aviso).toContainText('Motivo: Se le corrompió la caja'); await expect(aviso).toContainText('Y 1 cambio más'); await foto(page, 'jugador');
+  const aviso = page.locator('.ventanita', { hasText: 'Un administrador ha cambiado tu partida' }); await expect(aviso).toContainText('Motivo: Se le corrompió la caja'); await expect(aviso).toContainText('Y 2 cambios más'); await foto(page, 'jugador');
 });
 
 test('con el jugador dentro pregunta: esperar no toca nada y cerrar lo saca', async ({ page }) => {

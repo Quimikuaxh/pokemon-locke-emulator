@@ -143,17 +143,24 @@ export async function abrirEditor(cuerpo, j, actual, cfg, { volver, hecho }) {
 
   /* ── Mochila y dinero ── */
   const mochila = h('div'), estM = h('p', { class: 'suave', role: 'status' }), dinero = h('input', { type: 'number', min: 0, max: MAX_DINERO, value: antes.dinero, required: true });
-  const nuevo = h('input', { list: 'ed-objetos', autocomplete: 'off', required: true }), cuantos = h('input', { type: 'number', min: 1, max: 999, value: 1, required: true }), abiertos = new Set();
-  const conMochila = f => { try { f(); estM.className = 'suave'; estM.textContent = ''; pintarCambios(); return true; } catch (x) { estM.className = 'aviso mal'; estM.textContent = x.message; return false; } };
+  const nuevo = h('input', { list: 'ed-objetos', autocomplete: 'off', required: true }), cuantos = h('input', { type: 'number', min: 1, max: 999, value: 1, required: true }), abiertos = new Set(p.bolsa().map(o => String(o.bolsillo)));
+  const conMochila = (f, est = estM) => { try { f(); est.className = 'suave'; est.textContent = ''; pintarCambios(); return true; } catch (x) { est.className = 'aviso mal'; est.textContent = x.message; return false; } };
+  const deBolsillo = Object.fromEntries(Object.keys(BOLSILLOS[perfil]).map(b => [b, new Map([...objetos].filter(([, n]) => bolsilloEditable(perfil, n) === +b))]));
+  const sumar = (n, c) => p.ponObjeto(n, (p.bolsa().find(o => o.n === n)?.c || 0) + c);
+  /** Añadir a un bolsillo, solo con lo que va en él. est: donde se dicen sus fallos. */
+  function meterEn(b, t, est) {
+    const mapa = deBolsillo[b], cual = h('input', { list: 'ed-bolsillo-' + b, autocomplete: 'off', required: true, placeholder: 'Nombre del objeto…', 'aria-label': 'Nuevo en ' + t }), c = h('input', { type: 'number', min: 1, max: Math.max(...[...mapa.values()].map(n => maximoEditable(perfil, n))), value: 1, required: true, 'aria-label': 'Cuántos en ' + t });
+    return h('form', { class: 'meter', onsubmit: e => { e.preventDefault(); if (conMochila(() => sumar(buscar(mapa, cual, `un objeto de «${t}»`), +c.value), est)) { pintarMochila(); mochila.querySelector(`[list="ed-bolsillo-${b}"]`).focus(); } } }, cual, c, h('button', { class: 'chico', 'aria-label': 'Añadir a ' + t }, 'Añadir'));
+  }
   function pintarMochila() {
     const l = p.bolsa();
-    mochila.replaceChildren(...Object.entries(BOLSILLOS[perfil]).map(([b, t]) => { const suyos = l.filter(o => o.bolsillo === +b);
-      return h('details', { open: abiertos.has(b), ontoggle: e => { if (e.target.open) abiertos.add(b); else abiertos.delete(b); } }, h('summary', {}, `${t} (${suyos.length})`), h('div', { class: 'bolsillo' }, suyos.map(o => {
-        const c = h('input', { type: 'number', min: 0, max: Math.max(o.c, maximoEditable(perfil, o.n)), value: o.c, 'aria-label': 'Cantidad de ' + nombreObjeto(o.n), onchange: () => { if (c.value === '' || !conMochila(() => p.ponObjeto(o.n, +c.value))) c.value = o.c; else { o.c = +c.value; if (!o.c) pintarMochila(); } } });
+    mochila.replaceChildren(...Object.entries(BOLSILLOS[perfil]).map(([b, t]) => { const suyos = l.filter(o => o.bolsillo === +b), est = h('p', { class: 'suave', role: 'status' });
+      return h('details', { open: abiertos.has(b), ontoggle: e => { if (e.target.open) abiertos.add(b); else abiertos.delete(b); } }, h('summary', {}, `${t} (${suyos.length})`), h('div', { class: 'bolsillo nuevo' }, meterEn(b, t, est)), est, h('div', { class: 'bolsillo' }, suyos.map(o => {
+        const c = h('input', { type: 'number', min: 0, max: Math.max(o.c, maximoEditable(perfil, o.n)), value: o.c, 'aria-label': 'Cantidad de ' + nombreObjeto(o.n), onchange: () => { if (c.value === '' || !conMochila(() => p.ponObjeto(o.n, +c.value), est)) c.value = o.c; else { o.c = +c.value; if (!o.c) pintarMochila(); } } });
         return h('div', {}, iconoObjeto(o.n), h('span', {}, nombreObjeto(o.n)), c, h('button', { type: 'button', class: 'chico', 'aria-label': 'Quitar ' + nombreObjeto(o.n), onclick: () => { conMochila(() => p.ponObjeto(o.n, 0)); pintarMochila(); } }, 'Quitar')); }), !suyos.length && h('p', { class: 'suave' }, 'Vacío.'))); }));
   }
   dinero.onchange = () => { if (dinero.value === '' || !conMochila(() => p.ponDinero(+dinero.value))) dinero.value = p.foto().dinero; };
-  const meter = h('form', { class: 'campos', onsubmit: e => { e.preventDefault(); if (conMochila(() => { const n = buscar(objetos, nuevo, 'un objeto'), hay = p.bolsa().find(o => o.n === n)?.c || 0; p.ponObjeto(n, hay + +cuantos.value); abiertos.add(String(bolsilloEditable(perfil, n))); })) { nuevo.value = ''; cuantos.value = 1; pintarMochila(); nuevo.focus(); } } },
+  const meter = h('form', { class: 'campos', onsubmit: e => { e.preventDefault(); if (conMochila(() => { const n = buscar(objetos, nuevo, 'un objeto'); sumar(n, +cuantos.value); abiertos.add(String(bolsilloEditable(perfil, n))); })) { nuevo.value = ''; cuantos.value = 1; pintarMochila(); nuevo.focus(); } } },
     h('label', {}, 'Objeto para añadir', nuevo), h('label', {}, 'Cantidad', cuantos), h('button', {}, 'Añadir a la mochila'));
 
   pintarCaja(); pintarMochila(); pintarCambios();
@@ -163,5 +170,5 @@ export async function abrirEditor(cuerpo, j, actual, cfg, { volver, hecho }) {
       h('h3', {}, 'Pokémon'), h('div', { class: 'campos' }, h('label', {}, 'Dónde', cual), anadir), casillas, editor),
     h('section', { class: 'panel' }, h('h2', {}, 'Mochila y dinero'), h('div', { class: 'campos uno' }, h('label', {}, 'Dinero', dinero)), meter, estM, mochila),
     h('section', { class: 'panel' }, h('h2', {}, 'Cambios sin guardar'), sin, cambios, h('div', { class: 'campos' }, h('label', {}, 'Motivo (opcional, lo ve el jugador)', motivo)), guarda, estado),
-    lista('ed-objetos', [...objetos.values()].map(nombreObjeto)), lista('ed-ataques', [...ataques.values()].map(nombreAtaque)), lista('ed-especies', [...especies.values()].map(n => ESPECIES[n])));
+    lista('ed-objetos', [...objetos.values()].map(nombreObjeto)), Object.entries(deBolsillo).map(([b, m]) => lista('ed-bolsillo-' + b, [...m.values()].map(nombreObjeto))), lista('ed-ataques', [...ataques.values()].map(nombreAtaque)), lista('ed-especies', [...especies.values()].map(n => ESPECIES[n])));
 }
