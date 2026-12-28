@@ -177,6 +177,18 @@ Si se cambia `casino.m4a` por otra música, hay que poner sus puntos de repetici
 
 **Premios por ganar a un entrenador** (pestaña «Premios», solo en HeartGold/SoulSilver y Negro/Blanco): a cada líder, rival, miembro del Alto Mando, campeón u otro importante se le pueden poner cofres, tiradas o wondertrades. El jugador los recibe al guardar después de ganarle, sumados a los de la medalla. «Solo la primera vez» paga el primer combate ganado; «En cada combate distinto» paga también los siguientes encuentros con el rival y las revanchas, como mucho uno por guardado y sin repetir el mismo combate. Si reinicia sin guardar, no lo cobra. Se sabe a quién ha ganado por la partida (marca de vencido y medalla) y por el registro del combate.
 
+## Cambiar la partida de un jugador
+En la ficha del jugador, **Cambiar su partida**. Lo que se cambia es su partida guardada, no la ROM.
+
+- **Abrir el editor** (HeartGold/SoulSilver y sus parches, y Negro/Blanco): cambiar un Pokémon (nivel, ataques, naturaleza, habilidad, objeto, IV, EV, variocolor, mote y curarlo), añadir o quitar, y mochila y dinero, también objetos clave y MO. Los añadidos van a la primera caja con sitio. Los huevos solo se pueden quitar.
+- **Nada se guarda hasta «Guardar en su partida»**: antes se ve la lista de cambios y se puede escribir un motivo.
+- **Con PKHeX**, para lo demás (medallas, historia…) y los otros juegos: descargar la partida en «Partidas guardadas», cambiarla, exportarla como `.sav` y subirla. Tiene que ser del mismo entrenador y no llevar ningún Pokémon dañado nuevo.
+- **Si está jugando**, se pregunta: esperar o cerrarle el juego, y entonces pierde lo que no haya guardado. Si guarda mientras se edita, no se pisa: hay que volver a abrir el editor.
+- **Al volver a entrar** le sale qué se ha cambiado y el motivo. También queda en el registro.
+- **Para deshacerlo**, restaurar la anterior en «Partidas guardadas».
+- **Las muertes no cambian**: curar a un Pokémon no anula su muerte, que se anula aparte, y ponerlo a 0 PS no la crea. Un Pokémon quitado sale de sus capturas, pero su ruta sigue gastada.
+- **Hacen falta los datos de su ROM** (los mismos que para los premios). Sin ellos solo se puede quitar Pokémon y cambiar mochila y dinero.
+
 ## Overlay para OBS
 Cada jugador puede crear el suyo en la página de jugar, en «Overlay para OBS». Le da una dirección propia que enseña los 6 Pokémon de su equipo al día y, si quiere, cada captura y cada muerte cuando pasan. Puede llevar hueco para la cámara o no.
 - **En OBS**: fuente «Navegador» con esa dirección, 1920×1080. La captura del juego y la cámara van en los huecos, por encima o por debajo.
@@ -213,6 +225,7 @@ Los nombres de los entrenadores de HeartGold/SoulSilver siguen a Sacred Gold: in
 - `npm test`: pruebas del lector de partidas y del rastreador.
 - `npm run test:e2e`: pruebas de la web en Chromium, WebKit y móvil (unos 2-3 min; la primera vez, `npm run test:e2e:instalar`). Van siempre en modo prueba, aunque `config.js` tenga los datos reales, y con un juego propio (`pruebas/juego-de-prueba.js`), sin ROM comerciales. `npm run test:e2e:humo` lanza solo lo básico, que es lo que corre GitHub en cada subida.
 - Para probar la página a mano sin ROM: `node pruebas/juego-de-prueba.js prueba.nds` y elegir ese archivo en modo prueba. `__xd.avisar({ titulo: 'Hola' })` en la consola enseña una ventanita.
+- `python3 herramientas/generar-datos.py CARPETA` (la que contiene los repositorios `PKHeX`, `pokeplatinum` y `pokeheartgold`): regenera `docs/js/nucleo/datos.js` y `datos-editor.js` (nombres de ataques y alfabeto de 4.ª generación).
 - `python3 herramientas/generar-datos-bw.py ROM.nds`: regenera `docs/js/nucleo/datos-bw.js` (rutas, zonas con salvajes y objetos) con una ROM española de Negro o Blanco sin randomizar, y escribe por pantalla los números de los entrenadores importantes, que van a mano en `docs/js/nucleo/entrenadores.js`.
 - `node herramientas/generar-premios.mjs HEARTGOLD.nds NEGRO.nds`: regenera `docs/js/nucleo/datos-premios.js`, con el bolsillo de la mochila en el que va cada objeto.
 - `node herramientas/generar-lineas.mjs CARPETA`: regenera `docs/js/nucleo/lineas.js` (líneas evolutivas) con el paquete `@pkmn/dex` de una carpeta que lo tenga instalado.

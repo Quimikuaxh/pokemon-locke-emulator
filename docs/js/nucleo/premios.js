@@ -1,8 +1,9 @@
-// Escribe premios en una partida guardada: objetos, dinero, un Pokémon en una caja o convertir uno en variocolor.
-// Solo lo usa el servidor, con el juego cerrado. Trabaja sobre una copia y recalcula las sumas de control; quien llama vuelve a analizar el resultado.
+// Escribe en una partida guardada: los premios (objetos, dinero, un Pokémon en una caja, convertir uno en variocolor…) y lo que cambia un administrador en el editor.
+// Los premios los escribe el servidor, con el juego cerrado; el editor, el navegador del administrador, y el servidor lo comprueba. Trabaja sobre una copia y recalcula las sumas de control; quien llama vuelve a analizar el resultado.
 import { PERFILES, crc16, ubicar, tamEquipo, sumas5 } from './partida.js';
 import { cifrarPokemon, descifrar, mezclarDetras, hex8, TAM_CAJA } from './pk.js';
 import { BOLSILLOS4, BOLSILLOS5 } from './datos-premios.js';
+import { ATAQUES, LETRAS4 } from './datos-editor.js';
 
 const u16 = (b, o) => b[o] | b[o + 1] << 8;
 const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
@@ -14,6 +15,8 @@ const HUECOS = {
   hgss: { bolsillos: BOLSILLOS4, 0: [0, 165], 3: [215, 101], 1: [328, 40], 4: [368, 64], 2: [432, 24], 6: [456, 30] },
   bw: { bolsillos: BOLSILLOS5, 0: [0, 310], 2: [393, 109], 1: [502, 48], 3: [550, 64] }
 };
+// Los que no se dan como premio pero sí se editan: los objetos clave y, en 4.ª generación, las cartas
+const CLAVE = { hgss: 7, bw: 4 }, HUECOS_EDITOR = { hgss: { ...HUECOS.hgss, 7: [165, 50], 5: [316, 12] }, bw: { ...HUECOS.bw, 4: [310, 83] } };
 const MT = { hgss: 3, bw: 2 }, MO = { hgss: [420, 427], bw: [420, 425] };
 export const MAX_DINERO = 999999;
 /** El fallo que se le puede enseñar al jugador: no hay sitio, no existe… */
@@ -26,6 +29,25 @@ export function bolsilloDe(perfil, objeto) {
   return p !== undefined && H[p] ? +p : null;
 }
 export const maximoDe = (perfil, objeto) => (bolsilloDe(perfil, objeto) === MT[perfil] ? (perfil === 'bw' ? 1 : 99) : 999);
+
+/** En qué bolsillo va cualquier objeto, también los clave y las MO, o null si no existe en ese juego. */
+export function bolsilloEditable(perfil, objeto) {
+  if (perfil === 'bw' && (objeto === 426 || objeto === 427)) return null;   // las MO07 y MO08 no existen ahí
+  const H = HUECOS_EDITOR[perfil], p = H && Object.keys(H.bolsillos).find(k => H.bolsillos[k].some(([a, z]) => objeto >= a && objeto <= z)); return p === undefined || !H[p] ? null : +p;
+}
+export const maximoEditable = (perfil, objeto) => (bolsilloEditable(perfil, objeto) === CLAVE[perfil] || (objeto >= MO[perfil][0] && objeto <= MO[perfil][1]) ? 1 : maximoDe(perfil, objeto));
+export const seEdita = perfil => !!HUECOS[perfil];
+
+const MAX_MOTE = 10;
+/** Los códigos de un mote en ese juego, o null si lleva algo que no se puede escribir. */
+function codigosDe(texto, g5) {
+  const r = [...texto].map(l => { if (l.length > 1) return -1; if (g5) return l.charCodeAt(0) < 32 ? -1 : l.charCodeAt(0); const i = l === '\uFFFD' ? -1 : LETRAS4.indexOf(l === '’' ? "'" : l); return i < 0 ? -1 : 0x121 + i; });
+  return r.includes(-1) ? null : r;
+}
+function leerMote(c, g5) {
+  let r = ''; for (let i = 0; i < MAX_MOTE; i++) { const x = u16(c, 0x48 + i * 2); if (x === 0xFFFF || !x) break; r += g5 ? String.fromCharCode(x) : LETRAS4[x - 0x121] || '\uFFFD'; } return r;
+}
+const seis = n => Array.from({ length: 6 }, (_, i) => n >>> i * 5 & 31), enBits = l => l.reduce((r, v, i) => r | v << i * 5, 0) >>> 0;
 
 /** Experiencia con la que se llega a un nivel, según el tipo de crecimiento del juego. */
 export function experiencia(crece, n) {
@@ -86,15 +108,16 @@ function buscarPid(id, vario, vale, azar) {
 }
 const alAzar = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
-/** Abre una partida para escribir en ella. No cambia la original. */
-export function abrirPartida(original, perfil, azar = alAzar) {
+/** Abre una partida para escribir en ella. No cambia la original. anterior: si esta viene de fuera, la que había, para saber qué cajas han cambiado. */
+export function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
   const P = PERFILES[perfil], H = HUECOS[perfil];
   if (!H) throw new NoSePuede('En este juego todavía no se pueden dar premios.');
   const donde = ubicar(original, perfil); if (donde.motivo) throw new NoSePuede('La partida guardada no se puede leer.');
   const b = original.slice(), { base, cajas } = donde, g5 = P.gen === 5, t = base + P.ent;
   const oDinero = g5 ? base + P.dinero : t + 0x14, mochila = base + P.mochila[0], tamCaja = g5 ? 0x1000 : P.cajaTam;
   const id = u32(b, t + (g5 ? 0x14 : 0x10)), hueco = i => cajas + (i / 30 | 0) * tamCaja + (i % 30) * TAM_CAJA, nHuecos = (P.nCajas || 24) * 30;
-  const equipo = i => base + P.equipo + i * tamEquipo(P.gen);
+  const equipo = i => base + P.equipo + i * tamEquipo(P.gen), cuantos = () => Math.min(6, b[base + P.equipo - 4]);
+  const antes = anterior?.length === original.length && ubicar(anterior, perfil).base === base ? anterior : original;
 
   function sumas() {
     if (!g5) {
@@ -116,7 +139,7 @@ export function abrirPartida(original, perfil, azar = alAzar) {
     const sana = g5 ? sumas5(original, base + salto, P) : crc16(original, finAlm - P.almTam, finAlm - P.pie) === u16(original, finAlm - 2);
     let hubo = false;
     for (let c = 0; c < nHuecos / 30; c++) {
-      const o = cajas + c * tamCaja, fin = o + 30 * TAM_CAJA; let k = o; while (k < fin && b[k] === original[k]) k++;
+      const o = cajas + c * tamCaja, fin = o + 30 * TAM_CAJA; let k = o; while (k < fin && b[k] === antes[k]) k++;
       if (k === fin) continue;
       hubo = true; b.copyWithin(o + salto, o, o + tamCaja);
       if (g5 && sana) p16(b, base + salto + P.sumas + (1 + c) * 2, u16(b, base + P.sumas + (1 + c) * 2));
@@ -150,7 +173,7 @@ export function abrirPartida(original, perfil, azar = alAzar) {
   }
   /** Dónde está uno del jugador: { o, tam, c en claro }. Lo que lleva detrás solo lo tienen los del equipo. */
   function buscar(clave) {
-    const sitios = [...Array.from({ length: Math.min(6, b[base + P.equipo - 4]) }, (_, i) => [equipo(i), tamEquipo(P.gen)]), ...Array.from({ length: nHuecos }, (_, i) => [hueco(i), TAM_CAJA])];
+    const sitios = [...Array.from({ length: cuantos() }, (_, i) => [equipo(i), tamEquipo(P.gen)]), ...Array.from({ length: nHuecos }, (_, i) => [hueco(i), TAM_CAJA])];
     for (const [o, tam] of sitios) {
       if (!u32(b, o) || hex8(u32(b, o)) !== clave.slice(0, 8)) continue;
       const c = descifrar(b, o); if (c && hex8(u32(c, 0x0C)) === clave.slice(9)) return { o, tam, c };
@@ -162,11 +185,11 @@ export function abrirPartida(original, perfil, azar = alAzar) {
     const { o, tam, c } = buscar(clave), viejo = u32(c, 0), suyo = u32(c, 0x0C), especie = u16(c, 8), s = datos.especies[especie]?.s, bit = p => (g5 ? p >>> 16 & 1 : p & 1);
     if (u32(c, 0x38) >>> 30 & 1) throw new NoSePuede('Los huevos no se pueden cambiar.');
     const gusano = p => (p >>> 16) % 10 < 5;   // de esto depende en qué evoluciona Wurmple
-    const suNat = nat ?? (g5 ? c[0x41] : viejo % 25), suBit = cual ?? bit(viejo), color = vario ?? esVario(viejo, suyo);
+    const suNat = nat ?? (g5 ? c[0x41] : viejo % 25), suBit = cual === undefined || cual === 2 ? bit(viejo) : cual, color = vario ?? esVario(viejo, suyo);
     const vale = p => (g5 || p % 25 === suNat) && bit(p) === suBit && sexoDe(s, p) === sexoDe(s, viejo) && (especie !== 265 || gusano(p) === gusano(viejo));
     if (color !== esVario(viejo, suyo) || !vale(viejo)) p32(c, 0, buscarPid(suyo, color, vale, azar));
     if (g5) c[0x41] = suNat;
-    if (cual !== undefined) { c[0x15] = datos.especies[especie].h[cual]; if (g5) c[0x42] &= ~1; }   // deja de ser la oculta
+    if (cual !== undefined) { c[0x15] = datos.especies[especie].h[cual]; if (g5) c[0x42] = c[0x42] & ~1 | (cual === 2 ? 1 : 0); }   // la 2 es la oculta
     let detras = b.slice(o + TAM_CAJA, o + tam);
     if (nat !== undefined && detras.length) {
       const d = mezclarDetras(detras, viejo); caracteristicas(datos.especies[especie].b, u32(c, 0x38), d[4], suNat, c.subarray(0x18, 0x1E)).slice(1).forEach((x, i) => p16(d, 10 + i * 2, x));
@@ -176,6 +199,17 @@ export function abrirPartida(original, perfil, azar = alAzar) {
     return { clave: claveDe(c), especie, naturaleza: suNat, habilidad: c[0x15] };
   }
   const claveDe = c => hex8(u32(c, 0)) + '-' + hex8(u32(c, 0x0C));
+
+  const deEditor = HUECOS_EDITOR[perfil];
+  /** Lo que se puede ver y cambiar de uno, o null si está dañado. El nivel de los de las cajas no va en la partida: sin los datos de la ROM no se sabe. */
+  function ficha(o, tam, donde, datos) {
+    const c = descifrar(b, o), especie = c && u16(c, 8); if (!especie || especie > (g5 ? 649 : 493)) return null;
+    const pid = u32(c, 0), e = datos?.especies[especie], d = tam > TAM_CAJA ? mezclarDetras(b.slice(o + TAM_CAJA, o + tam), pid) : null, bits = u32(c, 0x38);
+    return { clave: claveDe(c), ...donde, especie, id: u32(c, 0x0C), exp: u32(c, 0x10), nivel: d ? d[4] : e ? nivelDe(e.c, u32(c, 0x10)) : null, mote: bits >>> 31 ? leerMote(c, g5) : '', naturaleza: g5 ? Math.min(c[0x41], 24) : pid % 25, habilidad: c[0x15],
+      objeto: u16(c, 0x0A), ataques: [0, 1, 2, 3].map(i => u16(c, 0x28 + i * 2)), ivs: seis(bits), evs: [...c.subarray(0x18, 0x1E)], sexo: e ? sexoDe(e.s, pid) : null, variocolor: esVario(pid, u32(c, 0x0C)), huevo: !!(bits >>> 30 & 1),
+      lugar: (!g5 && u16(c, 0x46)) || u16(c, 0x80), nivelCaptura: c[0x84] & 0x7F, ...(d && { ps: u16(d, 6), psMax: u16(d, 8), estado: u32(d, 0) }) };
+  }
+  const entre = (v, min, max, que) => { if (!Number.isInteger(v) || v < min || v > max) throw new NoSePuede(`${que}: tiene que ser un número entre ${min} y ${max}.`); };
 
   return {
     /** llenar: si ya tiene y no caben todos, los que quepan. */
@@ -244,6 +278,85 @@ export function abrirPartida(original, perfil, azar = alAzar) {
       b.set(cifrarPokemon(c), o);
       return { clave: claveDe(c), nivel, naturaleza: nat, habilidad: c[0x15] };
     },
+
+    /* ── Para el editor de los administradores ── */
+    /** Los del equipo y los de las cajas. Lo dañado va en `rotos`, por su sitio. */
+    lista(datos = null) {
+      const l = [], rotos = [], mira = (o, tam, donde) => { const m = ficha(o, tam, donde, datos); if (m) l.push(m); else rotos.push(donde); };
+      for (let i = 0; i < cuantos(); i++) mira(equipo(i), tamEquipo(P.gen), { caja: 0, hueco: i + 1 });
+      for (let i = 0; i < nHuecos; i++) if (u32(b, hueco(i)) || u16(b, hueco(i) + 6)) mira(hueco(i), TAM_CAJA, { caja: (i / 30 | 0) + 1, hueco: i % 30 + 1 });
+      l.rotos = rotos; return l;
+    },
+    /** Cambia lo que venga en x: nivel, ataques, naturaleza, cual (qué habilidad de su especie: 0, 1 o 2, la oculta), objeto, ivs, evs, variocolor, mote ('' se lo quita) y curar. Devuelve su clave, que puede ser otra. */
+    editar(datos, clave, x) {
+      const e = datos.especies[u16(buscar(clave).c, 8)]; if (!e) throw new NoSePuede('Ese Pokémon no existe en este juego.');
+      if (u32(buscar(clave).c, 0x38) >>> 30 & 1) throw new NoSePuede('Los huevos no se pueden cambiar.');
+      // Se comprueba todo antes de tocar nada
+      if (x.nivel !== undefined) entre(x.nivel, 1, 100, 'Nivel');
+      if (x.naturaleza !== undefined) entre(x.naturaleza, 0, 24, 'Naturaleza');
+      if (x.cual !== undefined && !e.h[x.cual]) throw new NoSePuede('Esa habilidad no es de su especie.');
+      if (x.objeto) { const p = bolsilloEditable(perfil, x.objeto); if (p === null || p === CLAVE[perfil] || (!g5 && p === 5)) throw new NoSePuede('Ese objeto no lo puede llevar un Pokémon.'); }
+      if (x.ivs) { if (x.ivs.length !== 6) throw new NoSePuede('Faltan IV.'); x.ivs.forEach(v => entre(v, 0, 31, 'IV')); }
+      if (x.evs) { if (x.evs.length !== 6) throw new NoSePuede('Faltan EV.'); x.evs.forEach(v => entre(v, 0, 255, 'EV')); if (x.evs.reduce((s, v) => s + v) > 510) throw new NoSePuede('Los EV no pueden sumar más de 510.'); }
+      const ataques = x.ataques?.filter(Boolean);
+      if (ataques) {
+        if (!ataques.length || ataques.length > 4) throw new NoSePuede('Tiene que saber entre 1 y 4 ataques.'); if (new Set(ataques).size !== ataques.length) throw new NoSePuede('Hay un ataque repetido.');
+        const malo = ataques.find(a => !ATAQUES[a] || !datos.pp[a]); if (malo !== undefined) throw new NoSePuede(`${ATAQUES[malo] || 'Ese ataque'} no existe en este juego.`);
+      }
+      const letras = x.mote ? codigosDe(x.mote, g5) : null;
+      if (x.mote && (!letras || letras.length > MAX_MOTE)) throw new NoSePuede(letras ? `El mote no puede pasar de ${MAX_MOTE} letras.` : 'El mote lleva alguna letra que el juego no puede escribir.');
+
+      if (x.variocolor !== undefined || x.naturaleza !== undefined || x.cual !== undefined) clave = rehacer(datos, clave, { vario: x.variocolor, nat: x.naturaleza, cual: x.cual }).clave;
+      const { o, tam, c } = buscar(clave), pid = u32(c, 0);
+      if (x.nivel !== undefined && x.nivel !== nivelDe(e.c, u32(c, 0x10))) p32(c, 0x10, experiencia(e.c, x.nivel));
+      if (x.objeto !== undefined) p16(c, 0x0A, x.objeto);
+      if (x.ivs) p32(c, 0x38, (u32(c, 0x38) & 0xC0000000 | enBits(x.ivs)) >>> 0);
+      if (x.evs) c.set(x.evs, 0x18);
+      if (ataques) {
+        const tenia = [0, 1, 2, 3].map(i => [u16(c, 0x28 + i * 2), c[0x30 + i], c[0x34 + i]]);   // los que se quedan conservan sus PP
+        for (let i = 0; i < 4; i++) { const a = ataques[i] || 0, v = tenia.find(t => a && t[0] === a) || [a, a ? datos.pp[a] : 0, 0]; p16(c, 0x28 + i * 2, a); c[0x30 + i] = v[1]; c[0x34 + i] = v[2]; }
+      }
+      if (x.mote !== undefined) {
+        const l = letras || e.q; for (let i = 0; i < 11; i++) p16(c, 0x48 + i * 2, i < l.length && i < MAX_MOTE ? l[i] : 0xFFFF);
+        p32(c, 0x38, (u32(c, 0x38) & 0x7FFFFFFF | (letras ? 0x80000000 : 0)) >>> 0);
+      }
+      let detras = null;
+      if (tam > TAM_CAJA) {
+        // El juego no recalcula las características al cargar. Los PS que le faltaban le siguen faltando
+        detras = mezclarDetras(b.slice(o + TAM_CAJA, o + tam), pid); const nivel = nivelDe(e.c, u32(c, 0x10)), ps = u16(detras, 6), falta = u16(detras, 8) - ps;
+        const [max, ...resto] = caracteristicas(e.b, u32(c, 0x38), nivel, g5 ? c[0x41] : pid % 25, c.subarray(0x18, 0x1E));
+        if (x.nivel !== undefined || x.ivs || x.evs || x.naturaleza !== undefined) { detras[4] = nivel; p16(detras, 8, max); p16(detras, 6, ps ? Math.max(1, max - falta) : 0); resto.forEach((v, i) => p16(detras, 10 + i * 2, v)); }
+        if (x.curar) { p32(detras, 0, 0); p16(detras, 6, u16(detras, 8)); }
+        detras = mezclarDetras(detras, pid);
+      }
+      b.set(cifrarPokemon(c, detras, pid), o);
+      return claveDe(c);
+    },
+    /** Lo saca de la partida. En el equipo, los de detrás avanzan. */
+    quitar(clave) {
+      const { o, tam } = buscar(clave), vacio = cifrarPokemon(new Uint8Array(TAM_CAJA), tam > TAM_CAJA ? new Uint8Array(tam - TAM_CAJA) : null);   // así deja el juego los huecos libres
+      if (tam === TAM_CAJA) { b.set(vacio, o); return; }
+      const n = cuantos(), quedan = this.lista().filter(m => !m.caja && m.clave !== clave && !m.huevo); if (!quedan.length) throw new NoSePuede('No se puede dejar el equipo sin ningún Pokémon.');
+      b.copyWithin(o, o + tam, equipo(n)); b.set(vacio, equipo(n - 1)); b[base + P.equipo - 4] = n - 1;
+    },
+    /** La mochila entera: [{ n, c, bolsillo }]. */
+    bolsa() {
+      const r = []; for (const p of Object.keys(deEditor).filter(k => k !== 'bolsillos')) for (let i = deEditor[p][0]; i < deEditor[p][0] + deEditor[p][1]; i++) { const n = u16(b, mochila + i * 4); if (n) r.push({ n, c: u16(b, mochila + i * 4 + 2), bolsillo: +p }); }
+      return r;
+    },
+    /** Deja justo esa cantidad de un objeto; con 0, lo quita. */
+    ponObjeto(n, c) {
+      const bol = bolsilloEditable(perfil, n); if (bol === null) throw new NoSePuede('Ese objeto no existe en este juego.');
+      entre(c, 0, maximoEditable(perfil, n), 'Cantidad');
+      const [ini, caben] = deEditor[this.bolsa().find(o => o.n === n)?.bolsillo ?? bol], l = Array.from({ length: caben }, (_, i) => [u16(b, mochila + (ini + i) * 4), u16(b, mochila + (ini + i) * 4 + 2)]).filter(x => x[0]), hay = l.find(x => x[0] === n);
+      if (hay) hay[1] = c; else if (c) { if (l.length === caben) throw new NoSePuede('No queda sitio en ese bolsillo de la mochila.'); l.push([n, c]); }
+      const queda = l.filter(x => x[1]); for (let i = 0; i < caben; i++) { p16(b, mochila + (ini + i) * 4, queda[i]?.[0] || 0); p16(b, mochila + (ini + i) * 4 + 2, queda[i]?.[1] || 0); }   // sin huecos en medio, como los deja el juego
+    },
+    /** Para deshacer si algo falla a medias. */
+    copia: () => b.slice(), volver(c) { b.set(c); },
+    ponDinero(n) { entre(n, 0, MAX_DINERO, 'Dinero'); p32(b, oDinero, n); },
+    /** Lo que se compara para saber qué se ha cambiado: ver diferencias.js. */
+    foto(datos = null) { return { lista: this.lista(datos), bolsa: this.bolsa(), dinero: u32(b, oDinero) }; },
 
     cerrar() { sumas(); repetirCajas(); return b; }
   };

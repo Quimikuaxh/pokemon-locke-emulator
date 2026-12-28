@@ -204,6 +204,7 @@ async function jugar(sitio, p, llave) {
     } catch (e) { fallo(e); } finally { subiendo = false; pintarEstado(); }
   }
 
+  for (const e of p.ediciones || []) { const l = e.cambios.slice(0, 5), mas = e.cambios.length - l.length + e.mas; avisar({ titulo: 'Un administrador ha cambiado tu partida', texto: `${l.join('. ')}.${mas ? ` Y ${plural(mas, 'cambio', 'cambios')} más.` : ''}${e.motivo ? ` Motivo: ${e.motivo}` : ''}`, dura: 0 }); }
   if (p.iniciales?.dados) avisar({ titulo: 'Ya tienes tus objetos iniciales', texto: p.iniciales.dados.join(', ') + '.', tipo: 'bien', dura: 15000 });
   // Se escriben en una partida guardada y el juego solo la lee al arrancar: hay que volver a entrar
   let esperan = p.iniciales?.esperan;

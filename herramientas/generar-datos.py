@@ -59,3 +59,14 @@ print(len(esp),len(hab),len(nat),len(loc4),len(loc5),'pt',len(pt),'/',len(ids),'
 for n,t in (('MAP_HEADER_ROUTE_201',pt),('MAP_HEADER_ETERNA_FOREST',pt)): print(n,loc4[t[ids.index(n)]])
 for n in ('MAP_ROUTE_29','MAP_ILEX_FOREST','MAP_VIRIDIAN_FOREST'): print(n, loc4.get(hg.get(maps.get(n))))
 print(esp[1],esp[487],esp[649],hab[1],hab[164],nat[0],nat[24],loc5[14], loc5.get(60001), loc4.get(2000), loc4.get(2001))
+
+# Para el editor de partidas: los ataques y el alfabeto de 4.ª generación, desde el 0
+ata=lin('other/es/text_Moves_es.txt')[:560]; ata[0]=''
+tabla=(R/'PKHeX/PKHeX.Core/PKM/Strings/StringConverter4Util.cs').read_text('utf-8-sig').split('TableINT =>')[1].split('TableKOR =>')[0].replace('HGM, HGF',"'♂', '♀'")
+letras=''.join(a.replace('\\','') for a in re.findall(r"'(\\.|[^'\\])'",tabla[tabla.index("'0', '1'"):]))
+letras=re.sub('[①-⓿_]','\ufffd',letras.replace('⑧','×').replace('⑨','÷'))
+(out.parent/'datos-editor.js').write_text(f"""// Archivo generado por herramientas/generar-datos.py. No editar a mano.
+export const ATAQUES={j(ata)};
+// Cada letra, por su número a partir del 0x121. Las que no se pueden escribir van como \\uFFFD
+export const LETRAS4={j(letras)};
+""")

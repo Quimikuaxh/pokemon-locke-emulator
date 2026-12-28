@@ -10,6 +10,8 @@ import { fallaObjeto, porAdaptar, ultimaEspecie } from '../../docs/js/nucleo/ada
 import { PERFILES } from '../../docs/js/nucleo/partida.js';
 import { limpiarImagen } from './overlay.ts';
 
+/** Los sucesos que dejan al jugador con otra partida: lo de antes ya no cuenta como pendiente de guardar. */
+export const PONEN_PARTIDA = ['partida_guardada', 'partida_restaurada', 'partida_editada', 'partida_borrada', 'jugador_reiniciado'];
 /** Probabilidad de cada rareza en %, si los ajustes no dicen otra cosa. */
 export const RAREZAS: Record<string, number> = { comun: 60, rara: 25, epica: 10, legendaria: 5 };
 /** Las que pone un administrador: enteros que suman 100. */
@@ -208,7 +210,7 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
 
   /** Lo ganado desde el último guardado, según el registro: la partida no marca como vencidos a todos. Si se ha reiniciado o se ha vuelto a entrar, lo de antes no vale. */
   async function ganadosAhora(id: string): Promise<number[]> {
-    const ev = await q(db.from('eventos').select('tipo, datos').eq('jugador', id).in('tipo', ['combate_fin', 'reinicio', 'sesion_inicio', 'partida_guardada', 'partida_restaurada', 'partida_borrada', 'jugador_reiniciado']).order('id', { ascending: false }).limit(300));
+    const ev = await q(db.from('eventos').select('tipo, datos').eq('jugador', id).in('tipo', ['combate_fin', 'reinicio', 'sesion_inicio', ...PONEN_PARTIDA]).order('id', { ascending: false }).limit(300));
     const fin = ev.findIndex((e: any) => e.tipo !== 'combate_fin');
     return (fin < 0 ? ev : ev.slice(0, fin)).filter((e: any) => e.datos.resultado === 'ganado').flatMap((e: any) => e.datos.numeros || []);
   }
