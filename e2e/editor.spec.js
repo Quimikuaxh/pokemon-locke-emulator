@@ -39,31 +39,41 @@ async function ficha(page) { await page.goto('/admin.html'); await page.getByRol
 test('el editor cambia, añade y quita Pokémon, objetos y dinero, y el jugador lo ve al entrar', async ({ page }) => {
   await preparar(page); await ficha(page); await foto(page, 'ficha');
   await page.getByRole('button', { name: 'Abrir el editor' }).click();
-  const poke = page.locator('.casillas'); await expect(poke.getByRole('button')).toHaveText([/Cyndaquil/, /Rattata/]); await expect(page.getByRole('button', { name: 'Guardar en su partida' })).toBeDisabled();
-  await poke.getByRole('button', { name: /Cyndaquil/ }).click(); await foto(page, 'editar'); expect(await graves(page)).toEqual([]);
-  const f = page.locator('.ficha-pk'); await f.getByLabel('Ataque 1').fill('Inventado'); await f.getByRole('button', { name: 'Aplicar' }).click(); await expect(f).toContainText('«Inventado» no es un ataque de este juego');
-  await f.getByLabel('Ataque 1').fill('Placaje'); await f.getByLabel('Ataque 2').fill('Surf'); await f.getByLabel('Nivel').fill('30'); await f.getByLabel('Mote').fill('Fuego'); await f.getByLabel('Objeto que lleva').fill('Poción'); await f.getByLabel('Naturaleza').selectOption({ label: 'Alegre' });
-  await f.getByLabel('EV de Ataque').fill('252'); await f.getByLabel('Variocolor').check(); await f.getByLabel(/Curarlo/).check(); await f.getByRole('button', { name: 'Aplicar' }).click();
-  await expect(poke).toContainText('Fuego');
-  await poke.getByRole('button', { name: /Rattata/ }).click(); await f.getByRole('button', { name: 'Quitar de la partida' }).click(); await expect(poke.getByRole('button')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Añadir un Pokémon' }).click(); await f.getByLabel('Pokémon', { exact: true }).fill('Eevee'); await f.getByLabel('Nivel').fill('12'); await f.getByRole('button', { name: 'Añadir', exact: true }).click();
-  await expect(page.getByLabel('Dónde')).toHaveValue('1'); await expect(poke.getByRole('button')).toHaveText([/Pikachu/, /Eevee/]);
-  const m = panel(page, 'Mochila y dinero'); await m.getByLabel('Dinero').fill('9999'); await m.getByLabel('Objeto para añadir').fill('Bici'); await m.getByRole('button', { name: 'Añadir a la mochila' }).click(); await expect(m).toContainText('Objetos clave (1)');
-  // Dentro de cada bolsillo, solo lo que va en él. El que ya tiene algo sale abierto
-  const balls = m.locator('details', { has: page.locator('summary', { hasText: 'Poké Balls' }) }), otra = balls.getByLabel('Nuevo en Poké Balls'); await expect(otra).toBeHidden(); await balls.locator('summary').click();
-  await expect(page.locator('body')).not.toContainText('[object'); expect(await otra.evaluate(i => [...i.list.options].map(o => o.value))).toEqual(expect.arrayContaining(['Poké Ball', 'Ultra Ball'])); expect(await otra.evaluate(i => [...i.list.options].some(o => o.value === 'Bici'))).toBe(false);
-  await otra.fill('Bici'); await balls.getByRole('button', { name: 'Añadir a Poké Balls' }).click(); await expect(balls).toContainText('«Bici» no es un objeto de «Poké Balls»');
-  for (const [n, c] of [['Poké Ball', '5'], ['Poké Ball', '2'], ['Ultra Ball', '1']]) { await otra.fill(n); await balls.getByLabel('Cuántos en Poké Balls').fill(c); await balls.getByRole('button', { name: 'Añadir a Poké Balls' }).click(); await expect(otra).toHaveValue(''); await expect(otra).toBeFocused(); }
-  await balls.getByRole('button', { name: 'Quitar Ultra Ball' }).click(); await expect(balls).toContainText('Poké Balls (1)'); await expect(balls.getByLabel('Cantidad de Poké Ball')).toHaveValue('7');
-  await m.getByLabel('Cantidad de Poción').fill('20'); await m.getByLabel('Cantidad de Poción').blur();
-  const c = panel(page, 'Cambios sin guardar'); await expect(c.getByRole('listitem')).toHaveCount(7); await c.getByLabel(/Motivo/).fill('Se le corrompió la caja');
-  await foto(page, 'cambios'); expect(await graves(page)).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  const equipo = page.getByRole('group', { name: 'Equipo' }), caja = page.getByRole('group', { name: 'Caja', exact: true }), f = page.locator('.ficha-pk'), barra = page.locator('.barra-guardar'), revisar = barra.getByRole('button', { name: 'Revisar y guardar' });
+  const elige = async (campo, texto) => { await campo.fill(texto); await campo.press('Enter'); await expect(campo).toHaveValue(texto); }, cambia = async (campo, v) => { await campo.fill(v); await campo.blur(); };
+  // Se abre ya con el primero del equipo
+  await expect(equipo.getByRole('button')).toHaveCount(2); await expect(f.getByRole('heading', { name: 'Cyndaquil' })).toBeVisible(); await expect(revisar).toBeDisabled(); await expect(barra).toContainText('Sin cambios'); await expect(page.locator('body')).not.toContainText('[object');
+  await foto(page, 'editar'); expect(await graves(page)).toEqual([]);
+  const a1 = f.getByLabel('Ataque 1'); await cambia(a1, 'Inventado'); await expect(barra).toContainText('«Inventado» no es un ataque de este juego'); await expect(a1).toHaveValue('Placaje'); await expect(barra).toContainText('Sin cambios');
+  // Sin tildes y con las flechas
+  await f.getByLabel('Ataque 2').fill('pocion'); await expect(f.locator('.busca li:visible')).toHaveCount(0); await f.getByLabel('Ataque 2').fill(''); await elige(f.getByLabel('Ataque 2'), 'Surf'); await expect(barra).toContainText('1 cambio sin guardar');
+  await cambia(f.getByLabel('Nivel'), '101'); await expect(barra).toContainText('entre 1 y 100'); await expect(f.getByLabel('Nivel')).toHaveValue('5'); await cambia(f.getByLabel('Nivel'), '30'); await cambia(f.getByLabel('Mote'), 'Fuego');
+  const lleva = f.getByLabel('Objeto que lleva'); await lleva.fill('pocion'); await foto(page, 'buscador'); await f.getByRole('option', { name: 'Poción', exact: false }).first().click(); await expect(lleva).toHaveValue('Poción');
+  await f.getByLabel('Naturaleza').selectOption({ label: 'Alegre (+Velocidad −At. esp.)' }); await cambia(f.getByLabel('EV de Ataque'), '252'); await expect(f).toContainText('EV: 252 de 510'); await f.getByRole('button', { name: 'Variocolor' }).click(); await expect(f.getByRole('button', { name: 'Variocolor' })).toHaveAttribute('aria-pressed', 'true');
+  await f.getByRole('button', { name: /^Curar/ }).click(); await expect(f.getByRole('button', { name: /^Curar/ })).toBeHidden(); await expect(equipo.getByRole('button', { name: 'Fuego, Cyndaquil, nivel 30, variocolor' })).toHaveAttribute('aria-pressed', 'true');
+  // Quitar, deshacer y volver a quitar
+  await equipo.getByRole('button', { name: /Rattata/ }).click(); await f.getByRole('button', { name: 'Quitar de la partida' }).click(); await expect(equipo.getByRole('button')).toHaveCount(1); await expect(barra).toContainText('2 cambios');
+  await barra.getByRole('button', { name: 'Deshacer' }).click(); await expect(equipo.getByRole('button')).toHaveCount(2); await expect(f.getByRole('heading', { name: 'Rattata' })).toBeVisible(); await expect(barra).toContainText('1 cambio sin guardar'); await f.getByRole('button', { name: 'Quitar de la partida' }).click();
+  // En el hueco que se pulsa
+  await expect(caja.getByRole('button', { name: /Pikachu/ })).toBeVisible(); await caja.getByRole('button', { name: 'Añadir un Pokémon en el hueco 8' }).click(); await f.getByLabel('Pokémon', { exact: true }).fill('eev'); await f.getByLabel('Pokémon', { exact: true }).press('Enter'); await f.getByLabel('Nivel').fill('12'); await foto(page, 'nuevo'); await f.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await expect(f.getByRole('heading', { name: 'Eevee' })).toBeVisible(); await expect(caja.getByRole('button', { name: 'Eevee, nivel 12' })).toHaveAttribute('aria-pressed', 'true'); await expect(f.getByLabel('IV de PS')).toHaveValue('31');
+  await page.getByRole('button', { name: 'Caja siguiente' }).click(); await expect(page.getByLabel('Caja a la vista')).toHaveValue('2'); await expect(caja.getByRole('button', { name: /Pikachu/ })).toHaveCount(0);
+
+  await page.getByRole('tab', { name: 'Mochila y dinero' }).click(); await expect(f).toBeHidden(); await cambia(page.getByLabel('Dinero'), '9999');
+  const mas = page.getByLabel('Añadir un objeto'), cantidad = n => page.getByLabel('Cantidad de ' + n, { exact: true }), bolsillo = n => page.getByRole('group', { name: 'Bolsillos' }).getByRole('button', { name: n });
+  await mas.fill('Bici'); await mas.press('Enter'); await expect(bolsillo('Objetos clave (1)')).toHaveAttribute('aria-pressed', 'true'); await expect(cantidad('Bici')).toBeFocused(); await expect(page.getByRole('button', { name: 'Uno más de Bici' })).toBeDisabled();
+  await mas.fill('Ultra Ball'); await page.getByRole('option', { name: /Ultra Ball/ }).click(); await mas.fill('Poké Ball'); await mas.press('Enter'); await expect(cantidad('Poké Ball')).toBeFocused(); await cambia(cantidad('Poké Ball'), '5'); await page.getByRole('button', { name: 'Uno más de Poké Ball' }).click(); await page.getByRole('button', { name: 'Uno más de Poké Ball' }).click(); await expect(cantidad('Poké Ball')).toHaveValue('7');
+  await cambia(cantidad('Poké Ball'), '1000'); await expect(barra).toContainText('entre 0 y 999'); await expect(cantidad('Poké Ball')).toHaveValue('7'); await page.getByRole('button', { name: 'Quitar Ultra Ball' }).click(); await expect(bolsillo('Poké Balls (1)')).toBeFocused();
+  await mas.fill('Poción'); await mas.press('Enter'); await expect(cantidad('Poción')).toHaveValue('5'); await cambia(cantidad('Poción'), '20'); await foto(page, 'mochila'); expect(await graves(page)).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+  await revisar.click(); const c = page.getByRole('dialog', { name: 'Cambios sin guardar' }); await expect(c.getByRole('listitem')).toHaveCount(7); await c.getByLabel(/Motivo/).fill('Se le corrompió la caja');
+  await foto(page, 'cambios'); expect(await graves(page)).toEqual([]);
   expect((await estado(page)).partidas).toHaveLength(1);   // hasta aquí no se ha guardado nada
-  await c.getByRole('button', { name: 'Guardar en su partida' }).click(); await expect(page.getByText('Partida de Nacho cambiada.')).toBeVisible();
+  await c.getByRole('button', { name: 'Guardar en su partida' }).click(); await expect(page.getByText('Partida de Nacho cambiada.')).toBeVisible(); await expect(c).toHaveCount(0);
 
   const e = await estado(page), q = e.lista[0];
   expect([q.especie, q.nivel, q.mote, q.variocolor, q.objeto, q.ataques, q.naturaleza, q.evs[1], q.ps === q.psMax]).toEqual([155, 30, 'Fuego', true, 17, [33, 57, 0, 0], 13, 252, true]);
-  expect(e.lista.map(x => x.especie)).toEqual([155, 25, 133]); expect([e.dinero, e.bolsa.find(o => o.n === 17).c, e.bolsa.some(o => o.bolsillo === 7), e.bolsa.filter(o => o.bolsillo === 2)]).toEqual([9999, 20, true, [{ n: 4, c: 7, bolsillo: 2 }]]);
+  expect(e.lista.map(x => [x.especie, x.caja, x.hueco])).toEqual([[155, 0, 1], [25, 1, 1], [133, 1, 8]]); expect([e.dinero, e.bolsa.find(o => o.n === 17).c, e.bolsa.some(o => o.bolsillo === 7), e.bolsa.filter(o => o.bolsillo === 2)]).toEqual([9999, 20, true, [{ n: 4, c: 7, bolsillo: 2 }]]);
   expect(e.partidas).toEqual([['editada'], []]); expect(e.muertes).toEqual([]);
   // Es el mismo Pokémon aunque cambie de clave; el quitado sale de las capturas y el nuevo se sabe de dónde viene
   expect(e.capturas.map(x => [x.id < 4 ? x.id : 'nueva', x.especie, x.origen, x.variocolor]).sort()).toEqual([[1, 155, 'otro', true], [3, 25, 'otro', false], ['nueva', 133, 'administrador', false]]); expect(e.capturas.find(x => x.id === 1).clave).toBe(q.clave);
@@ -75,9 +85,9 @@ test('el editor cambia, añade y quita Pokémon, objetos y dinero, y el jugador 
 
 test('con el jugador dentro pregunta: esperar no toca nada y cerrar lo saca', async ({ page }) => {
   await preparar(page, { sesion: true }); await ficha(page); let acepta = false; const dicho = []; page.on('dialog', d => { dicho.push(d.message()); return acepta ? d.accept() : d.dismiss(); });
-  await page.getByRole('button', { name: 'Abrir el editor' }).click(); await page.getByLabel('Dinero').fill('1'); await page.getByLabel('Dinero').blur();
+  await page.getByRole('button', { name: 'Abrir el editor' }).click(); await page.getByRole('tab', { name: 'Mochila y dinero' }).click(); await page.getByLabel('Dinero').fill('1'); await page.getByLabel('Dinero').blur();
   await page.getByRole('button', { name: 'Volver a la ficha' }).click(); expect(dicho.pop()).toContain('Hay cambios sin guardar'); await page.getByRole('tab', { name: 'Tickets' }).click(); expect(dicho.pop()).toContain('Hay cambios sin guardar');
-  await page.getByRole('button', { name: 'Guardar en su partida' }).click(); await expect(page.getByText(/Sin guardar: Nacho sigue jugando/)).toBeVisible(); expect(dicho.pop()).toContain('Nacho está jugando');
+  await page.getByRole('button', { name: 'Revisar y guardar' }).click(); await page.getByRole('button', { name: 'Guardar en su partida' }).click(); await expect(page.getByText(/Sin guardar: Nacho sigue jugando/)).toBeVisible(); expect(dicho.pop()).toContain('Nacho está jugando');
   let e = await estado(page); expect([e.dinero, e.partidas.length, e.sesiones[0].fin]).toEqual([3000, 1, null]);
   acepta = true; await page.getByRole('button', { name: 'Guardar en su partida' }).click(); await expect(page.getByText('Partida de Nacho cambiada.')).toBeVisible();
   e = await estado(page); expect([e.dinero, e.partidas.length, e.sesiones[0].motivo]).toEqual([1, 2, 'edicion']);

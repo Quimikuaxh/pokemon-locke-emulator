@@ -181,8 +181,10 @@ Si se cambia `casino.m4a` por otra música, hay que poner sus puntos de repetici
 ## Cambiar la partida de un jugador
 En la ficha del jugador, **Cambiar su partida**. Lo que se cambia es su partida guardada, no la ROM.
 
-- **Abrir el editor** (HeartGold/SoulSilver y sus parches, y Negro/Blanco): cambiar un Pokémon (nivel, ataques, naturaleza, habilidad, objeto, IV, EV, variocolor, mote y curarlo), añadir o quitar, y mochila y dinero, también objetos clave y MO. Los objetos se añaden con el buscador de arriba o dentro de cada bolsillo, y se quitan con «Quitar» o dejando la cantidad a 0. Los Pokémon añadidos van a la primera caja con sitio. Los huevos solo se pueden quitar.
-- **Nada se guarda hasta «Guardar en su partida»**: antes se ve la lista de cambios y se puede escribir un motivo.
+- **Abrir el editor** (HeartGold/SoulSilver y sus parches, y Negro/Blanco): dos pestañas.
+  - **Pokémon**: el equipo y las cajas en cuadrícula. Se pulsa uno para cambiarlo (nivel, ataques, naturaleza, habilidad, objeto, IV, EV, variocolor, mote y curarlo) o quitarlo, y un hueco con + para añadir otro ahí. Al equipo no se puede añadir. Los huevos solo se pueden quitar.
+  - **Mochila y dinero**: «Añadir un objeto» lo pone en su bolsillo, también objetos clave y MO; si ya lo tiene, lleva hasta él. La cantidad se cambia con − y +, o escribiéndola, y ✕ lo quita.
+- **Cada cambio se aplica al momento en el editor, pero no en la partida**: «Deshacer» quita los últimos (hasta 30), y «Revisar y guardar» enseña la lista, deja escribir un motivo y lo guarda.
 - **Con PKHeX**, para lo demás (medallas, historia…) y los otros juegos: descargar la partida en «Partidas guardadas», cambiarla, exportarla como `.sav` y subirla. Tiene que ser del mismo entrenador y no llevar ningún Pokémon dañado nuevo.
 - **Si está jugando**, se pregunta: esperar o cerrarle el juego, y entonces pierde lo que no haya guardado. Si guarda mientras se edita, no se pisa: hay que volver a abrir el editor.
 - **Al volver a entrar** le sale qué se ha cambiado y el motivo. También queda en el registro.

@@ -43,6 +43,10 @@ for (const id of ['hgss', 'bw']) {
     p.quitar(c.clave); r = ver(p, id); assert.equal(r.cajas.length, 0); assert.equal(p.lista().rotos.length, 0);
     assert.throws(() => p.quitar(b.clave), NoSePuede);
     const n = p.pokemon(DATOS, { especie: 25, nivel: 5 }); assert.equal(n.caja, 1); assert.equal(ver(p, id).cajas.length, 1, 'el hueco libre vale para otro');
+    // En un hueco concreto de las cajas, y solo si está libre
+    const otro = p.pokemon(DATOS, { especie: 25, nivel: 5 }, 0, undefined, 37), puesto = p.lista(DATOS).find(m => m.clave === otro.clave); assert.deepEqual([otro.caja, puesto.caja, puesto.hueco], [2, 2, 8]);
+    for (const malo of [37, -1, 1e6, 1.5]) assert.throws(() => p.pokemon(DATOS, { especie: 25, nivel: 5 }, 0, undefined, malo), NoSePuede);
+    assert.equal(ver(p, id).cajas.length, 2);
   });
 
   test(`editor ${id}: mochila y dinero, también objetos clave y MO`, () => {

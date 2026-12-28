@@ -797,10 +797,16 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
       if (hay >= MAX_DINERO) throw new NoSePuede("Ya llevas todo el dinero que cabe.");
       p32(b, oDinero, Math.min(MAX_DINERO, hay + n));
     },
-    /** m: { especie, nivel, naturaleza?, sexo?, variocolor?, objeto?, ivs? }. Lo que no se dice sale al azar, como en uno capturado. Ataques y habilidad no se eligen: ver primerosAtaques. */
-    pokemon(datos, m, lugar = 0, dia = /* @__PURE__ */ new Date()) {
-      let sitio = 0;
-      while (sitio < nHuecos && (u322(b, hueco(sitio)) || u162(b, hueco(sitio) + 6))) sitio++;
+    /** m: { especie, nivel, naturaleza?, sexo?, variocolor?, objeto?, ivs? }. Lo que no se dice sale al azar, como en uno capturado. Ataques y habilidad no se eligen: ver primerosAtaques. sitio: el hueco de las cajas, contando desde 0; sin él, el primero libre. */
+    pokemon(datos, m, lugar = 0, dia = /* @__PURE__ */ new Date(), sitio = null) {
+      const ocupado = (i) => u322(b, hueco(i)) || u162(b, hueco(i) + 6);
+      if (sitio === null) {
+        sitio = 0;
+        while (sitio < nHuecos && ocupado(sitio)) sitio++;
+      } else {
+        entre(sitio, 0, nHuecos - 1, "Hueco");
+        if (ocupado(sitio)) throw new NoSePuede("Ese hueco ya está ocupado.");
+      }
       if (sitio === nHuecos) throw new NoSePuede("No queda sitio en las cajas del PC.");
       const c = crear(datos, m, lugar, dia);
       b.set(cifrarPokemon(c), hueco(sitio));
