@@ -2,9 +2,10 @@
 import { sb, llamar } from './api.js';
 import { h, plural, flujo, fecha } from './util.js';
 import { buscador } from './buscador.js';
+import { CARACT, casilla, conEfecto, navCajas } from './ficha-pokemon.js';
 import { iconoObjeto, iconoPokemon } from './iconos.js';
 import { deB64, aB64 } from './nucleo/cifrado.js';
-import { abrirPartida, bolsilloEditable, caracteristicas, maximoEditable, seEdita, MAX_DINERO } from './nucleo/premios.js';
+import { abrirPartida, bolsilloEditable, caracteristicas, enBits, maximoEditable, seEdita, MAX_DINERO } from './nucleo/premios.js';
 import { diferencias, nombreAtaque } from './nucleo/diferencias.js';
 import { analizarPartida, PERFILES } from './nucleo/partida.js';
 import { nombreEspecie, nombreHabilidad, nombreObjeto } from './nucleo/pk.js';
@@ -13,7 +14,6 @@ import { ESPECIES, NATURALEZAS } from './nucleo/datos.js';
 import { ATAQUES } from './nucleo/datos-editor.js';
 import { VERSION } from './nucleo/rom.js';
 
-const CARACT = ['PS', 'Ataque', 'Defensa', 'Velocidad', 'At. esp.', 'Def. esp.'], CORTAS = ['Ataque', 'Defensa', 'Velocidad', 'At. esp.', 'Def. esp.'];
 const BOLSILLOS = { hgss: { 0: 'Objetos', 1: 'Medicinas', 2: 'Poké Balls', 3: 'MT y MO', 4: 'Bayas', 5: 'Cartas', 6: 'Objetos de combate', 7: 'Objetos clave' }, bw: { 0: 'Objetos', 1: 'Medicinas', 2: 'MT y MO', 3: 'Bayas', 4: 'Objetos clave' } };
 const bajarSav = async partida => flujo(deB64((await llamar('admin_descargar', { partida: partida.id })).datos), new DecompressionStream('gzip'));
 
@@ -59,9 +59,6 @@ const opciones = (l, v) => l.map(([k, t]) => h('option', { value: k, selected: S
 /** Los cuatro últimos que habría aprendido a ese nivel. */
 function ataquesA(datos, especie, nivel) { const n = datos.especies[especie].n, l = []; for (let i = 0; i < n.length; i += 2) if (n[i] <= nivel && !l.includes(n[i + 1])) l.push(n[i + 1]); return l.slice(-4); }
 
-/** Lo que sube y baja una naturaleza, para no tener que saberlo. */
-const conEfecto = (t, n) => { const sube = n / 5 | 0, baja = n % 5; return sube === baja ? t : `${t} (+${CORTAS[sube]} −${CORTAS[baja]})`; };
-
 /** Pinta el editor en `cuerpo`. volver: a la ficha. hecho(aviso): se ha guardado. Cada cambio se aplica al momento sobre la copia: lo que se ve es lo que se guardará. */
 export async function abrirEditor(cuerpo, j, actual, cfg, { volver, hecho }) {
   const salir = h('button', { class: 'chico', onclick: () => { if (dejarEditor()) volver(); } }, 'Volver a la ficha'), carga = h('p', { role: 'status' }, 'Abriendo la partida…');
@@ -92,7 +89,7 @@ export async function abrirEditor(cuerpo, j, actual, cfg, { volver, hecho }) {
   }
   function atras() {
     const c = pila.pop(); p.volver(c.b); claves.clear(); c.claves.forEach(([a, b]) => claves.set(a, b)); decir('Deshecho.'); contar();
-    pintarPokemon(); pintarMochila(); dinero.value = p.foto().dinero; ficha(p.lista(datos).find(m => m.clave === c.elegido), false); if (deshacer.disabled) cual.focus();
+    pintarPokemon(); pintarMochila(); dinero.value = p.foto().dinero; ficha(p.lista(datos).find(m => m.clave === c.elegido), false); if (deshacer.disabled) nav.cual.focus();
   }
   function abrirResumen() {
     const motivo = campoMotivo(), est = h('p', { role: 'status' }), guarda = h('button', { class: 'principal' }, 'Guardar en su partida'), seguir = h('button', { type: 'button', onclick: () => d.close() }, 'Seguir editando');
@@ -107,17 +104,15 @@ export async function abrirEditor(cuerpo, j, actual, cfg, { volver, hecho }) {
 
   /* ── Pokémon: equipo y cajas ── */
   let elegido = null, caja = p.lista(datos).find(m => m.caja)?.caja || 1;
-  const equipo = h('div', { class: 'huecos', role: 'group', 'aria-label': 'Equipo' }), enCaja = h('div', { class: 'huecos', role: 'group', 'aria-label': 'Caja' }), cual = h('select', { 'aria-label': 'Caja a la vista', onchange: () => irA(+cual.value) }), panel = h('section', { class: 'panel ficha-pk' });
-  const flecha = (d, t, dibujo) => h('button', { type: 'button', class: 'chico', 'aria-label': t, onclick: () => irA((caja - 1 + d + nCajas) % nCajas + 1) }, dibujo);
-  function irA(c) { caja = c; pintarPokemon(); }
-  const casilla = m => { const n = m.mote || nombreEspecie(m.especie); return h('button', { type: 'button', title: n, 'aria-label': `${m.huevo ? 'Huevo de ' : ''}${n}${m.mote ? `, ${nombreEspecie(m.especie)}` : ''}${m.nivel ? `, nivel ${m.nivel}` : ''}${m.variocolor ? ', variocolor' : ''}`, 'aria-pressed': String(m.clave === elegido), onclick: () => ficha(m) }, iconoPokemon(m.especie), h('small', {}, m.huevo ? 'Huevo' : `${m.variocolor ? '★' : ''}${m.nivel ?? ''}`)); };
+  const equipo = h('div', { class: 'huecos', role: 'group', 'aria-label': 'Equipo' }), enCaja = h('div', { class: 'huecos', role: 'group', 'aria-label': 'Caja' }), nav = navCajas(nCajas, c => { caja = c; pintarPokemon(); }), panel = h('section', { class: 'panel ficha-pk' });
+  const ver1 = m => casilla(m, m.clave === elegido, ficha);
   function pintarPokemon() {
     const l = p.lista(datos), n = c => l.filter(m => m.caja === c).length, en = (c, h) => l.find(m => m.caja === c && m.hueco === h);
-    equipo.replaceChildren(...Array.from({ length: 6 }, (_, i) => { const m = en(0, i + 1); return m ? casilla(m) : h('span'); }));
+    equipo.replaceChildren(...Array.from({ length: 6 }, (_, i) => { const m = en(0, i + 1); return m ? ver1(m) : h('span'); }));
     let primero = true; const roto = i => l.rotos.some(r => r.caja === caja && r.hueco === i);
-    enCaja.replaceChildren(...Array.from({ length: 30 }, (_, i) => { const m = en(caja, i + 1); if (m) return casilla(m); if (!datos || roto(i + 1)) return h('span', {}, roto(i + 1) && '?');
+    enCaja.replaceChildren(...Array.from({ length: 30 }, (_, i) => { const m = en(caja, i + 1); if (m) return ver1(m); if (!datos || roto(i + 1)) return h('span', {}, roto(i + 1) && '?');
       const b = h('button', { type: 'button', class: 'libre', 'aria-label': `Añadir un Pokémon en el hueco ${i + 1}`, tabIndex: primero ? 0 : -1, onclick: () => nuevo(i) }, '+'); primero = false; return b; }));
-    cual.replaceChildren(...opciones(Array.from({ length: nCajas }, (_, c) => [c + 1, `Caja ${c + 1} (${n(c + 1)} de 30)`]), caja));
+    nav.pon(caja, n);
   }
   const numero = (v, min, max, alCambiar, nombre) => { const c = h('input', { type: 'number', min, max, value: v, ...(nombre && { 'aria-label': nombre }), onchange: () => alCambiar(c.value === '' ? NaN : +c.value) }); return c; };
   const ver = (foco, titulo, ...x) => { panel.replaceChildren(titulo, ...x.flat().filter(Boolean)); if (foco) titulo.focus(); };
@@ -158,7 +153,7 @@ export async function abrirEditor(cuerpo, j, actual, cfg, { volver, hecho }) {
       const l = e.h.map((x, i) => [i, x]).filter(([i, x], _, t) => x && t.findIndex(y => y[1] === x) === i), suya = l.find(([, x]) => x === m.habilidad)?.[0];
       habilidad.replaceChildren(...opciones([...(suya === undefined ? [['', nombreHabilidad(m.habilidad)]] : []), ...l.map(([i, x]) => [i, nombreHabilidad(x) + (i === 2 ? ' (oculta)' : '')])], suya ?? ''));
       vario.setAttribute('aria-pressed', String(m.variocolor)); curar.hidden = m.caja > 0 || !(m.ps < m.psMax || m.estado); curar.textContent = `Curar (${m.ps} de ${m.psMax} PS)`; muerto.hidden = curar.hidden || m.ps > 0;
-      const v = caracteristicas(e.b, m.ivs.reduce((r, x, i) => (r | x << i * 5) >>> 0, 0), m.nivel, m.naturaleza, m.evs), max = Math.max(...v);
+      const v = caracteristicas(e.b, enBits(m.ivs), m.nivel, m.naturaleza, m.evs), max = Math.max(...v);
       v.forEach((x, i) => { barras[i].style.width = x / max * 100 + '%'; valores[i].textContent = x; ivs[i].value = m.ivs[i]; evs[i].value = m.evs[i]; }); total.textContent = `EV: ${m.evs.reduce((a, b) => a + b)} de 510`;
     }
     poner();
@@ -187,7 +182,7 @@ export async function abrirEditor(cuerpo, j, actual, cfg, { volver, hecho }) {
   }
 
   /* ── La página ── */
-  const partes = [['Pokémon', h('div', { class: 'dos' }, h('section', { class: 'panel' }, h('h3', {}, 'Equipo'), equipo, h('div', { class: 'nav-caja' }, flecha(-1, 'Caja anterior', '◀'), cual, flecha(1, 'Caja siguiente', '▶')), enCaja), panel)],
+  const partes = [['Pokémon', h('div', { class: 'dos' }, h('section', { class: 'panel' }, h('h3', {}, 'Equipo'), equipo, nav.nodo, enCaja), panel)],
     ['Mochila y dinero', h('section', { class: 'panel' }, h('div', { class: 'arriba-mochila' }, meter.nodo, h('label', {}, 'Dinero', dinero)), bolsillos, enBolsillo)]];
   const pest = partes.map(([t, nodo], i) => h('button', { type: 'button', role: 'tab', onclick: () => abre(i) }, t)), abre = i => partes.forEach(([, nodo], k) => { nodo.hidden = k !== i; pest[k].setAttribute('aria-selected', String(k === i)); });
   ficha(p.lista(datos)[0], false); pintarMochila(); contar(); abre(0);

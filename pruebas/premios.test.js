@@ -53,7 +53,7 @@ for (const id of ['hgss', 'bw']) {
 
   test(`${id}: cambiar la naturaleza o la habilidad conserva lo demás, y curar levanta al caído`, () => {
     const gen = PERFILES[id].gen, evs = [4, 252, 0, 100, 0, 8], [s, p] = abrir(id, { equipo: [pokemon({ pid: 0x1234567B, especie: 16, gen, naturaleza: 7, nivel: 50, evs, habilidad: 77, ps: 0, psMax: 120, estado: 8 })], cajas: [pokemon({ pid: 0x00C0FF01, especie: 19, gen, naturaleza: 3, habilidad: 51 })] });
-    const antes = analizarPartida(s, id), limpio = m => ({ ...m, pid: 0, clave: '', naturaleza: 0, habilidad: 0 });
+    const antes = analizarPartida(s, id), limpio = m => ({ ...m, pid: 0, clave: '', naturaleza: 0, habilidad: 0, valores: 0 });
     for (const [i, m] of [antes.equipo[0], antes.cajas[0]].entries()) {
       const r = p.naturaleza(DATOS, m.clave, 13), a = ver(p, id), d = [...a.equipo, ...a.cajas].find(x => x.clave === r.clave);
       assert.equal(d.naturaleza, 13); assert.deepEqual(limpio(d), limpio(m)); assert.equal(d.habilidad, m.habilidad); assert.equal(d.variocolor, m.variocolor); if (gen === 5) assert.equal(r.clave, m.clave);

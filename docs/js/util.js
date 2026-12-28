@@ -22,6 +22,13 @@ export function hace(f) {
   if (s < 86400) return `hace ${Math.floor(s / 3600)} h`;
   return `hace ${Math.floor(s / 86400)} d`;
 }
+/** Una ventana encima del juego, dentro de `donde`. Lo que se teclea en ella no llega al juego. */
+export function sobreElJuego(donde, titulo, alCerrar, ...dentro) {
+  const d = h('dialog', { class: 'ventana', 'aria-label': titulo }, h('h2', {}, titulo), dentro);
+  for (const t of ['keydown', 'keyup', 'keypress']) d.addEventListener(t, e => e.stopPropagation());
+  d.addEventListener('close', () => { d.remove(); alCerrar(); });
+  donde.append(d); d.showModal(); return d;
+}
 export const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 export function pie() {

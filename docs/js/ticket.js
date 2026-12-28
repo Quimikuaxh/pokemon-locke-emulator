@@ -1,6 +1,6 @@
 // Los tickets: el jugador escribe a los administradores y ellos lo marcan como resuelto. No hay respuesta en la web (Jose, 27/12/2026).
 import { llamar } from './api.js';
-import { h } from './util.js';
+import { h, sobreElJuego } from './util.js';
 
 const LARGO = 1000;
 /** datos: función que da cómo está la partida ahora, o nada si no se está jugando. alFallar: como en panelCofres. alEnviar: después de mandarlo. cancelar: si lleva ese botón, qué hace. */
@@ -21,9 +21,6 @@ export const panelTicket = alFallar => h('details', { class: 'panel plegado' }, 
 
 /** El que se abre jugando, en una ventana encima. Va dentro de `donde` para que se vea también a pantalla completa. */
 export function abrirTicket(donde, { datos, alFallar, alCerrar, alEnviar }) {
-  const d = h('dialog', { class: 'ventana', 'aria-label': 'Abrir un ticket' }, h('h2', {}, 'Abrir un ticket'), formulario({ datos, alFallar: async e => { if (!await alFallar(e)) return false; d.close(); return true; }, alEnviar: () => { d.close(); alEnviar(); }, cancelar: () => d.close() }));
-  // Lo que se escribe no llega al juego
-  for (const t of ['keydown', 'keyup', 'keypress']) d.addEventListener(t, e => e.stopPropagation());
-  d.addEventListener('close', () => { d.remove(); alCerrar(); });
-  donde.append(d); d.showModal(); d.querySelector('textarea').focus();
+  const d = sobreElJuego(donde, 'Abrir un ticket', alCerrar, formulario({ datos, alFallar: async e => { if (!await alFallar(e)) return false; d.close(); return true; }, alEnviar: () => { d.close(); alEnviar(); }, cancelar: () => d.close() }));
+  d.querySelector('textarea').focus();
 }

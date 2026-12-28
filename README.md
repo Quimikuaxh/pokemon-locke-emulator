@@ -119,7 +119,7 @@ Al empezar otro locke siguen ahí. Con la ROM nueva elegida, la pestaña **Premi
 - Los **objetos iniciales** que no existen no se dan, y Ajustes avisa de cuáles son. Los demás, sí.
 
 **Guardar o cargar la configuración** (en Ajustes del locke): un archivo `.json` con las partes que se marquen, para guardarlo o llevarlo a otra instalación.
-- Lleva las cartas con sus imágenes y las probabilidades del cofre, la ruleta, los premios por medalla y entrenador, y las vidas, reglas, turbo y objetos iniciales. No lleva el título, la ROM ni nada de los jugadores.
+- Lleva las cartas con sus imágenes y las probabilidades del cofre, la ruleta, los premios por medalla y entrenador, y las vidas, reglas, turbo, «Mis Pokémon» y objetos iniciales. No lleva el título, la ROM ni nada de los jugadores.
 - Al cargarlo, las cartas y la ruleta se añaden a las que hay, sin repetir las iguales, o las sustituyen. Los premios por medalla y entrenador y los ajustes siempre se sustituyen. Quien ya tiene una carta la conserva.
 - Se comprueba entero antes de guardar: si algo está mal, dice qué y no cambia nada. Vale el de un locke con otro juego: se marca lo que haya que adaptar.
 
@@ -191,6 +191,13 @@ En la ficha del jugador, **Cambiar su partida**. Lo que se cambia es su partida 
 - **Para deshacerlo**, restaurar la anterior en «Partidas guardadas».
 - **Las muertes no cambian**: curar a un Pokémon no anula su muerte, que se anula aparte, y ponerlo a 0 PS no la crea. Un Pokémon quitado sale de sus capturas, pero su ruta sigue gastada.
 - **Hacen falta los datos de su ROM** (los mismos que para los premios). Sin ellos solo se puede quitar Pokémon y cambiar mochila y dinero.
+
+## Mis Pokémon
+Mientras juega, cada jugador tiene el botón **Mis Pokémon**: ve los suyos con IV, EV, naturaleza (y qué sube y baja), habilidad, objeto, ataques y características. Solo se puede mirar.
+- El equipo sale como está en ese momento; las cajas, como estaban al guardar por última vez en el juego.
+- De un huevo no se dice qué lleva dentro.
+- Se quita para todos en **Ajustes del locke > Reglas**. Quien ya esté jugando lo nota al volver a entrar.
+- El nivel y las características de los de las cajas salen de la ROM y solo se saben en HeartGold/SoulSilver y Negro/Blanco. Los IV y EV se ven en todos los juegos.
 
 ## Overlay para OBS
 Cada jugador puede crear el suyo en la página de jugar, en «Overlay para OBS». Le da una dirección propia que enseña los 6 Pokémon de su equipo al día y, si quiere, cada captura y cada muerte cuando pasan. Puede llevar hueco para la cámara o no.

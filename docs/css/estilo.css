@@ -275,6 +275,12 @@ a.boton{display:inline-grid;place-items:center;text-decoration:none}
 .sorteo{display:grid;gap:.75rem;margin:.75rem 0}.sorteo fieldset{border:1px solid var(--borde);border-radius:6px;padding:.75rem;margin:0;min-width:0}.sorteo legend{padding:0 .35rem;color:var(--suave)}.sorteo fieldset>.fila{align-items:end}.sorteo fieldset>.fila>label{flex:1;min-width:0}.sorteo fieldset>.fila>button{margin-bottom:4px}.elegir{display:grid;gap:1rem;margin:1rem 0}
 .grupo{margin-top:1.5rem}.antes .grupo h3{text-align:center}
 .cambiar h3{margin-top:1.5rem}
+/* «Mis Pokémon», sobre el juego: comparte la cuadrícula y la tabla con el editor */
+.mis-pokemon{width:min(94vw,900px)}.mis-pokemon h2+button{position:sticky;top:0;z-index:2;margin:-34px 0 0 auto}.mis-pokemon .partes-pk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto 1fr;gap:0 1.5rem;margin-top:.5rem}.partes-pk>.ficha-pk{grid-column:2;grid-row:1/3}
+@media(max-width:640px){.mis-pokemon .partes-pk{grid-template-columns:minmax(0,1fr)}.partes-pk>.ficha-pk{grid-column:1;grid-row:auto;margin-top:1.25rem}}
+.mis-pokemon p{margin:.35rem 0 0;font-size:var(--mini)}.oro{color:var(--oro)}
+.mis-pokemon dl{margin:1rem 0}.mis-pokemon dt{color:var(--suave);font-size:var(--mini)}.mis-pokemon dd{margin:0;display:flex;align-items:center;gap:.25rem;overflow-wrap:anywhere}.mis-pokemon dd .icono-i{margin:-4px 0 -4px -8px}.mis-pokemon dl>:last-child{grid-column:1/-1}
+table.caract{display:table;width:100%;border-collapse:collapse}.caract :is(th,td){padding:.3rem .4rem;border-bottom:1px solid var(--raya);text-align:right;font-variant-numeric:tabular-nums}.caract th[scope=row],.caract th:first-child{text-align:left;padding-left:0;white-space:nowrap}.caract td:nth-child(2){width:45%}.caract :is(thead,tfoot) :is(th,td){color:var(--suave);font-size:var(--mini)}.caract tr:last-child>:is(th,td){border-bottom:0}
 /* Editor de partidas: equipo y cajas a un lado, la ficha al otro, y la barra de guardar siempre a la vista */
 .cabeza{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem}.cabeza>:is(h2,h3){flex:1;min-width:min(100%,8rem);overflow-wrap:anywhere;outline-offset:4px}.editor-pk>.pest{margin:1rem 0}.editor-pk h4{font-size:1rem;font-weight:400;margin:1.25rem 0 .5rem;color:var(--suave)}
 .dos{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:1.25rem;align-items:start}.dos>.panel{margin:0}.ficha-pk{scroll-margin-top:1rem}

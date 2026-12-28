@@ -1,6 +1,7 @@
 // Lectura de la estructura Pokémon de los juegos de DS (4.ª y 5.ª generación).
 import { ESPECIES, HABILIDADES, NATURALEZAS, OBJETOS, LUGARES4, LUGARES5 } from './datos.js';
 import { OBJETOS_BW } from './datos-bw.js';
+import { LETRAS4 } from './datos-editor.js';
 
 // ORDEN[s] = qué bloque (A=0…D=3) hay en cada posición
 const ORDEN = ['ABCD','ABDC','ACBD','ACDB','ADBC','ADCB','BACD','BADC','BCAD','BCDA','BDAC','BDCA',
@@ -58,6 +59,12 @@ export function cifrarPokemon(claro, detras = null, pidViejo = 0) {
   return sal;
 }
 
+export const MAX_MOTE = 10;
+/** c: los bytes de uno ya descifrados. */
+export function leerMote(c, g5) {
+  let r = ''; for (let i = 0; i < MAX_MOTE; i++) { const x = c[0x48 + i * 2] | c[0x49 + i * 2] << 8; if (x === 0xFFFF || !x) break; r += g5 ? String.fromCharCode(x) : LETRAS4[x - 0x121] || '\uFFFD'; } return r;
+}
+
 /** Lee un Pokémon. conEquipo = lleva detrás nivel y PS (equipo o combate). */
 export function leerPokemon(b, o, gen, conEquipo, claro = false) {
   const c = descifrar(b, o, claro);
@@ -80,7 +87,7 @@ export function leerPokemon(b, o, gen, conEquipo, claro = false) {
     clave: hex8(pid) + '-' + hex8(id),
     especie, pid, id, tid: id & 0xFFFF, sid: id >>> 16,
     objeto: v.getUint16(0x0A, true),
-    exp, ivs: iv & 0x3FFFFFFF, evs: c[0x18] + c[0x19] + c[0x1A] + c[0x1B] + c[0x1C] + c[0x1D],
+    exp, ivs: iv & 0x3FFFFFFF, evs: c[0x18] + c[0x19] + c[0x1A] + c[0x1B] + c[0x1C] + c[0x1D], ev: [...c.slice(0x18, 0x1E)], mote: iv >>> 31 ? leerMote(c, gen === 5) : '',
     habilidad: c[0x15],
     naturaleza: gen === 5 ? Math.min(c[0x41], 24) : pid % 25,
     esHuevo: !!((iv >>> 30) & 1),
@@ -102,13 +109,13 @@ function estadoEquipo(b, o, pid, claro) {
   if (o + 0x92 > b.length) return null;
   let s = pid;
   const pal = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 10 && o + 0x8A + i * 2 <= b.length; i++) {
     s = sig(s);
     pal.push((b[o + 0x88 + i * 2] | b[o + 0x89 + i * 2] << 8) ^ (claro ? 0 : s >>> 16));
   }
   const nivel = pal[2] & 0xFF, ps = pal[3], psMax = pal[4];
   if (nivel < 1 || nivel > 100 || psMax < 1 || psMax > 999 || ps > psMax) return null;
-  return { nivel, ps, psMax, envenenado: !!(pal[0] & 0x88) };
+  return { nivel, ps, psMax, valores: pal.length === 10 ? pal.slice(4) : null, envenenado: !!(pal[0] & 0x88) };
 }
 
 export const nombreEspecie = n => ESPECIES[n] || `Pokémon n.º ${n}`;

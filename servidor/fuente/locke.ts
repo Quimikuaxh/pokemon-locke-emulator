@@ -167,7 +167,7 @@ async function iniciar(jug: any, c: any) {
   const { gastadas: rutas, segundas } = await estadoRutas(jug.id);
   // La partida solo sale cifrada, con una llave que cambia en cada sesión
   const llave = await llaveDeSesion(SECRETA, ses.id);
-  return { sesion: ses.id, entrega: await entregarLlave(llave, c.publica, ses.id), partida: gz && await cifrar(llave, gz, ses.id, 'bajar'), perfil: cfg.perfil, turbo: cfg.turbo, medallas: previa ? jug.medallas : null, balls: balls[0]?.tipo === 'poke_balls', rutas, segundas,
+  return { sesion: ses.id, entrega: await entregarLlave(llave, c.publica, ses.id), partida: gz && await cifrar(llave, gz, ses.id, 'bajar'), perfil: cfg.perfil, turbo: cfg.turbo, ver_pokemon: cfg.ver_pokemon, medallas: previa ? jug.medallas : null, balls: balls[0]?.tipo === 'poke_balls', rutas, segundas,
     randomizado: ran && { id: ran.id, url, sha256: ran.sha256, clave: await cifrar(llave, deB64(ran.clave), ses.id, 'randomizado') },
     especies: [...new Set([...caps.map((x: any) => x.especie), ...mue.map((x: any) => ESPECIES.indexOf(x.especie_nombre))])].filter(n => n > 0),
     propios: caps.map((x: any) => x.clave), muertos: mue.map((x: any) => x.clave), perdonados: [...new Set(perdonados.map((x: any) => x.clave))], reglas: reglasMuertes(cfg), iniciales, ediciones, nick: jug.nick, overlay: await OVERLAY.tiene(jug.id), ...v };
@@ -552,7 +552,7 @@ async function limpiarAjustes(c: any, archivo?: { juego: any }) {
   if (c.cofre_rarezas !== undefined) x.cofre_rarezas = limpiarRarezas(c.cofre_rarezas, mal);
   for (const k of ['medalla_tiradas', 'medalla_intercambios']) if (c[k] !== undefined) x[k] = entero(c[k], 0, 10);
   if (c.muertes_desde !== undefined) x.muertes_desde = entero(c.muertes_desde, 0, 8);
-  for (const k of ['turbo', 'bloquear_sin_vidas', 'abierto', 'muertes_hasta_liga', 'wonder_legendarios']) if (c[k] !== undefined) x[k] = c[k] === true;
+  for (const k of ['turbo', 'ver_pokemon', 'bloquear_sin_vidas', 'abierto', 'muertes_hasta_liga', 'wonder_legendarios']) if (c[k] !== undefined) x[k] = c[k] === true;
   return x;
 }
 

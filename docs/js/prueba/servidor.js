@@ -17,6 +17,10 @@ var MAPAS_BW = [50, 50, 50, 50, 50, 50, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7
 var SALVAJES_BW = [113, 152, 154, 155, 157, 158, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 200, 201, 202, 203, 205, 206, 207, 208, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 234, 238, 255, 317, 319, 321, 324, 325, 326, 329, 331, 333, 334, 335, 337, 339, 340, 341, 342, 345, 346, 348, 352, 353, 354, 355, 358, 365, 368, 370, 374, 376, 378, 383, 385, 387];
 var OBJETOS_BW = { "537": "Escama Bella", "538": "Mineral Evol", "539": "Piedra Pómez", "540": "Cas. Dentado", "541": "Globo Helio", "542": "Tarjeta Roja", "543": "Blanco", "544": "Ban. Atadura", "545": "Tubérculo", "546": "Pila", "547": "Botón Escape", "548": "G. Fuego", "549": "G. Agua", "550": "G. Eléctrica", "551": "G. Planta", "552": "G. Hielo", "553": "G. Lucha", "554": "G. Veneno", "555": "G. Tierra", "556": "G. Voladora", "557": "G. Psíquica", "558": "G. Bicho", "559": "G. Roca", "560": "G. Fantasma", "561": "G. Dragón", "562": "G. Siniestra", "563": "G. Acero", "564": "G. Normal", "565": "P. Vigor", "566": "P. Músculo", "567": "P. Aguante", "568": "P. Intelecto", "569": "P. Mente", "570": "P. Ímpetu", "571": "P. Bella", "572": "Fósil Tapa", "573": "Fósil Pluma", "574": "T. Libertad", "575": "Regalosfera", "576": "Ensueño Ball", "577": "Pokéseñuelo", "578": "Neceser", "579": "Crán. Dragón", "580": "Seta Aroma", "581": "Maxipepita", "582": "Sarta Perlas", "583": "Frag. Cometa", "584": "Real Cobre", "585": "Real Plata", "586": "Real Oro", "587": "Ánfora", "588": "Brazal", "589": "Efi. Antigua", "590": "Cor. Antigua", "591": "Porcehelado", "592": "Directo 2", "593": "Veloc. X 2", "594": "Especial X 2", "595": "D. Esp. X 2", "596": "Defensa X 2", "597": "Ataque X 2", "598": "Prec. X 2", "599": "Veloc. X 3", "600": "Especial X 3", "601": "D. Esp. X 3", "602": "Defensa X 3", "603": "Ataque X 3", "604": "Prec. X 3", "605": "Veloc. X 6", "606": "Especial X 6", "607": "D. Esp. X 6", "608": "Defensa X 6", "609": "Ataque X 6", "610": "Prec. X 6", "611": "Habilitador", "612": "Tiraobjeto", "613": "Activaobjeto", "614": "Quitaestado", "615": "Directo 3", "616": "Orbe Claro", "617": "Orbe Oscuro", "618": "MT93", "619": "MT94", "620": "MT95", "621": "Videomisor", "623": "Envío 1", "624": "Envío 2", "625": "Envío 3", "626": "Videomisor" };
 
+// docs/js/nucleo/datos-editor.js
+var ATAQUES = ["", "Destructor", "Golpe Kárate", "Doble Bofetón", "Puño Cometa", "Megapuño", "Día de Pago", "Puño Fuego", "Puño Hielo", "Puño Trueno", "Arañazo", "Agarre", "Guillotina", "Viento Cortante", "Danza Espada", "Corte", "Tornado", "Ataque Ala", "Remolino", "Vuelo", "Atadura", "Atizar", "Látigo Cepa", "Pisotón", "Doble Patada", "Megapatada", "Patada Salto", "Patada Giro", "Ataque Arena", "Golpe Cabeza", "Cornada", "Ataque Furia", "Perforador", "Placaje", "Golpe Cuerpo", "Constricción", "Derribo", "Saña", "Doble Filo", "Agitacola", "Picotazo Veneno", "Doble Ataque", "Pin Misil", "Malicioso", "Mordisco", "Gruñido", "Rugido", "Canto", "Supersónico", "Bomba Sónica", "Anulación", "Ácido", "Ascuas", "Lanzallamas", "Neblina", "Pistola Agua", "Hidrobomba", "Surf", "Rayo Hielo", "Ventisca", "Psicorrayo", "Rayo Burbuja", "Rayo Aurora", "Hiperrayo", "Picotazo", "Pico Taladro", "Sumisión", "Patada Baja", "Contraataque", "Sísmico", "Fuerza", "Absorber", "Megaagotar", "Drenadoras", "Desarrollo", "Hoja Afilada", "Rayo Solar", "Polvo Veneno", "Paralizador", "Somnífero", "Danza Pétalo", "Disparo Demora", "Furia Dragón", "Giro Fuego", "Impactrueno", "Rayo", "Onda Trueno", "Trueno", "Lanzarrocas", "Terremoto", "Fisura", "Excavar", "Tóxico", "Confusión", "Psíquico", "Hipnosis", "Meditación", "Agilidad", "Ataque Rápido", "Furia", "Teletransporte", "Tinieblas", "Mimético", "Chirrido", "Doble Equipo", "Recuperación", "Fortaleza", "Reducción", "Pantalla de Humo", "Rayo Confuso", "Refugio", "Rizo Defensa", "Barrera", "Pantalla de Luz", "Niebla", "Reflejo", "Foco Energía", "Venganza", "Metrónomo", "Espejo", "Autodestrucción", "Bomba Huevo", "Lengüetazo", "Polución", "Residuos", "Hueso Palo", "Llamarada", "Cascada", "Tenaza", "Meteoros", "Cabezazo", "Clavo Cañón", "Restricción", "Amnesia", "Kinético", "Ovocuración", "Pat. Salto Alta", "Deslumbrar", "Comesueños", "Gas Venenoso", "Bombardeo", "Chupavidas", "Beso Amoroso", "Ataque Aéreo", "Transformación", "Burbuja", "Puño Mareo", "Espora", "Destello", "Psicoonda", "Salpicadura", "Armadura Ácida", "Martillazo", "Explosión", "Golpes Furia", "Huesomerang", "Descanso", "Avalancha", "Hipercolmillo", "Afilar", "Conversión", "Triataque", "Superdiente", "Cuchillada", "Sustituto", "Forcejeo", "Esquema", "Triple Patada", "Ladrón", "Telaraña", "Telépata", "Pesadilla", "Rueda Fuego", "Ronquido", "Maldición", "Azote", "Conversión 2", "Aerochorro", "Esporagodón", "Inversión", "Rencor", "Nieve Polvo", "Protección", "Ultrapuño", "Cara Susto", "Finta", "Beso Dulce", "Tambor", "Bomba Lodo", "Bofetón Lodo", "Pulpocañón", "Púas", "Electrocañón", "Profecía", "Mismo Destino", "Canto Mortal", "Viento Hielo", "Detección", "Ataque Óseo", "Fijar Blanco", "Enfado", "Tormenta Arena", "Gigadrenado", "Aguante", "Encanto", "Rodar", "Falso Tortazo", "Contoneo", "Batido", "Chispa", "Corte Furia", "Ala de Acero", "Mal de Ojo", "Atracción", "Sonámbulo", "Cascabel Cura", "Retribución", "Presente", "Frustración", "Velo Sagrado", "Divide Dolor", "Fuego Sagrado", "Magnitud", "Puño Dinámico", "Megacuerno", "Dragoaliento", "Relevo", "Otra Vez", "Persecución", "Giro Rápido", "Dulce Aroma", "Cola Férrea", "Garra Metal", "Llave Vital", "Sol Matinal", "Fotosíntesis", "Luz Lunar", "Poder Oculto", "Tajo Cruzado", "Ciclón", "Danza Lluvia", "Día Soleado", "Triturar", "Manto Espejo", "Autosugestión", "Veloc. Extrema", "Poder Pasado", "Bola Sombra", "Premonición", "Golpe Roca", "Torbellino", "Paliza", "Sorpresa", "Alboroto", "Reserva", "Escupir", "Tragar", "Onda Ígnea", "Granizo", "Tormento", "Camelo", "Fuego Fatuo", "Legado", "Imagen", "Puño Certero", "Estímulo", "Señuelo", "Adaptación", "Carga", "Mofa", "Refuerzo", "Truco", "Imitación", "Deseo", "Ayuda", "Arraigo", "Fuerza Bruta", "Capa Mágica", "Reciclaje", "Desquite", "Demolición", "Bostezo", "Desarme", "Esfuerzo", "Estallido", "Intercambio", "Sellar", "Alivio", "Rabia", "Robo", "Daño Secreto", "Buceo", "Empujón", "Camuflaje", "Luminicola", "Resplandor", "Bola Neblina", "Danza Pluma", "Danza Caos", "Patada Ígnea", "Chapoteo Lodo", "Bola Hielo", "Brazo Pincho", "Relajo", "Vozarrón", "Colmillo Veneno", "Garra Brutal", "Anillo Ígneo", "Hidrocañón", "Puño Meteoro", "Impresionar", "Meteorobola", "Aromaterapia", "Llanto Falso", "Aire Afilado", "Sofoco", "Rastreo", "Tumba Rocas", "Viento Plata", "Eco Metálico", "Silbato", "Cosquillas", "Masa Cósmica", "Salpicar", "Rayo Señal", "Puño Sombra", "Paranormal", "Gancho Alto", "Bucle Arena", "Frío Polar", "Agua Lodosa", "Semilladora", "Golpe Aéreo", "Carámbano", "Defensa Férrea", "Bloqueo", "Aullido", "Garra Dragón", "Planta Feroz", "Corpulencia", "Bote", "Disparo Lodo", "Cola Veneno", "Antojo", "Placaje Eléc", "Hoja Mágica", "Hidrochorro", "Paz Mental", "Hoja Aguda", "Danza Dragón", "Pedrada", "Onda Voltio", "Hidropulso", "Deseo Oculto", "Psicoataque", "Respiro", "Gravedad", "Gran Ojo", "Espabila", "Machada", "Giro Bola", "Deseo Cura", "Salmuera", "Don Natural", "Amago", "Picoteo", "Viento Afín", "Acupresión", "Represión Metal", "Ida y Vuelta", "A Bocajarro", "Vendetta", "Buena Baza", "Embargo", "Lanzamiento", "Psicocambio", "As Oculto", "Anticura", "Estrujón", "Truco Fuerza", "Bilis", "Conjuro", "Yo Primero", "Copión", "Cambiafuerza", "Cambiadefensa", "Castigo", "Última Baza", "Abatidoras", "Golpe Bajo", "Púas Tóxicas", "Cambiaalmas", "Acua Aro", "Levitón", "Envite Ígneo", "Palmeo", "Esfera Aural", "Pulimento", "Puya Nociva", "Pulso Umbrío", "Tajo Umbrío", "Acua Cola", "Bomba Germen", "Tajo Aéreo", "Tijera X", "Zumbido", "Pulso Dragón", "Carga Dragón", "Joya de Luz", "Puño Drenaje", "Onda Vacío", "Onda Certera", "Energibola", "Pájaro Osado", "Tierra Viva", "Trapicheo", "Gigaimpacto", "Maquinación", "Puño Bala", "Alud", "Esquirla Helada", "Garra Umbría", "Colmillo Rayo", "Colmillo Hielo", "Colmillo Ígneo", "Sombra Vil", "Bomba Fango", "Psicocorte", "Cabezazo Zen", "Disparo Espejo", "Cañón Resplandor", "Treparrocas", "Despejar", "Espacio Raro", "Cometa Draco", "Chispazo", "Humareda", "Lluevehojas", "Latigazo", "Romperrocas", "Veneno X", "Lanzamugre", "Cabeza de Hierro", "Bomba Imán", "Roca Afilada", "Seducción", "Trampa Rocas", "Hierba Lazo", "Cháchara", "Sentencia", "Picadura", "Rayo Carga", "Mazazo", "Acua Jet", "Al Ataque", "A Defender", "Auxilio", "Testarazo", "Doble Golpe", "Distorsión", "Corte Vacío", "Danza Lunar", "Agarrón", "Lluvia Ígnea", "Brecha Negra", "Fulgor Semilla", "Viento Aciago", "Golpe Umbrío", "Afilagarras", "Vasta Guardia", "Isoguardia", "Isofuerza", "Zona Extraña", "Psicocarga", "Carga Tóxica", "Aligerar", "Polvo Ira", "Telequinesis", "Zona Mágica", "Antiaéreo", "Llave Corsé", "Pirotecnia", "Onda Tóxica", "Danza Aleteo", "Cuerpo Pesado", "Sincrorruido", "Bola Voltio", "Empapar", "Nitrocarga", "Enrosque", "Puntapié", "Bomba Ácida", "Juego Sucio", "Onda Simple", "Danza Amiga", "Cede Paso", "Canon", "Eco Voz", "Guardia Baja", "Niebla Clara", "Poder Reserva", "Anticipo", "Cambio de Banda", "Escaldar", "Rompecoraza", "Pulso Cura", "Infortunio", "Caída Libre", "Cambio de Marcha", "Llave Giro", "Calcinación", "Último Lugar", "Acróbata", "Clonatipo", "Represalia", "Sacrificio", "Ofrenda", "Infierno", "Voto Agua", "Voto Fuego", "Voto Planta", "Voltiocambio", "Estoicismo", "Terratemblor", "Vaho Gélido", "Cola Dragón", "Avivar", "Electrotela", "Voltio Cruel", "Taladradora", "Golpe Bis", "Arrumaco", "Asta Drenaje", "Espada Santa", "Concha Filo", "Golpe Calor", "Ciclón de Hojas", "Rodillo de Púas", "Rizo Algodón", "Pulso Noche", "Onda Mental", "Plumerazo", "Vendaval", "Ariete", "Rueda Doble", "Bomba Ígnea", "Tecno Shock", "Canto Arcaico", "Sable Místico", "Mundo Gélido", "Ataque Fulgor", "Llama Azul", "Danza Llama", "Rayo Gélido", "Llama Gélida", "Alarido", "Chuzos", "V de Fuego", "Llama Fusión", "Rayo Fusión"];
+var LETRAS4 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿŒœŞşªº���$¡¿!?,.�･/‘'“”„«»()♂♀+-*#=&~:;����������@�%����������� ���������°�＿��";
+
 // docs/js/nucleo/pk.js
 var ORDEN = [
   "ABCD",
@@ -94,6 +98,16 @@ function cifrarPokemon(claro, detras = null, pidViejo = 0) {
   if (detras) sal.set(mezclarDetras(mezclarDetras(detras, pidViejo), pid), TAM_CAJA);
   return sal;
 }
+var MAX_MOTE = 10;
+function leerMote(c, g5) {
+  let r2 = "";
+  for (let i = 0; i < MAX_MOTE; i++) {
+    const x = c[72 + i * 2] | c[73 + i * 2] << 8;
+    if (x === 65535 || !x) break;
+    r2 += g5 ? String.fromCharCode(x) : LETRAS4[x - 289] || "�";
+  }
+  return r2;
+}
 function leerPokemon(b, o, gen, conEquipo, claro = false) {
   const c = descifrar(b, o, claro);
   if (!c) return null;
@@ -122,6 +136,8 @@ function leerPokemon(b, o, gen, conEquipo, claro = false) {
     exp,
     ivs: iv & 1073741823,
     evs: c[24] + c[25] + c[26] + c[27] + c[28] + c[29],
+    ev: [...c.slice(24, 30)],
+    mote: iv >>> 31 ? leerMote(c, gen === 5) : "",
     habilidad: c[21],
     naturaleza: gen === 5 ? Math.min(c[65], 24) : pid % 25,
     esHuevo: !!(iv >>> 30 & 1),
@@ -147,13 +163,13 @@ function estadoEquipo(b, o, pid, claro) {
   if (o + 146 > b.length) return null;
   let s = pid;
   const pal = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 10 && o + 138 + i * 2 <= b.length; i++) {
     s = sig(s);
     pal.push((b[o + 136 + i * 2] | b[o + 137 + i * 2] << 8) ^ (claro ? 0 : s >>> 16));
   }
   const nivel = pal[2] & 255, ps = pal[3], psMax = pal[4];
   if (nivel < 1 || nivel > 100 || psMax < 1 || psMax > 999 || ps > psMax) return null;
-  return { nivel, ps, psMax, envenenado: !!(pal[0] & 136) };
+  return { nivel, ps, psMax, valores: pal.length === 10 ? pal.slice(4) : null, envenenado: !!(pal[0] & 136) };
 }
 var nombreEspecie = (n) => ESPECIES[n] || `Pokémon n.º ${n}`;
 var nombreHabilidad = (n) => HABILIDADES[n] || `Habilidad n.º ${n}`;
@@ -413,7 +429,7 @@ function analizarPartida(b, idForzado) {
     const o = baseAlm + c * tamCaja + i * TAM_CAJA;
     if (!u32(b, o) && !u16(b, o + 6)) continue;
     const m = leerPokemon(b, o, P.gen, false);
-    if (m) cajas.push(m);
+    if (m) cajas.push({ ...m, caja: c + 1, hueco: i + 1 });
   }
   if (!g.coherente) return { valida: false, motivo: "incoherente", perfil: id };
   return { valida: true, ...g, cajas };
@@ -510,10 +526,6 @@ async function descifrar2(llave, cifrado, sesion, sentido) {
 var BOLSILLOS4 = { "0": [[68, 136], [213, 327], [428, 428], [485, 491], [505, 531]], "1": [[17, 54]], "2": [[1, 16], [492, 500]], "3": [[328, 427]], "4": [[149, 212]], "5": [[137, 148]], "6": [[55, 67]], "7": [[429, 484], [501, 504], [532, 536]] };
 var BOLSILLOS5 = { "0": [[1, 16], [55, 133], [135, 148], [213, 327], [426, 427], [485, 500], [505, 531], [537, 564], [571, 573], [575, 577], [580, 590], [592, 615]], "1": [[17, 54], [134, 134], [504, 504], [565, 570], [591, 591]], "2": [[328, 425], [618, 620]], "3": [[149, 212]], "4": [[428, 484], [501, 503], [532, 536], [574, 574], [578, 579], [616, 617], [621, 626]] };
 
-// docs/js/nucleo/datos-editor.js
-var ATAQUES = ["", "Destructor", "Golpe Kárate", "Doble Bofetón", "Puño Cometa", "Megapuño", "Día de Pago", "Puño Fuego", "Puño Hielo", "Puño Trueno", "Arañazo", "Agarre", "Guillotina", "Viento Cortante", "Danza Espada", "Corte", "Tornado", "Ataque Ala", "Remolino", "Vuelo", "Atadura", "Atizar", "Látigo Cepa", "Pisotón", "Doble Patada", "Megapatada", "Patada Salto", "Patada Giro", "Ataque Arena", "Golpe Cabeza", "Cornada", "Ataque Furia", "Perforador", "Placaje", "Golpe Cuerpo", "Constricción", "Derribo", "Saña", "Doble Filo", "Agitacola", "Picotazo Veneno", "Doble Ataque", "Pin Misil", "Malicioso", "Mordisco", "Gruñido", "Rugido", "Canto", "Supersónico", "Bomba Sónica", "Anulación", "Ácido", "Ascuas", "Lanzallamas", "Neblina", "Pistola Agua", "Hidrobomba", "Surf", "Rayo Hielo", "Ventisca", "Psicorrayo", "Rayo Burbuja", "Rayo Aurora", "Hiperrayo", "Picotazo", "Pico Taladro", "Sumisión", "Patada Baja", "Contraataque", "Sísmico", "Fuerza", "Absorber", "Megaagotar", "Drenadoras", "Desarrollo", "Hoja Afilada", "Rayo Solar", "Polvo Veneno", "Paralizador", "Somnífero", "Danza Pétalo", "Disparo Demora", "Furia Dragón", "Giro Fuego", "Impactrueno", "Rayo", "Onda Trueno", "Trueno", "Lanzarrocas", "Terremoto", "Fisura", "Excavar", "Tóxico", "Confusión", "Psíquico", "Hipnosis", "Meditación", "Agilidad", "Ataque Rápido", "Furia", "Teletransporte", "Tinieblas", "Mimético", "Chirrido", "Doble Equipo", "Recuperación", "Fortaleza", "Reducción", "Pantalla de Humo", "Rayo Confuso", "Refugio", "Rizo Defensa", "Barrera", "Pantalla de Luz", "Niebla", "Reflejo", "Foco Energía", "Venganza", "Metrónomo", "Espejo", "Autodestrucción", "Bomba Huevo", "Lengüetazo", "Polución", "Residuos", "Hueso Palo", "Llamarada", "Cascada", "Tenaza", "Meteoros", "Cabezazo", "Clavo Cañón", "Restricción", "Amnesia", "Kinético", "Ovocuración", "Pat. Salto Alta", "Deslumbrar", "Comesueños", "Gas Venenoso", "Bombardeo", "Chupavidas", "Beso Amoroso", "Ataque Aéreo", "Transformación", "Burbuja", "Puño Mareo", "Espora", "Destello", "Psicoonda", "Salpicadura", "Armadura Ácida", "Martillazo", "Explosión", "Golpes Furia", "Huesomerang", "Descanso", "Avalancha", "Hipercolmillo", "Afilar", "Conversión", "Triataque", "Superdiente", "Cuchillada", "Sustituto", "Forcejeo", "Esquema", "Triple Patada", "Ladrón", "Telaraña", "Telépata", "Pesadilla", "Rueda Fuego", "Ronquido", "Maldición", "Azote", "Conversión 2", "Aerochorro", "Esporagodón", "Inversión", "Rencor", "Nieve Polvo", "Protección", "Ultrapuño", "Cara Susto", "Finta", "Beso Dulce", "Tambor", "Bomba Lodo", "Bofetón Lodo", "Pulpocañón", "Púas", "Electrocañón", "Profecía", "Mismo Destino", "Canto Mortal", "Viento Hielo", "Detección", "Ataque Óseo", "Fijar Blanco", "Enfado", "Tormenta Arena", "Gigadrenado", "Aguante", "Encanto", "Rodar", "Falso Tortazo", "Contoneo", "Batido", "Chispa", "Corte Furia", "Ala de Acero", "Mal de Ojo", "Atracción", "Sonámbulo", "Cascabel Cura", "Retribución", "Presente", "Frustración", "Velo Sagrado", "Divide Dolor", "Fuego Sagrado", "Magnitud", "Puño Dinámico", "Megacuerno", "Dragoaliento", "Relevo", "Otra Vez", "Persecución", "Giro Rápido", "Dulce Aroma", "Cola Férrea", "Garra Metal", "Llave Vital", "Sol Matinal", "Fotosíntesis", "Luz Lunar", "Poder Oculto", "Tajo Cruzado", "Ciclón", "Danza Lluvia", "Día Soleado", "Triturar", "Manto Espejo", "Autosugestión", "Veloc. Extrema", "Poder Pasado", "Bola Sombra", "Premonición", "Golpe Roca", "Torbellino", "Paliza", "Sorpresa", "Alboroto", "Reserva", "Escupir", "Tragar", "Onda Ígnea", "Granizo", "Tormento", "Camelo", "Fuego Fatuo", "Legado", "Imagen", "Puño Certero", "Estímulo", "Señuelo", "Adaptación", "Carga", "Mofa", "Refuerzo", "Truco", "Imitación", "Deseo", "Ayuda", "Arraigo", "Fuerza Bruta", "Capa Mágica", "Reciclaje", "Desquite", "Demolición", "Bostezo", "Desarme", "Esfuerzo", "Estallido", "Intercambio", "Sellar", "Alivio", "Rabia", "Robo", "Daño Secreto", "Buceo", "Empujón", "Camuflaje", "Luminicola", "Resplandor", "Bola Neblina", "Danza Pluma", "Danza Caos", "Patada Ígnea", "Chapoteo Lodo", "Bola Hielo", "Brazo Pincho", "Relajo", "Vozarrón", "Colmillo Veneno", "Garra Brutal", "Anillo Ígneo", "Hidrocañón", "Puño Meteoro", "Impresionar", "Meteorobola", "Aromaterapia", "Llanto Falso", "Aire Afilado", "Sofoco", "Rastreo", "Tumba Rocas", "Viento Plata", "Eco Metálico", "Silbato", "Cosquillas", "Masa Cósmica", "Salpicar", "Rayo Señal", "Puño Sombra", "Paranormal", "Gancho Alto", "Bucle Arena", "Frío Polar", "Agua Lodosa", "Semilladora", "Golpe Aéreo", "Carámbano", "Defensa Férrea", "Bloqueo", "Aullido", "Garra Dragón", "Planta Feroz", "Corpulencia", "Bote", "Disparo Lodo", "Cola Veneno", "Antojo", "Placaje Eléc", "Hoja Mágica", "Hidrochorro", "Paz Mental", "Hoja Aguda", "Danza Dragón", "Pedrada", "Onda Voltio", "Hidropulso", "Deseo Oculto", "Psicoataque", "Respiro", "Gravedad", "Gran Ojo", "Espabila", "Machada", "Giro Bola", "Deseo Cura", "Salmuera", "Don Natural", "Amago", "Picoteo", "Viento Afín", "Acupresión", "Represión Metal", "Ida y Vuelta", "A Bocajarro", "Vendetta", "Buena Baza", "Embargo", "Lanzamiento", "Psicocambio", "As Oculto", "Anticura", "Estrujón", "Truco Fuerza", "Bilis", "Conjuro", "Yo Primero", "Copión", "Cambiafuerza", "Cambiadefensa", "Castigo", "Última Baza", "Abatidoras", "Golpe Bajo", "Púas Tóxicas", "Cambiaalmas", "Acua Aro", "Levitón", "Envite Ígneo", "Palmeo", "Esfera Aural", "Pulimento", "Puya Nociva", "Pulso Umbrío", "Tajo Umbrío", "Acua Cola", "Bomba Germen", "Tajo Aéreo", "Tijera X", "Zumbido", "Pulso Dragón", "Carga Dragón", "Joya de Luz", "Puño Drenaje", "Onda Vacío", "Onda Certera", "Energibola", "Pájaro Osado", "Tierra Viva", "Trapicheo", "Gigaimpacto", "Maquinación", "Puño Bala", "Alud", "Esquirla Helada", "Garra Umbría", "Colmillo Rayo", "Colmillo Hielo", "Colmillo Ígneo", "Sombra Vil", "Bomba Fango", "Psicocorte", "Cabezazo Zen", "Disparo Espejo", "Cañón Resplandor", "Treparrocas", "Despejar", "Espacio Raro", "Cometa Draco", "Chispazo", "Humareda", "Lluevehojas", "Latigazo", "Romperrocas", "Veneno X", "Lanzamugre", "Cabeza de Hierro", "Bomba Imán", "Roca Afilada", "Seducción", "Trampa Rocas", "Hierba Lazo", "Cháchara", "Sentencia", "Picadura", "Rayo Carga", "Mazazo", "Acua Jet", "Al Ataque", "A Defender", "Auxilio", "Testarazo", "Doble Golpe", "Distorsión", "Corte Vacío", "Danza Lunar", "Agarrón", "Lluvia Ígnea", "Brecha Negra", "Fulgor Semilla", "Viento Aciago", "Golpe Umbrío", "Afilagarras", "Vasta Guardia", "Isoguardia", "Isofuerza", "Zona Extraña", "Psicocarga", "Carga Tóxica", "Aligerar", "Polvo Ira", "Telequinesis", "Zona Mágica", "Antiaéreo", "Llave Corsé", "Pirotecnia", "Onda Tóxica", "Danza Aleteo", "Cuerpo Pesado", "Sincrorruido", "Bola Voltio", "Empapar", "Nitrocarga", "Enrosque", "Puntapié", "Bomba Ácida", "Juego Sucio", "Onda Simple", "Danza Amiga", "Cede Paso", "Canon", "Eco Voz", "Guardia Baja", "Niebla Clara", "Poder Reserva", "Anticipo", "Cambio de Banda", "Escaldar", "Rompecoraza", "Pulso Cura", "Infortunio", "Caída Libre", "Cambio de Marcha", "Llave Giro", "Calcinación", "Último Lugar", "Acróbata", "Clonatipo", "Represalia", "Sacrificio", "Ofrenda", "Infierno", "Voto Agua", "Voto Fuego", "Voto Planta", "Voltiocambio", "Estoicismo", "Terratemblor", "Vaho Gélido", "Cola Dragón", "Avivar", "Electrotela", "Voltio Cruel", "Taladradora", "Golpe Bis", "Arrumaco", "Asta Drenaje", "Espada Santa", "Concha Filo", "Golpe Calor", "Ciclón de Hojas", "Rodillo de Púas", "Rizo Algodón", "Pulso Noche", "Onda Mental", "Plumerazo", "Vendaval", "Ariete", "Rueda Doble", "Bomba Ígnea", "Tecno Shock", "Canto Arcaico", "Sable Místico", "Mundo Gélido", "Ataque Fulgor", "Llama Azul", "Danza Llama", "Rayo Gélido", "Llama Gélida", "Alarido", "Chuzos", "V de Fuego", "Llama Fusión", "Rayo Fusión"];
-var LETRAS4 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿŒœŞşªº���$¡¿!?,.�･/‘'“”„«»()♂♀+-*#=&~:;����������@�%����������� ���������°�＿��";
-
 // docs/js/nucleo/premios.js
 var u162 = (b, o) => b[o] | b[o + 1] << 8;
 var u322 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
@@ -550,7 +562,6 @@ function bolsilloEditable(perfil, objeto) {
 }
 var maximoEditable = (perfil, objeto) => bolsilloEditable(perfil, objeto) === CLAVE[perfil] || objeto >= MO[perfil][0] && objeto <= MO[perfil][1] ? 1 : maximoDe(perfil, objeto);
 var seEdita = (perfil) => !!HUECOS[perfil];
-var MAX_MOTE = 10;
 function codigosDe(texto2, g5) {
   const r2 = [...texto2].map((l) => {
     if (l.length > 1) return -1;
@@ -559,15 +570,6 @@ function codigosDe(texto2, g5) {
     return i < 0 ? -1 : 289 + i;
   });
   return r2.includes(-1) ? null : r2;
-}
-function leerMote(c, g5) {
-  let r2 = "";
-  for (let i = 0; i < MAX_MOTE; i++) {
-    const x = u162(c, 72 + i * 2);
-    if (x === 65535 || !x) break;
-    r2 += g5 ? String.fromCharCode(x) : LETRAS4[x - 289] || "�";
-  }
-  return r2;
 }
 var seis = (n) => Array.from({ length: 6 }, (_, i) => n >>> i * 5 & 31);
 var enBits = (l) => l.reduce((r2, v, i) => r2 | v << i * 5, 0) >>> 0;
@@ -1944,7 +1946,7 @@ function diferencias(antes, ahora, claves = []) {
 // docs/js/nucleo/configuracion.js
 var DE_COFRE = ["cofre_cartas", "cofre_rarezas"];
 var DE_PREMIOS = ["medalla_tiradas", "medalla_intercambios", "wonder_legendarios", "premios_entrenadores"];
-var DE_AJUSTES = ["vidas_iniciales", "muertes_desde", "muertes_hasta_liga", "turbo", "bloquear_sin_vidas", "objetos_iniciales"];
+var DE_AJUSTES = ["vidas_iniciales", "muertes_desde", "muertes_hasta_liga", "turbo", "ver_pokemon", "bloquear_sin_vidas", "objetos_iniciales"];
 
 // docs/js/nucleo/muertes.js
 var reglasMuertes = (cfg) => ({ desde: cfg.muertes_desde ?? 1, hastaLiga: cfg.muertes_hasta_liga !== false });
@@ -2118,6 +2120,7 @@ async function iniciar(jug, c) {
     partida: gz && await cifrar(llave, gz, ses.id, "bajar"),
     perfil: cfg.perfil,
     turbo: cfg.turbo,
+    ver_pokemon: cfg.ver_pokemon,
     medallas: previa ? jug.medallas : null,
     balls: balls[0]?.tipo === "poke_balls",
     rutas,
@@ -2571,7 +2574,7 @@ async function limpiarAjustes(c, archivo) {
   if (c.cofre_rarezas !== void 0) x.cofre_rarezas = limpiarRarezas(c.cofre_rarezas, mal);
   for (const k of ["medalla_tiradas", "medalla_intercambios"]) if (c[k] !== void 0) x[k] = entero(c[k], 0, 10);
   if (c.muertes_desde !== void 0) x.muertes_desde = entero(c.muertes_desde, 0, 8);
-  for (const k of ["turbo", "bloquear_sin_vidas", "abierto", "muertes_hasta_liga", "wonder_legendarios"]) if (c[k] !== void 0) x[k] = c[k] === true;
+  for (const k of ["turbo", "ver_pokemon", "bloquear_sin_vidas", "abierto", "muertes_hasta_liga", "wonder_legendarios"]) if (c[k] !== void 0) x[k] = c[k] === true;
   return x;
 }
 var ADMIN = {

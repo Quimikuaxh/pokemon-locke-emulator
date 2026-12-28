@@ -5,15 +5,16 @@ import { leerRom, recordarRom, olvidarRom, huella } from './almacen.js';
 import { montarRom } from './randomizado.js';
 import { arrancar } from './emulador.js';
 import { Rastreador } from './nucleo/rastreador.js';
-import { leerNiveles } from './nucleo/rom.js';
+import { leerDatosRom, leerNiveles, sabeLeerRom } from './nucleo/rom.js';
 import { conTope, topeDe } from './nucleo/tope.js';
 import { nombreEspecie, nombreLugar } from './nucleo/pk.js';
 import { nombreEntrenador } from './nucleo/entrenadores.js';
-import { analizarPartida } from './nucleo/partida.js';
+import { analizarPartida, PERFILES } from './nucleo/partida.js';
 import { crearPar, recibirLlave, cifrar, descifrar } from './nucleo/cifrado.js';
 import { crearAvisos, crearTope } from './avisos.js';
 import { crearMandos } from './mandos.js';
 import { panelCofres } from './cofres.js';
+import { abrirMisPokemon } from './mis-pokemon.js';
 import { panelOverlay } from './overlay.js';
 import { panelTicket, abrirTicket } from './ticket.js';
 
@@ -101,7 +102,7 @@ async function jugar(sitio, p, llave) {
   const completa = consola.requestFullscreen && h('button', { onclick: () => document.fullscreenElement ? document.exitFullscreen() : (tactil ? mesa : consola).requestFullscreen().then(() => juego.enfocar(), () => avisar({ titulo: 'No se ha podido poner la pantalla completa', texto: 'Prueba con la del navegador (F11).', tipo: 'mal' })) }, 'Pantalla completa');
   const ajustes = h('fieldset', { class: 'ajustes', disabled: true },
     h('div', { class: 'volumen' }, h('label', { for: 'volumen' }, 'Volumen'), nivel, volumen),
-    h('button', { onclick: () => juego.abrirControles() }, 'Controles'), completa, turbo, h('button', { onclick: () => ticket() }, 'Abrir un ticket'));
+    h('button', { onclick: () => juego.abrirControles() }, 'Controles'), completa, turbo, p.ver_pokemon && h('button', { onclick: () => misPokemon() }, 'Mis Pokémon'), h('button', { onclick: () => ticket() }, 'Abrir un ticket'));
   const mandos = tactil && crearMandos((n, si) => juego?.pulsar(n, si));
   const abrir = si => { mandos.soltar(); opciones.classList.toggle('abiertas', si); desplegar.setAttribute('aria-expanded', String(si)); };
   const desplegar = tactil && h('button', { class: 'desplegar', 'aria-expanded': 'false', 'aria-controls': 'opciones', onclick: () => abrir(!opciones.classList.contains('abiertas')) }, 'Ajustes');
@@ -124,8 +125,9 @@ async function jugar(sitio, p, llave) {
 
   const inicial = p.partida ? await flujo(await descifrar(llave, p.partida, p.sesion, 'bajar'), new DecompressionStream('gzip')) : null;
   const cargada = inicial && analizarPartida(inicial, p.perfil);
-  let topes = null;
+  let topes = null, datosRom = null;
   try { topes = leerNiveles(sitio[0], p.perfil, conTope(p.perfil)); } catch (e) { console.error(e); }   // sin ellos se juega igual, sin level cap
+  if (p.ver_pokemon && sabeLeerRom(p.perfil)) try { datosRom = leerDatosRom(sitio[0], p.perfil); } catch (e) { console.error(e); }   // sin ellos no se ve el nivel de los de las cajas
   let juego;
   try { juego = await arrancar({ contenedor: caja, rom: sitio.pop(), partida: inicial, turbo: p.turbo }); }
   catch (e) { telon.replaceChildren(h('div', {}, 'No se ha podido arrancar el juego: ' + e.message)); despedir('cerrar', { sesion: p.sesion }); throw e; }
@@ -164,6 +166,12 @@ async function jugar(sitio, p, llave) {
     abrirTicket(mesa, { datos: () => { const g = rastro.ultimo; return g && { sesion: p.sesion, lugar: g.lugar, gen: g.gen, medallas: g.medallas, tiempo: g.tiempo }; },
       alFallar: async e => { if (e.codigo !== 'sesion' && e.codigo !== 'entrar') return false; fallo(e); return true; }, alCerrar: () => juego.enfocar(),
       alEnviar: () => avisar({ titulo: 'Ticket enviado', texto: 'Los administradores ya pueden verlo.', tipo: 'bien' }) });
+  }
+  let leida = cargada?.valida ? cargada : null;   // mientras el juego guarda no se puede leer: vale la anterior
+  function misPokemon() {
+    if (tactil) abrir(false);
+    const s = juego.partida(), a = s?.length >= 0x80000 && analizarPartida(s.slice(0, 0x80000), p.perfil); if (a?.valida) leida = a;
+    abrirMisPokemon(mesa, { equipo: rastro.ultimo?.equipo ?? null, guardada: leida, datos: datosRom, nCajas: PERFILES[p.perfil].nCajas || 24, alCerrar: () => juego.enfocar() });
   }
   async function latir() {
     if (enviando || subiendo || fin) return;

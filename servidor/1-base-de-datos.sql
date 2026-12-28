@@ -15,6 +15,8 @@ create table if not exists public.config (
 -- Las muertes que quitan vida: desde cuántas medallas (0, desde el principio) y si dejan de quitarla al pasarse la liga
 alter table public.config add column if not exists muertes_desde int not null default 1 check (muertes_desde between 0 and 8);
 alter table public.config add column if not exists muertes_hasta_liga boolean not null default true;
+-- Si los jugadores tienen «Mis Pokémon» mientras juegan, con sus IV y EV
+alter table public.config add column if not exists ver_pokemon boolean not null default true;
 -- Cuántas cartas salen de un cofre
 alter table public.config add column if not exists cofre_cartas int not null default 3 check (cofre_cartas between 1 and 10);
 -- Objetos con los que empieza cada partida: [{ n: número, c: cantidad }]

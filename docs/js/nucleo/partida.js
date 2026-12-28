@@ -184,7 +184,7 @@ export function analizarPartida(b, idForzado) {
     const o = baseAlm + c * tamCaja + i * TAM_CAJA;
     if (!u32(b, o) && !u16(b, o + 6)) continue;
     const m = leerPokemon(b, o, P.gen, false);
-    if (m) cajas.push(m);
+    if (m) cajas.push({ ...m, caja: c + 1, hueco: i + 1 });
   }
   if (!g.coherente) return { valida: false, motivo: 'incoherente', perfil: id };
   return { valida: true, ...g, cajas };

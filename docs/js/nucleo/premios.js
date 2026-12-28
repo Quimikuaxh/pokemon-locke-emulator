@@ -1,7 +1,7 @@
 // Escribe en una partida guardada: los premios (objetos, dinero, un Pokémon en una caja, convertir uno en variocolor…) y lo que cambia un administrador en el editor.
 // Los premios los escribe el servidor, con el juego cerrado; el editor, el navegador del administrador, y el servidor lo comprueba. Trabaja sobre una copia y recalcula las sumas de control; quien llama vuelve a analizar el resultado.
 import { PERFILES, crc16, ubicar, tamEquipo, sumas5 } from './partida.js';
-import { cifrarPokemon, descifrar, mezclarDetras, hex8, TAM_CAJA } from './pk.js';
+import { cifrarPokemon, descifrar, leerMote, mezclarDetras, hex8, MAX_MOTE, TAM_CAJA } from './pk.js';
 import { BOLSILLOS4, BOLSILLOS5 } from './datos-premios.js';
 import { ATAQUES, LETRAS4 } from './datos-editor.js';
 
@@ -38,16 +38,13 @@ export function bolsilloEditable(perfil, objeto) {
 export const maximoEditable = (perfil, objeto) => (bolsilloEditable(perfil, objeto) === CLAVE[perfil] || (objeto >= MO[perfil][0] && objeto <= MO[perfil][1]) ? 1 : maximoDe(perfil, objeto));
 export const seEdita = perfil => !!HUECOS[perfil];
 
-const MAX_MOTE = 10;
 /** Los códigos de un mote en ese juego, o null si lleva algo que no se puede escribir. */
 function codigosDe(texto, g5) {
   const r = [...texto].map(l => { if (l.length > 1) return -1; if (g5) return l.charCodeAt(0) < 32 ? -1 : l.charCodeAt(0); const i = l === '\uFFFD' ? -1 : LETRAS4.indexOf(l === '’' ? "'" : l); return i < 0 ? -1 : 0x121 + i; });
   return r.includes(-1) ? null : r;
 }
-function leerMote(c, g5) {
-  let r = ''; for (let i = 0; i < MAX_MOTE; i++) { const x = u16(c, 0x48 + i * 2); if (x === 0xFFFF || !x) break; r += g5 ? String.fromCharCode(x) : LETRAS4[x - 0x121] || '\uFFFD'; } return r;
-}
-const seis = n => Array.from({ length: 6 }, (_, i) => n >>> i * 5 & 31), enBits = l => l.reduce((r, v, i) => r | v << i * 5, 0) >>> 0;
+/** Los IV van en 30 bits, 5 por característica. */
+export const seis = n => Array.from({ length: 6 }, (_, i) => n >>> i * 5 & 31), enBits = l => l.reduce((r, v, i) => r | v << i * 5, 0) >>> 0;
 
 /** Experiencia con la que se llega a un nivel, según el tipo de crecimiento del juego. */
 export function experiencia(crece, n) {
