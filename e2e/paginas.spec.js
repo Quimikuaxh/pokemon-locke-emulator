@@ -73,6 +73,6 @@ test('la portada lleva a jugar y no enseña a los jugadores', async ({ page }) =
 
 test('las páginas piden cada script y estilo con su versión, para no mezclar archivos viejos y nuevos', async ({ page }) => {
   const pedidos = []; page.on('request', r => { const u = new URL(r.url()); if (/^\/(js|css|vendor)\//.test(u.pathname)) pedidos.push(u.pathname + u.search); });
-  for (const p of ['/admin.html', '/jugar.html', '/privacidad.html']) { await page.goto(p); await expect(page.locator('.pie strong').first()).toBeVisible(); }
+  for (const p of ['/admin.html', '/jugar.html', '/privacidad.html']) { await page.goto(p); await expect(page.locator('.pie a')).toBeVisible(); }
   expect(pedidos.length).toBeGreaterThan(10); expect(pedidos.filter(x => !/\?v=\w{10}$/.test(x))).toEqual([]);
 });

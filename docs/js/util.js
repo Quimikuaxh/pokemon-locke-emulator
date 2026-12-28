@@ -25,7 +25,7 @@ export function hace(f) {
 export const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 export function pie() {
-  document.body.append(h('footer', { class: 'pie' }, h('strong', {}, 'Ignacio Pérez López'),
+  document.body.append(h('footer', { class: 'pie' },
     h('p', {}, 'Es un proyecto de fans, no oficial y sin ánimo de lucro. Pokémon y sus nombres son marcas de Nintendo, Creatures Inc., GAME FREAK inc. y The Pokémon Company. Este sitio no está afiliado a ninguna de ellas.'),
     h('p', {}, h('a', { href: 'privacidad.html' }, 'Política de privacidad'))));
 }
