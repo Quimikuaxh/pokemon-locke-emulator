@@ -170,5 +170,5 @@ export async function abrirEditor(cuerpo, j, actual, cfg, { volver, hecho }) {
       h('h3', {}, 'Pokémon'), h('div', { class: 'campos' }, h('label', {}, 'Dónde', cual), anadir), casillas, editor),
     h('section', { class: 'panel' }, h('h2', {}, 'Mochila y dinero'), h('div', { class: 'campos uno' }, h('label', {}, 'Dinero', dinero)), meter, estM, mochila),
     h('section', { class: 'panel' }, h('h2', {}, 'Cambios sin guardar'), sin, cambios, h('div', { class: 'campos' }, h('label', {}, 'Motivo (opcional, lo ve el jugador)', motivo)), guarda, estado),
-    lista('ed-objetos', [...objetos.values()].map(nombreObjeto)), Object.entries(deBolsillo).map(([b, m]) => lista('ed-bolsillo-' + b, [...m.values()].map(nombreObjeto))), lista('ed-ataques', [...ataques.values()].map(nombreAtaque)), lista('ed-especies', [...especies.values()].map(n => ESPECIES[n])));
+    lista('ed-objetos', [...objetos.values()].map(nombreObjeto)), ...Object.entries(deBolsillo).map(([b, m]) => lista('ed-bolsillo-' + b, [...m.values()].map(nombreObjeto))), lista('ed-ataques', [...ataques.values()].map(nombreAtaque)), lista('ed-especies', [...especies.values()].map(n => ESPECIES[n])));
 }
