@@ -5,7 +5,10 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { analizarPartida, PERFILES } from '../../docs/js/nucleo/partida.js';
 import { comparar } from '../../docs/js/nucleo/comparar.js';
 import { aB64, cifrar, deB64, descifrar, entregarLlave, llaveDeSesion } from '../../docs/js/nucleo/cifrado.js';
-import { crearCartas, deArchivo, enAlgunJuego, limpiarObjetos, limpiarRarezas, limpiarPorEntrenador, TODOS_PREMIABLES } from './cartas.ts';
+import { crearCartas, PONEN_PARTIDA, deArchivo, enAlgunJuego, limpiarObjetos, limpiarRarezas, limpiarPorEntrenador, TODOS_PREMIABLES } from './cartas.ts';
+import { abrirPartida, seEdita } from '../../docs/js/nucleo/premios.js';
+import { diferencias, emparejar } from '../../docs/js/nucleo/diferencias.js';
+import { VERSION } from '../../docs/js/nucleo/rom.js';
 import { DE_AJUSTES, DE_COFRE, DE_PREMIOS } from '../../docs/js/nucleo/configuracion.js';
 import { crearOverlay } from './overlay.ts';
 import { noCuenta, reglasMuertes } from '../../docs/js/nucleo/muertes.js';
@@ -90,7 +93,7 @@ const MARGEN = 120;                // segundos de juego sin guardar que no merec
 async function avisarSinGuardar(jug: any, previa: any) {
   const s = (await q(db.from('sesiones').select('*').eq('jugador', jug.id).order('inicio', { ascending: false }).limit(1)))[0];
   if (!s) return;
-  const base = (await q(db.from('eventos').select('id, momento').eq('jugador', jug.id).in('tipo', ['partida_guardada', 'partida_restaurada', 'partida_borrada', 'jugador_reiniciado']).order('id', { ascending: false }).limit(1)))[0];
+  const base = (await q(db.from('eventos').select('id, momento').eq('jugador', jug.id).in('tipo', PONEN_PARTIDA).order('id', { ascending: false }).limit(1)))[0];
   if (base && Date.parse(s.latido) <= Date.parse(base.momento)) return;
   // Lo perdido en un reinicio de la consola ya quedó apuntado entonces
   const reinicio = (await q(db.from('eventos').select('id').eq('sesion', s.id).eq('tipo', 'reinicio').order('id', { ascending: false }).limit(1)))[0];
@@ -148,6 +151,7 @@ async function iniciar(jug: any, c: any) {
   for (const s of abiertas) await suceso(jug.id, s.id, 'sesion_cierre', { motivo: 'reemplazada', duracion: Math.round((Date.now() - Date.parse(s.inicio)) / 1000) });
   const iniciales = await CARTAS.objetosIniciales(jug, cfg, previa);
   if (iniciales?.dados) { previa = await ultimaPartida(jug.id); gz = await bajar(previa.archivo); }
+  const ediciones = await edicionesSinVer(jug);
   const ses = await q(db.from('sesiones').insert({ jugador: jug.id }).select().single());
   await suceso(jug.id, ses.id, 'sesion_inicio', { navegador: String(c.navegador || '').slice(0, 200), partida: previa ? 'continua' : 'nueva', tiempo: previa?.tiempo ?? 0 });
 
@@ -166,7 +170,7 @@ async function iniciar(jug: any, c: any) {
   return { sesion: ses.id, entrega: await entregarLlave(llave, c.publica, ses.id), partida: gz && await cifrar(llave, gz, ses.id, 'bajar'), perfil: cfg.perfil, turbo: cfg.turbo, medallas: previa ? jug.medallas : null, balls: balls[0]?.tipo === 'poke_balls', rutas, segundas,
     randomizado: ran && { id: ran.id, url, sha256: ran.sha256, clave: await cifrar(llave, deB64(ran.clave), ses.id, 'randomizado') },
     especies: [...new Set([...caps.map((x: any) => x.especie), ...mue.map((x: any) => ESPECIES.indexOf(x.especie_nombre))])].filter(n => n > 0),
-    propios: caps.map((x: any) => x.clave), muertos: mue.map((x: any) => x.clave), perdonados: [...new Set(perdonados.map((x: any) => x.clave))], reglas: reglasMuertes(cfg), iniciales, nick: jug.nick, overlay: await OVERLAY.tiene(jug.id), ...v };
+    propios: caps.map((x: any) => x.clave), muertos: mue.map((x: any) => x.clave), perdonados: [...new Set(perdonados.map((x: any) => x.clave))], reglas: reglasMuertes(cfg), iniciales, ediciones, nick: jug.nick, overlay: await OVERLAY.tiene(jug.id), ...v };
 }
 
 const TIPOS = new Set(['salvaje', 'captura', 'no_capturado', 'muerte', 'muerto_pelea', 'sobrenivel', 'medalla', 'reinicio', 'inicial', 'combate', 'combate_fin', 'objeto', 'poke_balls']);
@@ -266,7 +270,7 @@ async function cerrar(jug: any, c: any) {
 }
 
 /** Pone medallas, capturas y muertes públicas al día con lo que hay de verdad en la partida. */
-async function sincronizar(jug: any, sesion: string | null, a: any, { restaurar = false, regalo = '', origen = 'premio' } = {}) {
+async function sincronizar(jug: any, sesion: string | null, a: any, { restaurar = false, regalos = [] as string[], origen = 'premio', caidas = !restaurar } = {}) {
   const todos = new Map<string, any>();
   for (const m of [...a.equipo, ...a.cajas]) if (!m.esHuevo && !todos.has(m.clave)) todos.set(m.clave, m);
   const previas = new Map<string, any>((await q(db.from('capturas').select('*').eq('jugador', jug.id))).map((x: any) => [x.clave, x]));
@@ -285,10 +289,10 @@ async function sincronizar(jug: any, sesion: string | null, a: any, { restaurar 
       jugador: jug.id, clave: m.clave, especie: m.especie, especie_nombre: nombreEspecie(m.especie), especie_actual: nombreEspecie(m.especie),
       nivel: m.nivelCaptura || m.nivel, nivel_actual: m.nivel, naturaleza: nombreNaturaleza(m.naturaleza), habilidad: nombreHabilidad(m.habilidad),
       lugar: m.lugar, ruta: nombreLugar(m.lugar, m.gen) || 'Lugar desconocido', variocolor: m.variocolor,
-      origen: m.clave === regalo ? origen : m.tid !== a.tid || m.sid !== a.sid ? 'intercambio' : m.deHuevo ? 'huevo' : vistos.has(m.clave) ? 'salvaje' : 'otro'
+      origen: regalos.includes(m.clave) ? origen : m.tid !== a.tid || m.sid !== a.sid ? 'intercambio' : m.deHuevo ? 'huevo' : vistos.has(m.clave) ? 'salvaje' : 'otro'
     }));
     await q(db.from('capturas').upsert(filas, { onConflict: 'jugador,clave', ignoreDuplicates: true }));
-    if (!restaurar) for (const f of filas) if (!avisados.has(f.clave) && f.clave !== regalo) await suceso(jug.id, sesion, 'obtenido',
+    if (!restaurar) for (const f of filas) if (!avisados.has(f.clave) && !regalos.includes(f.clave)) await suceso(jug.id, sesion, 'obtenido',
       { clave: f.clave, especie: f.especie, pokemon: f.especie_nombre, nivel: f.nivel, naturaleza: f.naturaleza, habilidad: f.habilidad, ruta: f.ruta, origen: f.origen });
   }
   await Promise.all([...todos.values()].map(m => {
@@ -300,7 +304,7 @@ async function sincronizar(jug: any, sesion: string | null, a: any, { restaurar 
     return Object.keys(x).length ? q(db.from('capturas').update(x).eq('id', p.id)) : null;
   }));
   // Por si alguna muerte se escapó en directo: un miembro del equipo guardado con 0 PS
-  const caidos = restaurar ? [] : a.equipo.filter((m: any) => m.ps === 0 && !m.esHuevo);
+  const caidos = !caidas ? [] : a.equipo.filter((m: any) => m.ps === 0 && !m.esHuevo);
   const motivo = caidos.length ? noCuenta(a, reglasMuertes(await q(db.from('config').select('*').single()))) : null;
   for (const m of caidos) {
     const datos = { clave: m.clave, especie: m.especie, pokemon: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen), fuente: 'partida' };
@@ -337,7 +341,7 @@ const leerPartida = async (p: any, perfil: string) => {
 /** Guarda la partida con el premio ya escrito. claves: { regalo, origen } de un Pokémon recibido, o { antes, ahora, cambio } de uno que cambia de clave, con lo que hay que corregir en su captura. */
 async function archivarPremio(jug: any, previa: any, sav: Uint8Array, perfil: string, claves: any) {
   const a: any = analizarPartida(sav, perfil); if (!a.valida) throw new Error('La partida con el premio no es válida: ' + a.motivo);
-  const gz = new Uint8Array(await new Response(new Blob([sav as any]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  const gz = await comprimir(sav);
   // Una sesión que perdió la señal podría volver y guardar encima: se le cierra la puerta
   await q(db.from('sesiones').update({ motivo: 'premio' }).eq('jugador', jug.id).eq('motivo', 'sin_senal'));
   if ((await ultimaPartida(jug.id))?.id !== previa.id) throw new Fallo(409, 'Tu partida acaba de cambiar. Vuelve a intentarlo.');
@@ -345,15 +349,71 @@ async function archivarPremio(jug: any, previa: any, sav: Uint8Array, perfil: st
   // El premio ya está dado: si falla lo que queda, la carta no se devuelve. La lista de capturas se pone al día sola en el siguiente guardado
   try {
     await expulsar(jug, 'premio');   // por si ha abierto el juego mientras tanto, con la partida de antes
-    if (claves?.antes) for (const t of ['capturas', 'muertes']) await q(db.from(t).update({ clave: claves.ahora, ...(t === 'capturas' && claves.cambio) }).eq('jugador', jug.id).eq('clave', claves.antes));
-    await sincronizar(jug, null, a, { regalo: claves?.regalo, origen: claves?.origen });
+    if (claves?.antes) await cambiarClave(jug, claves.antes, claves.ahora, claves.cambio);
+    await sincronizar(jug, null, a, { regalos: claves?.regalo ? [claves.regalo] : [], origen: claves?.origen });
   } catch (e) { console.error(e); }
+}
+
+const comprimir = async (b: Uint8Array) => new Uint8Array(await new Response(new Blob([b as any]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+/** Un Pokémon que ha cambiado de clave sigue siendo el mismo en sus capturas y muertes. cambio: qué corregir además en su captura. */
+async function cambiarClave(jug: any, antes: string, ahora: string, cambio: any = {}) {
+  for (const t of ['capturas', 'muertes']) await q(db.from(t).update({ clave: ahora, ...(t === 'capturas' && cambio) }).eq('jugador', jug.id).eq('clave', antes));
+}
+
+/** Pone la partida que ha cambiado un administrador, en el editor o con PKHeX. Llega entera y se comprueba igual venga de donde venga. */
+async function editarPartida(jug: any, c: any) {
+  const mal = (m: string, estado = 400, codigo?: string): never => { throw new Fallo(estado, m, codigo); };
+  if (typeof c.datos !== 'string' || c.datos.length > 1.5e6) mal('Partida no válida', 413);
+  let sav!: Uint8Array; try { sav = await descomprimir(deB64(c.datos)); } catch (e) { if (e instanceof Fallo) throw e; mal('El archivo ha llegado dañado', 422); }
+  const cfg = await q(db.from('config').select('perfil, rom_sha256').single()), previa = await ultimaPartida(jug.id), motivo = String(c.motivo || '').trim().slice(0, 300);
+  const cambiada = (): never => mal(`${jug.nick} ha guardado mientras tanto. Vuelve a abrir su partida para no pisar lo nuevo.`, 409);
+  if ((previa?.id ?? null) !== (c.base ?? null)) cambiada();
+  if (previa?.sha256 === await sha256(sav)) mal('No hay ningún cambio que guardar');
+  let a: any = analizarPartida(sav, cfg.perfil); if (!a.valida) mal('Esa partida no se puede leer con el juego del locke', 422);
+
+  let lineas: string[] = [], claves: string[][] = [], nuevos: string[] = [], quitados: string[] = [];
+  if (previa) {
+    const vieja = await descomprimir(await bajar(previa.archivo)), v: any = analizarPartida(vieja, cfg.perfil);
+    if (v.valida && (v.tid !== a.tid || v.sid !== a.sid)) mal('Esa partida es de otro entrenador, no de este jugador', 422);
+    if (v.valida && seEdita(cfg.perfil)) {
+      const ran = await q(db.from('randomizados').select('sha256').eq('jugador', jug.id).maybeSingle()), datos = (await q(db.from('datos_rom').select('datos').eq('sha256', ran?.sha256 ?? cfg.rom_sha256).maybeSingle()))?.datos;
+      const p = abrirPartida(sav, cfg.perfil, undefined, vieja), usa = datos?.v === VERSION ? datos : null, antes = abrirPartida(vieja, cfg.perfil).foto(usa), ahora = p.foto(usa);
+      if (ahora.lista.rotos.length > antes.lista.rotos.length) { const r = ahora.lista.rotos.at(-1); mal(`Hay un Pokémon dañado en ${r.caja ? `la caja ${r.caja}` : 'el equipo'}, hueco ${r.hueco}`, 422); }
+      const de = new Set(antes.lista.map((m: any) => m.clave)), a_ = new Set(ahora.lista.map((m: any) => m.clave));
+      claves = (Array.isArray(c.claves) ? c.claves : emparejar(antes.lista, ahora.lista)).filter((x: any) => Array.isArray(x) && de.has(x[0]) && !a_.has(x[0]) && a_.has(x[1]) && !de.has(x[1]));
+      const siguen = new Set(claves.flat()); nuevos = [...a_].filter(k => !de.has(k) && !siguen.has(k)) as string[]; quitados = [...de].filter(k => !a_.has(k) && !siguen.has(k)) as string[];
+      lineas = diferencias(antes, ahora, claves); sav = p.cerrar(); a = analizarPartida(sav, cfg.perfil); if (!a.valida) throw new Error('La partida editada no es válida: ' + a.motivo);
+    }
+    if (v.valida && v.medallas !== a.medallas) lineas.push(`Medallas: ${v.medallas} → ${a.medallas}`);
+  }
+  const sha = await sha256(sav);
+  if (c.archivo === true) lineas.push(previa ? 'Partida cambiada con un archivo' : 'Partida puesta desde un archivo');
+
+  await q(db.rpc('cerrar_caducadas'));
+  if ((await q(db.from('sesiones').select('id').eq('jugador', jug.id).is('fin', null).limit(1))).length) { if (c.cerrar !== true) mal(`${jug.nick} está jugando`, 409, 'jugando'); await expulsar(jug, 'edicion'); }
+  await q(db.from('sesiones').update({ motivo: 'edicion' }).eq('jugador', jug.id).eq('motivo', 'sin_senal'));   // si volviera la señal, guardaría encima
+  if (((await ultimaPartida(jug.id))?.id ?? null) !== (previa?.id ?? null)) cambiada();
+  await archivar(jug, null, await comprimir(sav), sha, a, ['editada']);
+  await expulsar(jug, 'edicion');   // por si ha entrado en este momento, con la de antes
+  await suceso(jug.id, null, 'partida_editada', { cambios: lineas.slice(0, 80), ...(lineas.length > 80 && { mas: lineas.length - 80 }), motivo, tiempo: a.tiempo, medallas: a.medallas });
+  for (const [x, y] of claves) await cambiarClave(jug, x, y);
+  for (const t of trozos(quitados)) await q(db.from('capturas').delete().eq('jugador', jug.id).in('clave', t));
+  await sincronizar(jug, null, a, { regalos: nuevos, origen: 'administrador', caidas: false });
+  // Lo que en la captura no se pone al día solo
+  const suyos = new Map([...a.equipo, ...a.cajas].map((m: any) => [m.clave, m]));
+  for (const x of await q(db.from('capturas').select('id, clave, naturaleza, variocolor').eq('jugador', jug.id))) { const m: any = suyos.get(x.clave); if (m && (nombreNaturaleza(m.naturaleza) !== x.naturaleza || m.variocolor !== x.variocolor)) await q(db.from('capturas').update({ naturaleza: nombreNaturaleza(m.naturaleza), variocolor: m.variocolor }).eq('id', x.id)); }
+  return { ok: true };
+}
+/** Lo que le ha cambiado la administración desde la última vez que entró. */
+async function edicionesSinVer(jug: any) {
+  const [ultima] = await q(db.from('eventos').select('id').eq('jugador', jug.id).eq('tipo', 'sesion_inicio').order('id', { ascending: false }).limit(1));
+  return (await q(db.from('eventos').select('datos').eq('jugador', jug.id).eq('tipo', 'partida_editada').gt('id', ultima?.id ?? 0).order('id'))).map((e: any) => ({ cambios: e.datos.cambios, mas: e.datos.mas || 0, motivo: e.datos.motivo }));
 }
 
 /** Desde cuándo está el jugador en su partida anterior: el suceso (id y momento) que la dejó así. Si llegó varias veces con el mismo tiempo
     jugado es la misma partida (el juego estaba a medio guardar), y cuenta la primera: lo visto desde entonces sigue sin estar en ninguna. */
 async function desdeCuando(jug: any) {
-  const ev = await q(db.from('eventos').select('id, tipo, momento, tiempo:datos->>tiempo').eq('jugador', jug.id).in('tipo', ['partida_guardada', 'partida_restaurada', 'partida_borrada', 'jugador_reiniciado']).order('id', { ascending: false }).limit(20));
+  const ev = await q(db.from('eventos').select('id, tipo, momento, tiempo:datos->>tiempo').eq('jugador', jug.id).in('tipo', PONEN_PARTIDA).order('id', { ascending: false }).limit(20));
   let i = 0; while (ev[i]?.tipo === 'partida_guardada' && ev[i + 1]?.tipo === 'partida_guardada' && ev[i].tiempo === ev[i + 1].tiempo) i++;
   return ev[i];
 }
@@ -646,6 +706,7 @@ const ADMIN: Record<string, (c: any, quien: string) => Promise<unknown>> = {
     if (c.confirmar !== cfg.titulo) throw new Fallo(400, 'El título escrito no coincide. No se ha borrado nada.');
     return { jugadores: await vaciarTodo() };
   },
+  async admin_editar_partida(c) { return editarPartida(await jugadorDe(c.jugador), c); },
   async admin_borrar_partida(c) { return borrarPartida(await jugadorDe(c.jugador), 'administrador'); },
   async admin_reiniciar(c) {
     const j = await jugadorDe(c.jugador);

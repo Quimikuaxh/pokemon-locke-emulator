@@ -117,5 +117,6 @@ export const nombreNaturaleza = n => NATURALEZAS[n] || '—';
 // La lista es la de Negro 2/Blanco 2, donde el 36 pasó a ser el PWT. Es el único que cambia de nombre
 const L5 = { ...LUGARES5, 36: LUGARES5[84] };
 export const nombreLugar = (n, gen) => (n ? (gen === 5 ? L5 : LUGARES4)[n] || `Lugar n.º ${n}` : null);
-export const nombreObjeto = n => OBJETOS[n] || OBJETOS_BW[n] || `Objeto n.º ${n}`;
+const MO4 = { 426: 'MO07', 427: 'MO08' };   // solo en 4.ª generación; en la lista de nombres vienen vacías
+export const nombreObjeto = n => MO4[n] || OBJETOS[n] || OBJETOS_BW[n] || `Objeto n.º ${n}`;
 export const esBall = n => (n >= 1 && n <= 16) || (n >= 492 && n <= 500) || n === 576;
