@@ -4,7 +4,7 @@ const u16 = (b, o) => b[o] | b[o + 1] << 8;
 const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
 
 // Dónde está cada tabla y, dentro de cada ataque, sus PP
-const TABLAS = {
+export const TABLAS = {
   hgss: { gen: 4, especies: 'a/0/0/2', movs: 'a/0/1/1', pp: 6, nivel: 'a/0/3/3', textos: 'a/0/2/7', entrenadores: 'a/0/5/5', equipos: 'a/0/5/6' },
   bw: { gen: 5, especies: 'a/0/1/6', movs: 'a/0/2/1', pp: 5, nivel: 'a/0/1/8', textos: 'a/0/0/2', entrenadores: 'a/0/9/2', equipos: 'a/0/9/3' }
 };

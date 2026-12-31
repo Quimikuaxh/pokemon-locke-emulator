@@ -23,6 +23,7 @@ Web para jugar un locke comunitario de Pokémon (Nintendo DS) desde el navegador
 |---|---|
 | Uso, despliegue, límites, créditos | `README.md` |
 | Ideas y qué falta | `PENDIENTE.md` (empezar siempre leyéndolo) |
+| Cómo añadir un juego, un hack o una plataforma, y lo aprendido con cada uno | `.claude/skills/nuevo-juego/` |
 | Copias de seguridad y restauración | Repositorio privado `pokemon-locke-copias`, su `README.md` |
 | Auditorías y hallazgos de seguridad | `privado/` (ignorado por git) |
 
@@ -38,6 +39,7 @@ Web para jugar un locke comunitario de Pokémon (Nintendo DS) desde el navegador
 
 ## Comandos
 
+- `node herramientas/comprobar-juego.mjs ROM [PARTIDA.sav]`: qué funciona con un juego, qué falta y qué no cuadra. Lo primero al llegar una ROM nueva.
 - `npm test`: lector de partidas y rastreador.
 - `npm run test:e2e`: e2e con Playwright (chromium, webkit y móvil), en modo prueba y con un juego propio. No editar `docs/` mientras corren: se sirve en directo. La versión de Playwright va fijada a la de `daily-pwt` para compartir los navegadores descargados.
 - `npm install && npm run construir`: regenera los ficheros generados.

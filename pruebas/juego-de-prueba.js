@@ -45,17 +45,27 @@ export function conEntrenadores(quienes, { ataques = false, objeto = false, ruta
     d[0] = (ataques ? 1 : 0) | (objeto ? 2 : 0); d[3] = ns.length; ns.forEach((x, k) => { w.setUint16(k * tam + 2, x, true); w.setUint16(k * tam + 4, 16, true); });
     datos.push(d); equipos.push(e);
   }
-  // Carpetas a/0/5: cada una con su índice en la cabecera y su lista de nombres detrás
-  const letra = t => t.charCodeAt(0), nombres = [['a'], ['0'], ['5']].map(([t], i) => [0x81, letra(t), i + 1, 0xF0, 0]).concat([[...rutas.flatMap(t => [1, letra(t)]), 0]]);
-  const fnt = 0x4000, fat = 0x4100; let o = nombres.length * 8;
-  nombres.forEach((l, i) => { v.setUint32(fnt + i * 8, o, true); v.setUint16(fnt + i * 8 + 4, 0, true); v.setUint16(fnt + i * 8 + 6, i ? 0xF000 + i - 1 : nombres.length, true); rom.set(l, fnt + o); o += l.length; });
-  let fin = 0x5000;
-  [narc(datos), narc(equipos)].forEach((b, i) => { rom.set(b, fin); v.setUint32(fat + i * 8, fin, true); v.setUint32(fat + i * 8 + 4, fin + b.length, true); fin += b.length + 3 & ~3; });
-  [[0x40, fnt], [0x44, o], [0x48, fat], [0x4C, 16]].forEach(([d, x]) => v.setUint32(d, x, true));
+  return conArchivos({ ['a/0/5/' + rutas[0]]: narc(datos), ['a/0/5/' + rutas[1]]: narc(equipos) });
+}
+/** El mismo juego con esos archivos dentro: { ruta: contenido }. */
+export function conArchivos(contenido) {
+  const base = juegoDePrueba(), rutas = Object.keys(contenido), carpetas = [''];
+  for (const r of rutas) r.split('/').slice(0, -1).reduce((d, t) => { const y = d + t + '/'; if (!carpetas.includes(y)) carpetas.push(y); return y; }, '');
+  // Cada carpeta: su índice en la cabecera y su lista de nombres detrás. Los archivos se numeran seguidos dentro de cada una
+  const bytes = t => [...t].map(c => c.charCodeAt(0)), orden = [], listas = carpetas.map(c => {
+    const primero = orden.length, l = []; for (const r of rutas) { const t = r.slice(c.length); if (r.startsWith(c) && !t.includes('/')) { orden.push(r); l.push(t.length, ...bytes(t)); } }
+    carpetas.forEach((x, i) => { const t = x.slice(c.length, -1); if (x !== c && x.startsWith(c) && !t.includes('/')) l.push(0x80 | t.length, ...bytes(t), i, 0xF0); });
+    return { primero, l: [...l, 0] };
+  });
+  const fnt = 0x4000, fat = 0x4800, datos = 0x5000, rom = new Uint8Array(Math.max(base.length, datos + rutas.reduce((t, r) => t + contenido[r].length + 3, 0))), v = new DataView(rom.buffer); rom.set(base);
+  let o = carpetas.length * 8, fin = datos;
+  listas.forEach(({ primero, l }, i) => { v.setUint32(fnt + i * 8, o, true); v.setUint16(fnt + i * 8 + 4, primero, true); v.setUint16(fnt + i * 8 + 6, i ? 0xF000 : carpetas.length, true); rom.set(l, fnt + o); o += l.length; });
+  orden.forEach((r, i) => { const b = contenido[r]; rom.set(b, fin); v.setUint32(fat + i * 8, fin, true); v.setUint32(fat + i * 8 + 4, fin + b.length, true); fin += b.length + 3 & ~3; });
+  [[0x40, fnt], [0x44, o], [0x48, fat], [0x4C, orden.length * 8]].forEach(([d, x]) => v.setUint32(d, x, true));
   v.setUint16(0x15E, crc16(rom, 0, 0x15E), true);
   return rom;
 }
-function narc(archivos) {
+export function narc(archivos) {
   const largo = archivos.reduce((t, a) => t + a.length, 0), btaf = 12 + archivos.length * 8, b = new Uint8Array(16 + btaf + 16 + 8 + largo), v = new DataView(b.buffer);
   [[0, 0x4352414E], [4, 0x0100FFFE], [8, b.length], [12, 0x00030010], [16, 0x46415442], [20, btaf], [24, archivos.length], [16 + btaf, 0x464E5442], [20 + btaf, 16], [32 + btaf, 0x46494D47], [36 + btaf, 8 + largo]].forEach(([d, x]) => v.setUint32(d, x, true));
   let o = 0; archivos.forEach((a, i) => { v.setUint32(28 + i * 8, o, true); b.set(a, 40 + btaf + o); o += a.length; v.setUint32(32 + i * 8, o, true); });

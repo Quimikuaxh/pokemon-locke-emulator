@@ -217,6 +217,8 @@ Llega a la campanita y queda en el registro. En la pestaña «Tickets» del pane
 ## Juegos compatibles
 Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco 2, y los hacks que mantengan el formato original de partida. El registro completo (rutas, objetos, dinero, Poké Balls, medallas y nombres de líderes, rivales y Alto Mando) está hecho para HeartGold/SoulSilver y Negro/Blanco. Se sabe contra quién se lucha desde que empieza el combate, también si se pierde. En los demás juegos solo hay rutas en 4.ª generación, y ni eso en Negro 2/Blanco 2. Los hacks que añadan especies nuevas no son compatibles.
 
+Para saber qué funcionará con una ROM antes de usarla: `node herramientas/comprobar-juego.mjs ROM.nds PARTIDA.sav` (la partida es opcional). Trabaja en el equipo, sin subir nada. Cómo se añade un juego: `.claude/skills/nuevo-juego/SKILL.md`.
+
 Los nombres de los entrenadores de HeartGold/SoulSilver siguen a Sacred Gold: incluyen los combates que añade el hack (Giovanni, Máximo, Cintia, Lira, Eco y más de los ejecutivos). Los números 2 y 3, que en HeartGold sin modificar son del rival, en el hack son reclutas; por eso salen con su número en los dos.
 
 ## Límites

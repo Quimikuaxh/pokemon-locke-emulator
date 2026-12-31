@@ -45,8 +45,12 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 - **Overlay para OBS.** Hecho (`README.md`, «Overlay para OBS»). Decidido por Jose (25/12/2026): la imagen de detrás la carga solo la administración, la misma para todos. Visto en OBS 32 con datos fabricados: huecos transparentes, equipo, capturas, muertes e imagen de detrás, con y sin cámara. Imagen elegida por Jose (25/12/2026): marcos dorados de píxel y una ficha por Pokémon. Visto también con Sacred Gold en marcha: el equipo y la captura salen en un par de segundos.
 - **Ruleta y wondertrade.** Hechos (`README.md`, «Cofres, ruleta y wondertrade») y visto en Sacred Gold un Pokémon recibido en el equipo: ficha, ataques, PS, características, subida de nivel y guardado. Hechos también desde la web en modo prueba con Sacred Gold: el wondertrade y lo que da la ruleta están en la partida al volver a entrar.
 
-## Otras plataformas (valorado el 23/12/2026, sin probar)
+## Más juegos y plataformas
 
-- **GBA**: viable, la primera después de DS. EmulatorJS ya trae núcleo de GBA; falta el lector de saves y de memoria de 3.ª generación.
-- **Fangames de RPG Maker XP**: viable como proyecto aparte. Mejor un complemento para Pokémon Essentials que envíe los eventos y el save al servidor que emularlos en el navegador, que exige ajustes por juego. Se jugaría en Windows y hacen falta los scripts del fangame.
-- **3DS**: viable solo como programa de escritorio, a partir de un emulador de código abierto modificado para leer la memoria y hablar con el servidor. Es la más cara: instaladores, actualizaciones y lector de 6.ª y 7.ª generación. En navegador se descarta: no hay un emulador web que sirva para jugar y portarlo no daría rendimiento.
+Cómo se añade cada uno, qué lo frena y la prueba que decide: `.claude/skills/nuevo-juego/`. Aquí, solo la valoración (31/12/2026, sin probar ninguna):
+
+- **Una ficha por juego.** Lo de cada juego está repartido entre `partida.js`, `escaner.js`, `entrenadores.js`, `tope.js`, `rom.js`, `premios.js` y otros. Juntarlo en un fichero por juego, con un test que falle si queda algo sin rellenar o sin marcar como no disponible. Se hace justo antes de añadir el siguiente juego, no antes: toca código que ya funciona y ese juego dirá qué forma tiene que tener.
+- **Comprobador de juegos** (`herramientas/comprobar-juego.mjs`): hecho. Falta pasarlo con las ROM reales de Sacred Gold y Negro, sobre todo por los nombres de los entrenadores.
+- **GBA**: viable, la primera después de DS. Los hacks que amplían el juego (más especies o ataques) se valoran uno a uno.
+- **Fangames de RPG Maker XP**: viable como proyecto aparte y según el fangame, con un complemento dentro del juego. Se jugaría en Windows.
+- **3DS**: no apto para un torneo. Ya hay un núcleo de navegador, en una versión preliminar de EmulatorJS, pero pide varios hilos y ROM de 1 a 4 GB, y no se sabe a qué velocidad va. Volver a mirarlo cuando esa versión sea estable. La alternativa, un programa de escritorio, es la opción más cara.

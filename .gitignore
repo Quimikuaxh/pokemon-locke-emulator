@@ -1,7 +1,13 @@
 node_modules/
 # Nunca al repositorio: ROM, partidas, claves ni notas de seguridad
 *.nds
+*.gba
+*.3ds
+*.cci
+*.cia
 *.sav
+*.dsv
+*.rxdata
 *.sav.gz
 .env*
 /privado/
