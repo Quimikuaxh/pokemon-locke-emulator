@@ -27,3 +27,19 @@ Si falla, la alternativa es un programa de escritorio a partir de un emulador de
 - PKHeX: `SAV6XY`, `SAV6AO`, `SAV7SM`, `SAV7USUM`, `PK6` y `PK7`. Las partidas de 7.ª llevan además una firma, que hay que rehacer al escribir.
 - No hay decompilaciones: entrenadores, mapas y tablas se sacan de la ROM.
 - En 7.ª no hay gimnasios: el level cap y los premios por medalla necesitan otra regla, y la decide Jose.
+
+## Randomizado por jugador
+
+Valorado el 31/12/2026, sin probar. Exige la aplicación de escritorio, a partir de Azahar:
+
+- La ROM es demasiado grande para montarla entera en memoria: el emulador la lee por trozos y, donde haya un cambio, usa el del parche descifrado.
+- No vale su sistema de mods tal cual, porque los lee de archivos sueltos en una carpeta. Hay que leerlos cifrados.
+- Quitar guardar estados, trucos y las opciones de extraer archivos, como en la web.
+- Azahar es GPL: quien reciba la aplicación tiene derecho a su código. La llave la da el servidor y no va nunca en el programa.
+- Entregar los datos por zonas es posible, pero mucho más complejo que en un fangame.
+
+**En móvil** (valorado el 31/12/2026, sin probar):
+- Android: Azahar tiene versión para Android, y se le podrían aplicar los mismos cambios. Es una segunda aplicación que mantener, se instala desde un archivo y pide un móvil potente y varios GB libres.
+- iPhone: descartado. iOS restringe la compilación al vuelo que un emulador de 3DS necesita para ir a buena velocidad, y repartir la aplicación fuera de la tienda no es viable para un grupo.
+
+Solo compensa si se van a jugar varios lockes en 3DS.

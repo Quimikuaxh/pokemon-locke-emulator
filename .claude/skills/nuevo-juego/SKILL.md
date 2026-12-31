@@ -91,6 +91,20 @@ grep -rnE "gen === |gen ===|perfil === |perfil !== |0x80000|\.nds" docs/js servi
 
 Al ser el tercer juego completo, antes hay que juntar todo lo de cada juego en una ficha (`PENDIENTE.md`, «Una ficha por juego»): copiar la tabla anterior por tercera vez es la señal de que falta ese mecanismo.
 
+### Randomizado por jugador, fuera de la web
+
+En la web ya está hecho (`docs/js/randomizado.js`). En 3DS y fangames hace falta una aplicación, con el mismo principio:
+
+- El jugador tiene el juego original. El servidor guarda solo los cambios de su randomizado, cifrados, y da la llave al entrar, para esa sesión.
+- Los cambios se aplican en memoria. En el disco nunca queda un archivo randomizado limpio, tampoco temporal.
+- El objetivo es el de `PENDIENTE.md`, «Nivel de protección»: que no esté al alcance de quien busque un poco. Impedirlo del todo no es posible en un juego que corre en el equipo del jugador, y no se persigue.
+- Mejor que cifrar es **no mandar lo que todavía no toca**: si el juego lo permite, el servidor entrega los datos según se avanza.
+- Cada jugador lleva un randomizado distinto, y el servidor sigue comprobando las partidas.
+
+- **Móvil**: en DS y GBA vale la misma web. En 3DS y fangames hace falta otra aplicación para Android, y en iPhone no hay una vía razonable. Preguntar cuántos jugarán desde el móvil antes de elegir plataforma.
+
+Cómo se aplica en cada plataforma: `referencias/3ds.md` y `referencias/fangames.md`.
+
 ## 4. Comprobar
 
 1. El comprobador, con la ROM y una partida avanzada, sin «FALTA» y con cada «mirar» revisado.

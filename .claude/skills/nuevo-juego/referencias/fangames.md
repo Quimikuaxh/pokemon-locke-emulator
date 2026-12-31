@@ -15,6 +15,20 @@ Trabajo: el complemento, la entrada del jugador desde el juego, una vía en el s
 
 **Partidas**: son objetos de Ruby serializados. No abrirlas nunca con `Marshal.load` en el servidor, porque pueden ejecutar código: leer solo datos simples con un lector propio, o que el complemento mande un resumen en JSON.
 
+## Randomizado por jugador
+
+Valorado el 31/12/2026, sin probar. Es más barato que en 3DS, porque se randomizan unos pocos ficheros de datos (encuentros, entrenadores, objetos) y no el juego entero:
+
+- **Preferido: por rutas.** El complemento pide al servidor los encuentros y entrenadores de la zona a la que llega el jugador, y no los escribe en el disco. Obliga a jugar con conexión: decidir qué pasa si se corta.
+- Si no se puede, el complemento baja todos los datos al arrancar y los carga en memoria.
+- Si el randomizado lo hacen los scripts del propio juego, el servidor manda los resultados, no la semilla: con ella se podría calcular todo de antemano.
+- Los scripts se pueden leer y cambiar. Repartir el juego con un `mkxp-z` propio lo dificulta; es GPL, así que hay que ofrecer su código.
+
+**En móvil** (valorado el 31/12/2026, sin probar):
+- Android: hay que preparar una aplicación propia con `mkxp-z`, que ejecuta los mismos scripts; el complemento y la entrega por rutas servirían igual. Comprobar antes que ese fangame funciona con `mkxp-z` fuera de Windows. Con un lanzador de terceros, como JoiPlay, se jugaría, pero los ficheros quedan a la vista.
+- iPhone: solo por el navegador, con la vía experimental del apartado siguiente.
+- Los fangames están pensados para teclado: hacen falta botones en pantalla.
+
 ## Vía descartada como principal: jugarlo en el navegador
 
 Existe un intérprete para navegador (`mkxp-z` para RetroArch, compilado con Emscripten), experimental. Los fangames usan funciones de Windows que ahí no están, y cada uno pediría sus arreglos. Vale la pena una prueba rápida si el fangame ya funciona con `mkxp-z` fuera de Windows.
