@@ -75,8 +75,8 @@ export function limpiarPorEntrenador(l: any, perfil: string, falla: (m: string) 
   });
 }
 /** Qué toca al pasar de haber ganado a unos (antes) a ganar también a otros (nuevos), por su número. Como mucho, una vez por entrenador en cada guardado. */
-export function premiosPorEntrenador(reglas: any[], antes: number[], nuevos: number[], gen: number) {
-  const ya = new Set(antes.map(n => nombreEntrenador(n, gen))), ahora = new Set(nuevos.map(n => nombreEntrenador(n, gen)));
+export function premiosPorEntrenador(reglas: any[], antes: number[], nuevos: number[], perfil: string) {
+  const ya = new Set(antes.map(n => nombreEntrenador(n, perfil))), ahora = new Set(nuevos.map(n => nombreEntrenador(n, perfil)));
   return reglas.filter(r => ahora.has(r.e) && (r.cada || !ya.has(r.e)));
 }
 
@@ -218,12 +218,12 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
       vistos: lo que da ganadosAhora, leído antes de apuntar este guardado. */
   async function premiarEntrenadores(id: string, a: any, vistos: number[]) {
     const { entrenadores_ganados: antes } = await q(db.from('jugadores').select('entrenadores_ganados').eq('id', id).single());
-    const ya: number[] = antes ? antes.split(',').map(Number) : [], nuevos = [...new Set([...ganadosEn(a), ...vistos])].filter(n => importante(n, a.gen) && !ya.includes(n));
+    const ya: number[] = antes ? antes.split(',').map(Number) : [], nuevos = [...new Set([...ganadosEn(a), ...vistos])].filter(n => importante(n, a.perfil) && !ya.includes(n));
     if (!nuevos.length && antes !== null) return;
     const cambio = db.from('jugadores').update({ entrenadores_ganados: [...ya, ...nuevos].sort((x, y) => x - y).join(',') }).eq('id', id);
     if (!(await q((antes === null ? cambio.is('entrenadores_ganados', null) : cambio.eq('entrenadores_ganados', antes)).select('id'))).length) return;
     if (antes === null) return;   // ya jugaba cuando se añadieron estos premios: lo que tuviera ganado no se paga
-    const tocan = premiosPorEntrenador((await conf()).premios_entrenadores, ya, nuevos, a.gen); if (!tocan.length) return;
+    const tocan = premiosPorEntrenador((await conf()).premios_entrenadores, ya, nuevos, a.perfil); if (!tocan.length) return;
     const suma: any = {}; for (const r of tocan) suma[r.que] = (suma[r.que] || 0) + r.n;
     for (const k in suma) await dar([id], k, suma[k]);
     await suceso(id, null, 'premios_dados', { ...suma, por: [...new Set(tocan.map(r => r.e))] });

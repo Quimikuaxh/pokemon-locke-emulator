@@ -70,10 +70,10 @@ test('premios por entrenador: a quién se ha ganado sale de la marca de la parti
   assert.deepEqual(ganadosEn({ gen: 5, perfil: 'bw', insignias: 0b11 << 16, vencidos: v([53]) }).sort((a, b) => a - b), [21, 53]);
   assert.deepEqual(ganadosEn({ gen: 4, perfil: 'pt' }), []); assert.deepEqual(premiables('pt'), []);
   // Cada medalla de Johto y Kanto es de un líder
-  assert.ok(Array.from({ length: 16 }, (_, i) => ganadosEn({ gen: 4, perfil: 'hgss', insignias: 1 << i })).every(([n, ...m]) => !m.length && cargoEntrenador(n, 4) === 'Líder'));
+  assert.ok(Array.from({ length: 16 }, (_, i) => ganadosEn({ gen: 4, perfil: 'hgss', insignias: 1 << i })).every(([n, ...m]) => !m.length && cargoEntrenador(n, 'hgss') === 'Líder'));
 });
 test('premios por entrenador: la primera vez o en cada combate', () => {
-  const r = [{ e: 'Rival Plata', que: 'cofres', n: 1, cada: false }, { e: 'Rival Plata', que: 'tiradas', n: 2, cada: true }, { e: 'Líder Pegaso', que: 'cofres', n: 1, cada: false }], que = (a, n) => premiosPorEntrenador(r, a, n, 4).map(x => x.que);
+  const r = [{ e: 'Rival Plata', que: 'cofres', n: 1, cada: false }, { e: 'Rival Plata', que: 'tiradas', n: 2, cada: true }, { e: 'Líder Pegaso', que: 'cofres', n: 1, cada: false }], que = (a, n) => premiosPorEntrenador(r, a, n, 'hgss').map(x => x.que);
   assert.deepEqual(que([], [263]), ['cofres', 'tiradas']); assert.deepEqual(que([263], [264, 265]), ['tiradas']); assert.deepEqual(que([20], [712]), []); assert.deepEqual(que([], [21]), []);
   assert.deepEqual(limpiarPorEntrenador([{ e: 'Líder Pegaso', que: 'cofres', n: '2', x: 1 }], 'hgss', falla), [{ e: 'Líder Pegaso', que: 'cofres', n: 2, cada: false }]);
   for (const x of [null, [{ e: 'Líder Aloe', que: 'cofres', n: 1 }], [{ e: 'Líder Pegaso', que: 'vidas', n: 1 }], [{ e: 'Líder Pegaso', que: 'cofres', n: 0 }], [null], Array(61).fill(r[0])]) assert.throws(() => limpiarPorEntrenador(x, 'hgss', falla));

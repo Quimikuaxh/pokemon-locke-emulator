@@ -28,13 +28,13 @@ export function identificar(b) {
 
 /** Qué hay hecho para ese perfil: [[función, sí o no, dónde se hace]…]. Sale del propio código, para que no se quede viejo. */
 export function funciones(id) {
-  const P = PERFILES[id], g = leerGeneral(new Uint8Array(0x80000), 0, id), D = 'docs/js/nucleo/';
+  const P = PERFILES[id], g = leerGeneral(new Uint8Array(0x80000), 0, id), D = 'docs/js/nucleo/', F = `${D}juegos/${id}.js`;
   return [
     ['Leer la partida: equipo, cajas, capturas y muertes', true, D + 'partida.js'], ['Saber si se ha pasado la liga', g.liga !== undefined, D + 'partida.js'],
-    ['Rutas', !!P.zonas, D + 'partida.js (zonas)'], ['Aviso de ruta nueva', !!P.salvajes, D + 'partida.js (salvajes)'],
-    ['Dinero', g.dinero !== undefined, D + 'partida.js'], ['Objetos y Poké Balls', !!P.mochila, D + 'partida.js (mochila)'], ['Qué medallas tiene, no solo cuántas', g.insignias !== undefined, D + 'partida.js (insignias)'],
-    ['Contra quién se lucha', !!P.rivales, D + 'escaner.js (RIVALES)'], ['A quién se ha ganado', !!P.vencidos, D + 'partida.js (vencidos)'], ['Premios por entrenador', premiables(id).length > 0, D + 'entrenadores.js'],
-    ['Leer la ROM: habilidades, ataques y niveles', sabeLeerRom(id), D + 'rom.js (TABLAS)'], ['Level cap', conTope(id).length > 0, D + 'tope.js (PASOS)'], ['Premios en la partida y editor', seEdita(id), D + 'premios.js (HUECOS)']
+    ['Rutas', !!P.zonas, F + ' (rutas)'], ['Aviso de ruta nueva', !!P.salvajes, F + ' (salvajes)'],
+    ['Dinero', g.dinero !== undefined, D + 'partida.js'], ['Objetos y Poké Balls', !!P.mochila, F + ' (partida.mochila)'], ['Qué medallas tiene, no solo cuántas', g.insignias !== undefined, F + ' (medallas)'],
+    ['Contra quién se lucha', !!P.rivales, F + ' (rivales), y escaner.js'], ['A quién se ha ganado', !!P.vencidos, F + ' (vencidos)'], ['Premios por entrenador', premiables(id).length > 0, F + ' (entrenadores)'],
+    ['Leer la ROM: habilidades, ataques y niveles', sabeLeerRom(id), F + ' (rom)'], ['Level cap', conTope(id).length > 0, F + ' (pasos)'], ['Premios en la partida y editor', seEdita(id), F + ' (mochila)']
   ];
 }
 
@@ -68,10 +68,10 @@ export function comprobarRom(b, id) {
   const r = [], pon = (estado, que, detalle = '') => r.push({ estado, que, detalle }), T = TABLAS[id], gen = PERFILES[id].gen;
   // Lo que no depende de la ROM: que las tablas del repositorio se completen entre sí
   if (PERFILES[id].zonas) {
-    const sin = [...new Set(PERFILES[id].zonas)].filter(n => n && SIN_NOMBRE.test(nombreLugar(n, gen)));
+    const sin = [...new Set(PERFILES[id].zonas)].filter(n => n && SIN_NOMBRE.test(nombreLugar(n, gen, id)));
     pon(sin.length ? 'falta' : 'ok', 'Nombre de las rutas', sin.length ? 'Sin nombre: ' + unos(sin) : '');
   }
-  if (!T) { pon('falta', 'Tablas de la ROM', 'No se sabe dónde están las de este juego: añádelas a TABLAS, en rom.js.'); return r; }
+  if (!T) { pon('falta', 'Tablas de la ROM', 'No se sabe dónde están las de este juego: añádelas a su ficha, en docs/js/nucleo/juegos/.'); return r; }
 
   let F, bancos; try { F = archivos(b); bancos = narc(F.get(T.textos)).map(x => { try { return banco(x, gen); } catch { return []; } }); } catch (e) { pon('falta', 'Archivos de la ROM', e.message); return r; }
   const decir = t => leerTexto(t || [], gen);
@@ -98,20 +98,20 @@ export function comprobarRom(b, id) {
 
   let cuantos = 0; try { cuantos = narc(F.get(T.entrenadores)).length; } catch (e) { pon('falta', 'Entrenadores', e.message); }
   if (cuantos) {
-    const nums = Array.from({ length: cuantos }, (_, i) => i).filter(n => importante(n, gen)), nombres = bancos.filter(x => x.length === cuantos).map(x => x.map(decir)).find(x => nums.some(n => limpio(x[n] || '')));
-    if (!nombres) pon('mirar', 'Nombres de los entrenadores', 'No se encuentran en la ROM: comprueba a mano los números de entrenadores.js.');
+    const nums = Array.from({ length: cuantos }, (_, i) => i).filter(n => importante(n, id)), nombres = bancos.filter(x => x.length === cuantos).map(x => x.map(decir)).find(x => nums.some(n => limpio(x[n] || '')));
+    if (!nombres) pon('mirar', 'Nombres de los entrenadores', 'No se encuentran en la ROM: comprueba a mano los números de su ficha.');
     else {
-      const de = new Map(); for (const n of nums) { const k = nombreEntrenador(n, gen); if (!de.has(k)) de.set(k, new Map()); const x = nombres[n] || '(vacío)'; de.get(k).set(x, [...de.get(k).get(x) || [], n]); }
+      const de = new Map(); for (const n of nums) { const k = nombreEntrenador(n, id); if (!de.has(k)) de.set(k, new Map()); const x = nombres[n] || '(vacío)'; de.get(k).set(x, [...de.get(k).get(x) || [], n]); }
       pon('mirar', 'Entrenadores, como los llama la web y como salen en la ROM', [...de].map(([k, v]) => `\n      ${v.size > 1 ? '!' : ' '} ${k}: ${[...v].map(([x, ns]) => `${x} (${unos(ns)})`).join(', ')}`).join(''));
       // Un nombre que la ROM pone a varios de la web es de relleno («Ash» en los números sin usar de HeartGold): no dice de quién es
       const suyos = new Map(); for (const [k, v] of de) for (const x of v.keys()) suyos.set(x, suyos.has(x) ? null : k);
-      const fuera = nombres.map((x, n) => [x, n]).filter(([x, n]) => limpio(x) && suyos.get(x) && !importante(n, gen)).map(([x, n]) => `${n} ${x} (${suyos.get(x)})`);
-      if (fuera.length) pon('mirar', 'Se llaman como un entrenador importante y no están en la web', `${unos(fuera)}. Si se lucha contra ellos, añádelos a entrenadores.js.`);
+      const fuera = nombres.map((x, n) => [x, n]).filter(([x, n]) => limpio(x) && suyos.get(x) && !importante(n, id)).map(([x, n]) => `${n} ${x} (${suyos.get(x)})`);
+      if (fuera.length) pon('mirar', 'Se llaman como un entrenador importante y no están en la web', `${unos(fuera)}. Si se lucha contra ellos, añádelos a su ficha.`);
     }
     const pide = conTope(id), niveles = leerNiveles(b, id, pide), faltan = pide.filter(n => !niveles[n]);
     if (pide.length) {
-      pon(faltan.length ? 'falta' : 'ok', 'Niveles del level cap', (faltan.length ? 'No se leen los de ' + unos(faltan.map(n => `${nombreEntrenador(n, gen)} (${n})`)) + '. ' : '') + PASOS[id].map(p => Math.max(0, ...p.map(n => niveles[n] || 0))).join(' → '));
-      const tope = PASOS[id].map(p => [p, Math.max(0, ...p.map(n => niveles[n] || 0))]), baja = tope.filter(([, x], i) => i && x && x < tope[i - 1][1]).map(([p]) => nombreEntrenador(p[0], gen));
+      pon(faltan.length ? 'falta' : 'ok', 'Niveles del level cap', (faltan.length ? 'No se leen los de ' + unos(faltan.map(n => `${nombreEntrenador(n, id)} (${n})`)) + '. ' : '') + PASOS[id].map(p => Math.max(0, ...p.map(n => niveles[n] || 0))).join(' → '));
+      const tope = PASOS[id].map(p => [p, Math.max(0, ...p.map(n => niveles[n] || 0))]), baja = tope.filter(([, x], i) => i && x && x < tope[i - 1][1]).map(([p]) => nombreEntrenador(p[0], id));
       if (baja.length) pon('mirar', 'El level cap baja', `Al llegar a ${unos(baja)}. ¿El hack cambia el orden de los líderes?`);
     }
   }
@@ -123,7 +123,7 @@ export function comprobarPartida(sav, id, rom = null) {
   const r = [], pon = (estado, que, detalle = '') => r.push({ estado, que, detalle }), b = sav.slice(0, 0x80000), P = PERFILES[id], visto = detectar(b), a = analizarPartida(b, id);   // lo que pase de ahí es la ficha de algún emulador
   if (visto !== id) pon('falta', 'La partida es de otro juego', `Parece de ${PERFILES[visto]?.nombre || 'ninguno conocido'}, no de ${P.nombre}.`);
   if (!a.valida) { pon('falta', 'Leer la partida', 'Motivo: ' + a.motivo); return r; }
-  pon('mirar', 'Compara con lo que se ve en el juego', [`${a.medallas} medallas`, `${a.horas}:${String(a.min).padStart(2, '0')} jugadas`, a.dinero !== undefined && `${a.dinero} ₽`, P.zonas && `en ${nombreLugar(a.lugar, P.gen) || 'un sitio sin nombre (mapa ' + a.mapa + ')'}`,
+  pon('mirar', 'Compara con lo que se ve en el juego', [`${a.medallas} medallas`, `${a.horas}:${String(a.min).padStart(2, '0')} jugadas`, a.dinero !== undefined && `${a.dinero} ₽`, P.zonas && `en ${nombreLugar(a.lugar, P.gen, id) || 'un sitio sin nombre (mapa ' + a.mapa + ')'}`,
     'equipo: ' + a.equipo.map(m => `${nombreEspecie(m.especie)} ${m.nivel}, ${m.ps}/${m.psMax} PS`).join('; '), `${a.cajas.length} en las cajas`].filter(Boolean).join(' · '));
   if (P.mochila && a.mochila === null) pon('falta', 'Mochila', 'No se lee: algún objeto o cantidad no cuadra.');
   else if (P.mochila) { const sin = Object.keys(a.mochila).filter(n => SIN_NOMBRE.test(nombreObjeto(+n))); pon(sin.length ? 'falta' : 'mirar', 'Mochila', sin.length ? 'Objetos sin nombre: ' + unos(sin) : unos(Object.entries(a.mochila).map(([n, c]) => `${nombreObjeto(+n)} ×${c}`), 20) || 'Vacía'); }

@@ -1,17 +1,16 @@
 // Lee de la ROM lo que hace falta para que un Pokémon de premio sea válido en ese juego: habilidades, ataques por nivel, PP, crecimiento y nombre.
 // Sale de la ROM y no de una tabla fija porque un hack o un randomizado lo cambian. Sin dependencias: corre en el navegador del administrador.
+import { JUEGOS } from './juegos/index.js';
+
 const u16 = (b, o) => b[o] | b[o + 1] << 8;
 const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
 
-// Dónde está cada tabla y, dentro de cada ataque, sus PP
-export const TABLAS = {
-  hgss: { gen: 4, especies: 'a/0/0/2', movs: 'a/0/1/1', pp: 6, nivel: 'a/0/3/3', textos: 'a/0/2/7', entrenadores: 'a/0/5/5', equipos: 'a/0/5/6' },
-  bw: { gen: 5, especies: 'a/0/1/6', movs: 'a/0/2/1', pp: 5, nivel: 'a/0/1/8', textos: 'a/0/0/2', entrenadores: 'a/0/9/2', equipos: 'a/0/9/3' }
-};
+/** Dónde está cada tabla de cada juego que se sabe leer. */
+export const TABLAS = Object.fromEntries(Object.entries(JUEGOS).filter(([, j]) => j.rom).map(([id, j]) => [id, { gen: j.gen, ...j.rom }]));
 /** Cambia al leer más cosas: los datos guardados con otra se vuelven a leer. */
 export const VERSION = 2;
 export const sabeLeerRom = perfil => !!TABLAS[perfil];
-const ULTIMA = { 4: 493, 5: 649 };
+const ULTIMA = { 4: 493, 5: 649 }, DE_MAS = 40;   // detrás de las especies van los huevos y, en Negro 2/Blanco 2, las formas: 687 nombres
 
 /** Los archivos de la ROM por su ruta. */
 export function archivos(b) {
@@ -68,7 +67,7 @@ function nombres(textos, gen) {
   const es = PIKACHU[gen].map(c => mayus(c, gen)).join();
   for (const t of textos) {
     const n = gen === 4 ? u16(t, 0) : u16(t, 2);
-    if (n <= ULTIMA[gen] || n > ULTIMA[gen] + 20) continue;
+    if (n <= ULTIMA[gen] || n > ULTIMA[gen] + DE_MAS) continue;
     const l = banco(t, gen); if (l[25]?.map(c => mayus(c, gen)).join() === es) return l;
   }
   throw new Error('No se han encontrado los nombres de los Pokémon en la ROM.');

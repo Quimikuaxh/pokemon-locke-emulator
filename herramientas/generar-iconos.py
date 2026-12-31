@@ -4,20 +4,21 @@ CARPETA lleva los originales, que no se guardan en el repositorio. Basta con los
   mapa.json      { número de objeto en el juego: nombre del fichero }, de item_game_indices.csv e items.csv de PokeAPI. Los números de 4.ª y 5.ª
                  generación coinciden, y los huecos de la 4.ª (116-119, 134) y los de después del 536 son solo de la 5.ª
   objetos/       sprites/items de PokeAPI/sprites
-  medallas/      sprites/badges de PokeAPI/sprites: 1-8 Kanto, 9-16 Johto, y 33, 34 y 36-41 Negro/Blanco (la 35 es de Negro 2)
+  medallas/      sprites/badges de PokeAPI/sprites: 1-8 Kanto, 9-16 Johto, y 33, 34 y 36-41 Negro/Blanco, y la 35 y la 42 las propias de Negro 2/Blanco 2
   entrenadores/  play.pokemonshowdown.com/sprites/trainers
 Todas usan casillas de 40×30 en 12 columnas, como pokemon.webp."""
 import json, pathlib, sys
 from PIL import Image
 R = pathlib.Path(sys.argv[1]); SALIDA = pathlib.Path(__file__).parent.parent / 'docs/img'
 AN, AL, COL = 40, 30, 12
-# En el mismo orden que las listas HGSS y BW de docs/js/nucleo/entrenadores.js, una detrás de otra
+# En el mismo orden que PUESTO, de docs/js/nucleo/entrenadores.js: las listas de docs/js/nucleo/juegos/ una detrás de otra, sin repetir a quien ya ha salido
 ENTRENADORES = ('falkner bugsy whitney morty pryce jasmine chuck clair brock misty ltsurge erika janine sabrina blaine blue '
                 'will koga bruno karen lance lance red giovanni ariana archer proton petrel silver steven cynthia-gen4 lyra ethan '
                 'chili cilan cress lenora burgh elesa clay skyla brycen iris drayden shauntal marshal grimsley caitlin alder '
-                'n ghetsis-gen5bw ingo emmet cheren bianca').split()
-# Johto, Kanto y Teselia
-MEDALLAS = [*range(9, 17), *range(1, 9), 33, 34, 36, 37, 38, 39, 40, 41]
+                'n ghetsis-gen5bw ingo emmet cheren bianca '
+                'cheren-gen5bw2 roxie marlon iris-gen5bw2 hugh zinzolin shadowtriad colress n cheren bianca alder').split()
+# Johto, Kanto, Negro/Blanco y Negro 2/Blanco 2
+MEDALLAS = [*range(9, 17), *range(1, 9), 33, 34, 36, 37, 38, 39, 40, 41, 34, 35, 36, 37, 38, 39, 41, 42]
 
 # Píxeles a la derecha para los que llevan algo más alto que la cabeza
 AJUSTE = {'janine': -19, 'bugsy': -8, 'clair': 9, 'lenora': -8, 'skyla': 5, 'ghetsis-gen5bw': -22, 'ingo': 11, 'emmet': -11}

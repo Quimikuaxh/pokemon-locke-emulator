@@ -61,17 +61,17 @@ export function escanear(ram, idPerfil, antes = null) {
   if (ocupada) general = null;
   // El juego deja en memoria las dos copias del cartucho, y en la anterior un Pokémon puede seguir a 0 PS después de revivirlo: lo de dentro no cuenta
   const deOtra = m => copias.some(c => c !== general && m.dir >= c.base + P.equipo && m.dir < c.base + P.equipo + 6 * tam);
-  return { general, ocupada, vaciada, mons: general ? mons.filter(m => !deOtra(m)) : mons, rivales: P.rivales && general ? RIVALES[P.rivales](ram) : [] };
+  return { general, ocupada, vaciada, mons: general ? mons.filter(m => !deOtra(m)) : mons, rivales: P.rivales && general ? RIVALES[P.rivales](ram, P) : [] };
 }
 
-/** En Negro/Blanco, números de los entrenadores del combate en curso. El juego reserva para cada uno un bloque de 0x44 bytes con la
+/** En 5.ª generación, números de los entrenadores del combate en curso. El juego reserva para cada uno un bloque de 0x44 bytes con la
     etiqueta «btl_setup.c»; dentro van su número, su clase, sus objetos y dónde está su nombre. Al acabar lo libera y deja de llevar la marca «DU». */
-function rivalesBW(ram) {
+function rivalesGen5(ram, P) {
   const w = new Uint32Array(ram.buffer, ram.byteOffset, ram.byteLength >> 2), r = new Set();
   for (let i = 5; i < w.length - 13; i++) {
     if (w[i] !== 0x5F6C7462 || w[i + 1] !== 0x75746573 || w[i + 2] !== 0x00632E70) continue;
     if ((w[i - 5] & 0xFFFF) !== 0x5544 || w[i - 4] !== 0x44 || w[i + 11] >>> 24 !== 2) continue;
-    if (w[i + 6] > 0 && w[i + 6] < 616 && w[i + 7] < 105) r.add(w[i + 6]);
+    if (w[i + 6] > 0 && w[i + 6] < P.vencidos[1] && w[i + 7] < P.clases) r.add(w[i + 6]);
   }
   return [...r].slice(0, 2);
 }
@@ -89,7 +89,7 @@ function rivalesHGSS(ram) {
   }
   return [];
 }
-const RIVALES = { bw: rivalesBW, hgss: rivalesHGSS };
+const RIVALES = { gen5: rivalesGen5, hgss: rivalesHGSS };
 
 /** Lo que se compara de la cabecera del juego: a partir de ahí, el emulador escribe datos suyos en la copia de la RAM. */
 export const CABECERA = 0x70;

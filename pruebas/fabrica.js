@@ -21,7 +21,7 @@ export function pokemon({ pid, tid = 12345, sid = 54321, especie, lugar = 0, hab
 export function general(b, base, id, { equipo = [], medallas = 0, kanto = 0, tid = 12345, sid = 54321, tiempo = 3600, mapa = 0, x = 1, y = 1, dinero = 3000, mochila = {}, vencidos = [], liga = false }) {
   const P = PERFILES[id], v = new DataView(b.buffer, b.byteOffset), t = base + P.ent, g5 = P.gen === 5;
   v.setUint16(t + (g5 ? 0x14 : 0x10), tid, true); v.setUint16(t + (g5 ? 0x16 : 0x12), sid, true);
-  if (g5) { b[base + P.medallas] = medallas; if (P.mapa) { v.setUint16(base + P.mapa, mapa, true); v.setUint32(base + P.pasos, x, true); v.setUint32(base + P.dinero, dinero, true); } else v.setUint32(base + 0x19584, x, true); } else { b[t + 0x1A] = medallas; if (id === 'hgss') b[t + 0x1F] = kanto; v.setUint16(base + P.mapa, mapa, true); v.setUint16(base + P.x, x, true); v.setUint16(base + P.y, y, true); }
+  if (g5) { b[base + P.medallas] = medallas; v.setUint16(base + P.mapa, mapa, true); v.setUint32(base + P.pasos, x, true); v.setUint32(base + P.dinero, dinero, true); } else { b[t + 0x1A] = medallas; if (id === 'hgss') b[t + 0x1F] = kanto; v.setUint16(base + P.mapa, mapa, true); v.setUint16(base + P.x, x, true); v.setUint16(base + P.y, y, true); }
   if (!g5) v.setUint32(t + 0x14, dinero, true);
   if (liga) { if (g5) b[base + (P.liga >> 3)] |= 1 << (P.liga & 7); else b[t + 0x1D] |= 1; }
   if (P.mochila) Object.entries(mochila).forEach(([o, n], i) => { v.setUint16(base + P.mochila[0] + i * 4, +o, true); v.setUint16(base + P.mochila[0] + i * 4 + 2, n, true); });

@@ -1,6 +1,6 @@
 # Juegos de DS
 
-Hechos del todo: HeartGold/SoulSilver (`hgss`) y Negro/Blanco (`bw`). A medias: Diamante/Perla (`dp`), Platino (`pt`) y Negro 2/Blanco 2 (`b2w2`). Lo que le falta a cada uno lo dice el comprobador.
+Hechos del todo: HeartGold/SoulSilver (`hgss`), Negro/Blanco (`bw`) y Negro 2/Blanco 2 (`b2w2`). A medias: Diamante/Perla (`dp`) y Platino (`pt`). Lo que le falta a cada uno lo dice el comprobador.
 
 ## Dónde buscar
 
@@ -26,4 +26,8 @@ Hechos del todo: HeartGold/SoulSilver (`hgss`) y Negro/Blanco (`bw`). A medias: 
 ## Por juego
 
 - **Platino y Diamante/Perla**: mismo Pokémon y misma lógica de guardado que el resto de 4.ª; las dos mitades de la partida se guardan por separado y cada una elige su copia. Los números de entrenador no coinciden con los de HeartGold/SoulSilver.
-- **Negro 2/Blanco 2**: mismo Pokémon que Negro/Blanco, con otras posiciones, otros mapas, otros líderes y más objetos. Su partida lleva una suma por bloque: escribir en ella exige recalcular la del bloque y la de la tabla de sumas. En la ROM, los textos están donde en Negro/Blanco (`a/0/0/2`), y los entrenadores y sus equipos, en `a/0/9/1` y `a/0/9/2` (814). El banco de especies tiene 687 nombres, por las formas: `nombres`, en `rom.js`, lo descarta por largo y hay que subir ese límite. Negro 2 y Blanco 2 comparten entrenadores y equipos.
+- **Negro 2/Blanco 2**: mismo Pokémon y misma lógica que Negro/Blanco, con otras posiciones, mapas y líderes. Las dos versiones comparten rutas, entrenadores y equipos. Lo que no se ve a primera vista:
+  - Salvajes: en `a/1/2/7`, y el índice de cada mapa (posición 20 de su cabecera) lleva 3 bits altos que son otra cosa: `& 0x1FFF`.
+  - El banco de especies tiene 687 nombres, por las formas.
+  - Modo Desafío: los líderes y la liga llevan otros números, y sus niveles suben en marcha.
+- **Preparar una partida de 5.ª para probar un sitio concreto**: el juego continúa donde dice el bloque 28 (0x19500, 0xA8 bytes): mapa en +0x80 y casilla x, altura y z en +0x84, +0x88 y +0x8C, en 16.16 y con medio punto (casilla 9 = 9,5). El mapa de +0x04 no lo mueve. Hay que rehacer la suma del bloque y la de la tabla. Las personas de un mapa solo se cargan al entrar en él: se pone en +0x80 un mapa vecino y, al dar un paso, el juego pasa al bueno.

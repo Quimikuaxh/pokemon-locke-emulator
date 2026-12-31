@@ -163,7 +163,7 @@ test('mochila y vencidos se leen igual del .sav', () => {
 });
 test('nombres de objetos y entrenadores', () => {
   assert.equal(nombreObjeto(4), 'Poké Ball'); assert.ok(esBall(492) && !esBall(17));
-  assert.equal(nombreEntrenador(20), 'Líder Pegaso'); assert.equal(cargoEntrenador(713), 'Líder'); assert.equal(nombreEntrenador(100), 'Entrenador n.º 100');
+  assert.equal(nombreEntrenador(20, 'hgss'), 'Líder Pegaso'); assert.equal(cargoEntrenador(713, 'hgss'), 'Líder'); assert.equal(nombreEntrenador(100, 'hgss'), 'Entrenador n.º 100');
 });
 
 /* ── Rutas ── */
@@ -220,14 +220,14 @@ test('medallas: se sabe cuál es la nueva, también en Kanto', () => {
   const j = juego({ medallas: 1, balls: true }); j.est.medallas = 1; j.paso(2); assert.deepEqual(j.suc, []);
   j.est.medallas = 0b100001; j.paso(1); assert.deepEqual([j.suc[0][1].total, j.suc[0][1].nuevas], [2, [5]]);
   j.est.kanto = 1; j.paso(1); assert.deepEqual([j.suc[1][1].total, j.suc[1][1].nuevas], [3, [8]]);
-  assert.deepEqual([5, 8, 15, 16, 23, 24].map(nombreMedalla), ['Medalla Mineral', 'Medalla Roca', 'Medalla Tierra', 'Medalla Trío', 'Medalla Leyenda', null]);
+  assert.deepEqual([5, 8, 15, 16, 23, 24, 31, 32].map(nombreMedalla), ['Medalla Mineral', 'Medalla Roca', 'Medalla Tierra', 'Medalla Trío', 'Medalla Leyenda', 'Medalla Base', 'Medalla Ola', null]);
 });
 test('el orden de los retratos es el de la lista de entrenadores', () => {
   // Si cambia la lista, hay que regenerar img/entrenadores.webp con el mismo orden (herramientas/generar-iconos.py)
-  assert.deepEqual([...PUESTO.entries()].filter(([, i]) => [0, 7, 15, 16, 20, 21, 22, 26, 28, 32, 33, 43, 44, 48, 49, 50, 54].includes(i)).map(x => x[0]),
+  assert.deepEqual([...PUESTO.entries()].filter(([, i]) => [0, 7, 15, 16, 20, 21, 22, 26, 28, 32, 33, 43, 44, 48, 49, 50, 54, 55, 61, 66].includes(i)).map(x => x[0]),
     ['Líder Pegaso', 'Líder Débora', 'Líder Azul', 'Alto Mando Mento', 'Campeón Lance', 'Entrenador Lance', 'Entrenador Rojo', 'Ejecutivo del Team Rocket Protón', 'Rival Plata',
-      'Entrenador Eco', 'Líder Zeo', 'Líder Lirio', 'Alto Mando Anís', 'Campeón Mirto', 'Rey del Equipo Plasma N', 'Sabio del Equipo Plasma Ghechis', 'Rival Bel']);
-  assert.equal(PUESTO.size, 55);
+      'Entrenador Eco', 'Líder Zeo', 'Líder Lirio', 'Alto Mando Anís', 'Campeón Mirto', 'Rey del Equipo Plasma N', 'Sabio del Equipo Plasma Ghechis', 'Rival Bel', 'Líder Cheren', 'Trío Sombrío', 'Entrenador Mirto']);
+  assert.equal(PUESTO.size, 67);
 });
 
 /* ── Negro/Blanco ── */
@@ -256,7 +256,7 @@ test('negro: se sabe contra quién se lucha, se gane o se pierda', () => {
   j.paso(8, [rival5(2)], [rivalBW(60, 38, true), rivalBW(53, 37)]); assert.deepEqual(j.suc[0][1].entrenadores, [53]);
   j.paso(3, [rival5(2)], [rivalBW(53, 37)], [j.yo({ ps: 0 })]); j.est.x++; j.paso(1); assert.deepEqual(j.suc.at(-1)[1].entrenadores, [53]); assert.deepEqual(j.tipos().filter(t => t !== 'muerte'), ['combate', 'combate_fin:perdido']);
   j.paso(8, [rival5(3)], []); assert.equal('entrenadores' in j.suc[0][1], false);   // si no se lee, no se inventa
-  assert.deepEqual([60, 53, 11, 132, 100].map(n => nombreEntrenador(n, 5)), ['Rival Bel', 'Rival Cheren', 'Líder Zeo', 'Líder Iris', 'Entrenador n.º 100']);
+  assert.deepEqual([60, 53, 11, 132, 100].map(n => nombreEntrenador(n, 'bw')), ['Rival Bel', 'Rival Cheren', 'Líder Zeo', 'Líder Iris', 'Entrenador n.º 100']);
 });
 test('negro: la copia de la partida que el juego machaca al abrir menús no da victorias falsas', () => {
   const suc = [], r = new Rastreador({ propios: ['otro'], emitir: t => suc.push(t) }), yo = (o = {}) => pokemon({ pid: 0xAABBCCDD, especie: 498, lugar: 4, gen: 5, ...o }); let antes = null;

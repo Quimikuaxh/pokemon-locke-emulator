@@ -66,19 +66,16 @@ Dónde va cada cosa. Repasar la tabla entera, también lo que parezca que no cam
 
 | Qué | Fichero |
 |---|---|
-| Formato de la partida, código de la ROM, detección | `docs/js/nucleo/partida.js`: `PERFILES`, `POR_CODIGO`, `detectar`, `leerGeneral` |
+| **Los datos del juego**: códigos, posiciones, rutas, entrenadores, medallas, level cap, tablas de la ROM y mochila | Su ficha, `docs/js/nucleo/juegos/`, apuntada en `index.js`, donde está qué es cada campo. Lo que no se sepa va a `null` |
+| Cómo se lee la partida y cómo se reconoce el juego | `docs/js/nucleo/partida.js`: `detectar`, `leerGeneral` |
 | Formato del Pokémon | `pk.js` |
 | Bloque en memoria y rival del combate | `escaner.js`: `RIVALES` |
 | Sucesos y rarezas de cada juego (créditos, reinicios) | `rastreador.js` |
-| Entrenadores, medallas y premiables | `entrenadores.js` |
-| Orden del level cap | `tope.js`: `PASOS` |
-| Tablas de la ROM | `rom.js`: `TABLAS`; subir `VERSION` si se leen datos nuevos |
-| Mochila al escribir, MT, MO y objetos clave | `premios.js`: `HUECOS`, `HUECOS_EDITOR`, `CLAVE`, `MT`, `MO` |
+| Cómo se lee la ROM | `rom.js`; subir `VERSION` si se leen datos nuevos |
 | Sumas de control y copias al escribir | `premios.js`: `sumas`, `repetirCajas` |
 | Bolsillos y nombres generados | `datos*.js`, con su generador de `herramientas/` |
-| Pestañas de la mochila en el editor | `docs/js/editor-partida.js`: `BOLSILLOS` |
 | Última especie y qué premios valen | `adaptar.js`, `listas.js` |
-| Dibujos de medallas y entrenadores | `herramientas/generar-iconos.py`, en el mismo orden que las listas de `entrenadores.js` |
+| Dibujos de medallas y entrenadores | `herramientas/generar-iconos.py`, en el mismo orden que `PUESTO`, de `entrenadores.js` |
 | Juegos admitidos en la base de datos | `servidor/1-base-de-datos.sql`: `check` de `config.perfil`. Está en el `create table`, así que en una base ya creada hace falta un `alter table` |
 | Función del servidor | `servidor/fuente/`: buscar `gen` y `perfil` |
 | Partidas y Pokémon de prueba | `pruebas/fabrica.js` |
@@ -90,7 +87,7 @@ Buscar además los tratos especiales, que no salen en la tabla:
 grep -rnE "gen === |gen ===|perfil === |perfil !== |0x80000|\.nds" docs/js servidor/fuente --include=*.js --include=*.ts --exclude-dir=generado --exclude-dir=prueba
 ```
 
-Al ser el tercer juego completo, antes hay que juntar todo lo de cada juego en una ficha (`PENDIENTE.md`, «Una ficha por juego»): copiar la tabla anterior por tercera vez es la señal de que falta ese mecanismo.
+`pruebas/juegos.test.js` comprueba que la ficha esté completa y que sus números cuadren entre sí. No sabe si son los del juego: eso solo se ve en el paso 4.
 
 ### Randomizado por jugador, fuera de la web
 
@@ -144,7 +141,9 @@ Todas han dado problemas en los juegos hechos. Comprobarlas en cada juego nuevo:
 - **La vida del rival no siempre baja en memoria.** En Negro/Blanco se sabe que ha caído por la experiencia o el dinero.
 - **Los líderes no siempre dejan marca de vencido**: se los reconoce por la medalla o por el combate visto.
 - **Líderes que comparten medalla** (los tres primeros de Teselia, Iris y Lirio): por la medalla sola no se sabe cuál fue.
-- **Los números de entrenador se buscan por generación, no por juego.** Con un segundo juego de la misma generación, `nombreEntrenador`, `importante` y `ganadosEn` darían los nombres del otro: hay que pasarles el perfil.
+- **Los números de entrenador y de lugar son de cada juego, no de la generación.** A `nombreEntrenador`, `importante` y `nombreLugar` se les pasa el perfil.
+- **La marca de vencido se comprueba ganando a un entrenador normal**, que es quien la lleva: los combates de guion, como los del rival, no la ponen. Un primer bit equivocado no da error, da por ganado a otro.
+- **Al buscar un número en el código de la ROM, mirar las dos formas en que se escribe**: entero, o como uno pequeño desplazado (1520 es 190 << 3). En Negro 2, buscar solo la primera llevó a otro número parecido (1480).
 - **Las cajas se escriben en las dos copias de la partida.** Al guardar, el juego solo reescribe en la otra copia las cajas que ha tocado él, pero suma todas: si allí queda la vieja, la partida sale corrupta en el siguiente guardado (`repetirCajas`).
 - **Cambiar naturaleza, variocolor o habilidad cambia el número interno** y con él la clave del Pokémon en capturas y muertes.
 - **El juego no recalcula las características al cargar**: si se cambia el nivel de uno del equipo, se escriben también.

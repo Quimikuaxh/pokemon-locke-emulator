@@ -5,7 +5,7 @@ import { buscador } from './buscador.js';
 import { CARACT, casilla, conEfecto, navCajas } from './ficha-pokemon.js';
 import { iconoObjeto, iconoPokemon } from './iconos.js';
 import { deB64, aB64 } from './nucleo/cifrado.js';
-import { abrirPartida, bolsilloEditable, caracteristicas, enBits, maximoEditable, seEdita, MAX_DINERO } from './nucleo/premios.js';
+import { abrirPartida, bolsilloEditable, caracteristicas, enBits, maximoEditable, nombresBolsillos, seEdita, MAX_DINERO } from './nucleo/premios.js';
 import { diferencias, nombreAtaque } from './nucleo/diferencias.js';
 import { analizarPartida, PERFILES } from './nucleo/partida.js';
 import { nombreEspecie, nombreHabilidad, nombreObjeto } from './nucleo/pk.js';
@@ -14,7 +14,6 @@ import { ESPECIES, NATURALEZAS } from './nucleo/datos.js';
 import { ATAQUES } from './nucleo/datos-editor.js';
 import { VERSION } from './nucleo/rom.js';
 
-const BOLSILLOS = { hgss: { 0: 'Objetos', 1: 'Medicinas', 2: 'Poké Balls', 3: 'MT y MO', 4: 'Bayas', 5: 'Cartas', 6: 'Objetos de combate', 7: 'Objetos clave' }, bw: { 0: 'Objetos', 1: 'Medicinas', 2: 'MT y MO', 3: 'Bayas', 4: 'Objetos clave' } };
 const bajarSav = async partida => flujo(deB64((await llamar('admin_descargar', { partida: partida.id })).datos), new DecompressionStream('gzip'));
 
 let pendiente = false;
@@ -73,7 +72,7 @@ export async function abrirEditor(cuerpo, j, actual, cfg, { volver, hecho }) {
 
   const { perfil } = cfg, p = abrirPartida(original, perfil), antes = p.foto(datos), lugar = analizarPartida(original, perfil).lugar || 0, claves = new Map();   // clave de ahora → la que tenía
   const nCajas = PERFILES[perfil].nCajas || 24, nombres = new Set(), objetos = [];
-  for (let n = 1; n <= 638; n++) { const t = nombreObjeto(n), b = bolsilloEditable(perfil, n); if (b !== null && !/n\.º|\(\?\)/.test(t) && !nombres.has(t)) { nombres.add(t); objetos.push({ n, t, nota: BOLSILLOS[perfil][b] }); } }
+  for (let n = 1; n <= 638; n++) { const t = nombreObjeto(n), b = bolsilloEditable(perfil, n); if (b !== null && !/n\.º|\(\?\)/.test(t) && !nombres.has(t)) { nombres.add(t); objetos.push({ n, t, nota: nombresBolsillos(perfil)[b] }); } }
   const ataques = ATAQUES.map((t, n) => ({ n, t })).filter(o => o.n && datos?.pp[o.n]), especies = Array.from({ length: ultimaEspecie(perfil) }, (_, i) => ({ n: i + 1, t: ESPECIES[i + 1] }));
 
   /* ── Cambios: aplicarlos, deshacerlos y guardarlos ── */
@@ -173,7 +172,7 @@ export async function abrirEditor(cuerpo, j, actual, cfg, { volver, hecho }) {
   } });
   function pintarMochila() {
     const l = p.bolsa(), suyos = l.filter(o => o.bolsillo === +bolsillo);
-    bolsillos.replaceChildren(...Object.entries(BOLSILLOS[perfil]).map(([b, t]) => h('button', { type: 'button', class: 'chico', 'aria-pressed': String(b === bolsillo), onclick: () => { bolsillo = b; pintarMochila(); bolsillos.querySelector('[aria-pressed=true]').focus(); } }, `${t} (${l.filter(o => o.bolsillo === +b).length})`)));
+    bolsillos.replaceChildren(...Object.entries(nombresBolsillos(perfil)).map(([b, t]) => h('button', { type: 'button', class: 'chico', 'aria-pressed': String(b === bolsillo), onclick: () => { bolsillo = b; pintarMochila(); bolsillos.querySelector('[aria-pressed=true]').focus(); } }, `${t} (${l.filter(o => o.bolsillo === +b).length})`)));
     enBolsillo.replaceChildren(...suyos.map(o => {
       const t = nombreObjeto(o.n), max = Math.max(o.c, maximoEditable(perfil, o.n)), pon = v => { if (hacer(() => p.ponObjeto(o.n, v))) o.c = v; if (!o.c) return pintarMochila(); c.value = o.c; menos.disabled = o.c <= 1; mas.disabled = o.c >= max; };
       const c = numero(o.c, 0, max, pon, 'Cantidad de ' + t), menos = h('button', { type: 'button', disabled: o.c <= 1, 'aria-label': 'Uno menos de ' + t, onclick: () => pon(o.c - 1) }, '−'), mas = h('button', { type: 'button', disabled: o.c >= max, 'aria-label': 'Uno más de ' + t, onclick: () => pon(o.c + 1) }, '+');

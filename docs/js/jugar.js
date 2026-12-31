@@ -142,13 +142,13 @@ async function jugar(sitio, p, llave) {
     // El recordatorio de la ruta sobra en cuanto se resuelve el encuentro que contaba
     if (tipo === 'salvaje' && datos.primero) contaba = datos.clave;
     else if ((tipo === 'captura' && datos.primero) || (contaba && datos.clave === contaba && (tipo === 'captura' || tipo === 'no_capturado'))) { contaba = null; quitarRuta(); }
-    if (tipo === 'captura' && datos.fuera) avisar({ titulo: 'Esta captura no cuenta', texto: `Ya habías gastado la captura de ${nombreLugar(datos.lugar, datos.gen)}. Los administradores lo verán.`, tipo: 'mal', dura: 15000 });
-    if (tipo === 'sobrenivel') avisar({ titulo: 'Has superado el level cap', texto: `${nombreEspecie(datos.especie)} ha combatido a nivel ${datos.nivel} y el máximo es ${datos.tope} (${nombreEntrenador(datos.de, datos.gen)}).`, tipo: 'mal', dura: 15000 });
+    if (tipo === 'captura' && datos.fuera) avisar({ titulo: 'Esta captura no cuenta', texto: `Ya habías gastado la captura de ${nombreLugar(datos.lugar, datos.gen, p.perfil)}. Los administradores lo verán.`, tipo: 'mal', dura: 15000 });
+    if (tipo === 'sobrenivel') avisar({ titulo: 'Has superado el level cap', texto: `${nombreEspecie(datos.especie)} ha combatido a nivel ${datos.nivel} y el máximo es ${datos.tope} (${nombreEntrenador(datos.de, p.perfil)}).`, tipo: 'mal', dura: 15000 });
     if (tipo === 'muerte' && !datos.no_cuenta) vidas.textContent = Math.max(0, +vidas.textContent - 1);
   } });
 
   /** t: undefined = no se sabe (en la pantalla del título), se queda el que había. */
-  const pintarTope = t => { if (t !== undefined) verTope(t && { nivel: t.nivel, quien: nombreEntrenador(t.de, (rastro.ultimo || cargada).gen) }); };
+  const pintarTope = t => { if (t !== undefined) verTope(t && { nivel: t.nivel, quien: nombreEntrenador(t.de, p.perfil) }); };
   if (cargada?.valida) pintarTope(topeDe(topes, cargada));   // el de la partida guardada, hasta que se entre en ella
 
   const jugado = () => rastro.ultimo?.tiempo ?? null;   // para saber en el servidor si se cierra sin guardar

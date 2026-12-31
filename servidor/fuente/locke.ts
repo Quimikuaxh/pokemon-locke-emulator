@@ -12,7 +12,7 @@ import { VERSION } from '../../docs/js/nucleo/rom.js';
 import { DE_AJUSTES, DE_COFRE, DE_PREMIOS } from '../../docs/js/nucleo/configuracion.js';
 import { crearOverlay } from './overlay.ts';
 import { noCuenta, reglasMuertes } from '../../docs/js/nucleo/muertes.js';
-import { nombreEntrenador, cargoEntrenador, nombreMedalla } from '../../docs/js/nucleo/entrenadores.js';
+import { CUANTAS_MEDALLAS, nombreEntrenador, cargoEntrenador, nombreMedalla } from '../../docs/js/nucleo/entrenadores.js';
 import { ESPECIES } from '../../docs/js/nucleo/datos.js';
 import { nombreEspecie, nombreHabilidad, nombreNaturaleza, nombreLugar, nombreObjeto } from '../../docs/js/nucleo/pk.js';
 
@@ -182,11 +182,11 @@ async function registrar(jug: any, ses: any, lista: any) {
   if (!Array.isArray(lista) || !lista.length) return;
   let filas: any[] = [];
   const muertes: any[] = [];
-  const reglas = lista.some((e: any) => e?.tipo === 'muerte' || e?.tipo === 'muerto_pelea') ? reglasMuertes(await q(db.from('config').select('*').single())) : null;
+  const cfg = await q(db.from('config').select('*').single()), perfil = cfg.perfil, reglas = reglasMuertes(cfg);   // los números de entrenador y de lugar son los del juego del locke
   for (const e of lista.slice(0, 100)) {
     if (!e || !TIPOS.has(e.tipo) || !/^[0-9a-f-]{36}$/i.test(e.uid || '')) continue;
     const d = e.datos || {}, gen = d.gen === 5 ? 5 : 4;
-    const ruta = nombreLugar(num(d.lugar, 65535) || 0, gen);
+    const ruta = nombreLugar(num(d.lugar, 65535) || 0, gen, perfil);
     let datos: any;
     if (d.clave !== undefined) {
       if (!/^[0-9a-f]{8}-[0-9a-f]{8}$/.test(d.clave)) continue;
@@ -200,20 +200,20 @@ async function registrar(jug: any, ses: any, lista: any) {
         if (motivo && e.tipo === 'muerto_pelea') continue;
         if (motivo) datos.no_cuenta = motivo;
       }
-      if (e.tipo === 'sobrenivel') { datos.tope = num(d.tope, 100); datos.lider = nombreEntrenador(num(d.de, 2000) ?? 0, gen); }
+      if (e.tipo === 'sobrenivel') { datos.tope = num(d.tope, 100); datos.lider = nombreEntrenador(num(d.de, 2000) ?? 0, perfil); }
       if (e.tipo === 'no_capturado') datos.resultado = ['debilitado', 'escapado', 'reinicio', 'cierre'].includes(d.resultado) ? d.resultado : 'escapado';
     } else if (e.tipo === 'medalla') {
-      const nuevas = (Array.isArray(d.nuevas) ? d.nuevas : []).filter((n: any) => num(n, 23) !== null).slice(0, 16);
+      const nuevas = (Array.isArray(d.nuevas) ? d.nuevas : []).filter((n: any) => num(n, CUANTAS_MEDALLAS - 1) !== null).slice(0, 16);
       datos = { total: num(d.total, 16), ruta, ...(nuevas.length && { nuevas, nombres: nuevas.map(nombreMedalla) }) };
     }
     else if (e.tipo === 'combate') {
       if (!Array.isArray(d.rivales) || !d.rivales.length) continue;
       const quienes = entrenadores(d);
-      datos = { ...(quienes.length && { entrenadores: quienes.map(n => nombreEntrenador(n, gen)), lider: quienes.some(n => cargoEntrenador(n, gen) === 'Líder') }), equipo: d.rivales.slice(0, 12).map((m: any) => `${nombreEspecie(num(m?.especie, 2000) ?? 0)} ${num(m?.nivel, 100) ?? '?'}`), ruta };
+      datos = { ...(quienes.length && { entrenadores: quienes.map(n => nombreEntrenador(n, perfil)), lider: quienes.some(n => cargoEntrenador(n, perfil) === 'Líder') }), equipo: d.rivales.slice(0, 12).map((m: any) => `${nombreEspecie(num(m?.especie, 2000) ?? 0)} ${num(m?.nivel, 100) ?? '?'}`), ruta };
     } else if (e.tipo === 'combate_fin') {
       const ids = entrenadores(d);
       datos = { resultado: FINALES.includes(d.resultado) ? d.resultado : 'terminado', ruta,
-        ...(ids.length && { numeros: ids, entrenadores: ids.map(n => nombreEntrenador(n, gen)), lider: ids.some(n => cargoEntrenador(n, gen) === 'Líder') }) };
+        ...(ids.length && { numeros: ids, entrenadores: ids.map(n => nombreEntrenador(n, perfil)), lider: ids.some(n => cargoEntrenador(n, perfil) === 'Líder') }) };
     } else if (e.tipo === 'objeto') {
       if (!num(d.objeto, 2000) || !num(d.cantidad, 999)) continue;
       datos = { objeto: d.objeto, nombre: nombreObjeto(d.objeto), cantidad: d.cantidad, comprado: d.comprado === true, ruta };
@@ -251,7 +251,7 @@ async function ticket(jug: any, c: any) {
   if (abiertos.length >= MAX_TICKETS) throw new Fallo(429, `Ya tienes ${MAX_TICKETS} tickets sin resolver. Espera a que los administradores los miren.`);
   const g = c.juego && typeof c.juego === 'object' ? c.juego : null, navegador = String(c.navegador || '').slice(0, 200);
   let datos: any;
-  if (g) datos = { jugando: true, ruta: nombreLugar(num(g.lugar, 65535) || 0, g.gen === 5 ? 5 : 4), medallas: num(g.medallas, 24), tiempo: num(g.tiempo, 4e6), navegador };
+  if (g) datos = { jugando: true, ruta: nombreLugar(num(g.lugar, 65535) || 0, g.gen === 5 ? 5 : 4, (await q(db.from('config').select('perfil').single())).perfil), medallas: num(g.medallas, 24), tiempo: num(g.tiempo, 4e6), navegador };
   else {
     const p = (await q(db.from('eventos').select('datos').eq('jugador', jug.id).eq('tipo', 'partida_guardada').order('id', { ascending: false }).limit(1)))[0];
     datos = { jugando: false, ruta: jug.ultimo_guardado ? p?.datos.ruta ?? null : null, medallas: jug.medallas, tiempo: jug.tiempo, navegador };
@@ -307,12 +307,12 @@ async function sincronizar(jug: any, sesion: string | null, a: any, { restaurar 
   const caidos = !caidas ? [] : a.equipo.filter((m: any) => m.ps === 0 && !m.esHuevo);
   const motivo = caidos.length ? noCuenta(a, reglasMuertes(await q(db.from('config').select('*').single()))) : null;
   for (const m of caidos) {
-    const datos = { clave: m.clave, especie: m.especie, pokemon: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen), fuente: 'partida' };
+    const datos = { clave: m.clave, especie: m.especie, pokemon: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen, a.perfil), fuente: 'partida' };
     // Si ya cayó cuando no contaba, es la misma caída o la nueva la ha visto el navegador
     const libre = (await q(db.from('eventos').select('id').eq('jugador', jug.id).eq('tipo', 'muerte').eq('datos->>clave', m.clave).in('datos->>no_cuenta', ['inicio', 'liga']).limit(1))).length;
     if (libre) continue;
     if (motivo) { if (!(await q(db.from('muertes').select('id').eq('jugador', jug.id).eq('clave', m.clave))).length) await suceso(jug.id, sesion, 'muerte', { ...datos, no_cuenta: motivo }); continue; }
-    const ins = await q(db.from('muertes').upsert({ jugador: jug.id, clave: m.clave, especie_nombre: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen) },
+    const ins = await q(db.from('muertes').upsert({ jugador: jug.id, clave: m.clave, especie_nombre: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen, a.perfil) },
       { onConflict: 'jugador,clave', ignoreDuplicates: true }).select('id'));
     if (ins.length) await suceso(jug.id, sesion, 'muerte', datos);
   }
@@ -454,7 +454,7 @@ async function guardar(jug: any, c: any) {
   await archivar(jug, s.id, gz, sha, a, avisos);
   await sincronizar(jug, s.id, a);
   const vistos = await CARTAS.ganadosAhora(jug.id).catch((e: any) => { console.error(e); return []; });   // antes de apuntar este guardado
-  await suceso(jug.id, s.id, 'partida_guardada', { tiempo: a.tiempo, medallas: a.medallas, equipo: a.equipo.map((m: any) => `${nombreEspecie(m.especie)} ${m.nivel}`), ruta: nombreLugar(a.lugar, a.gen), avisos, detalle });
+  await suceso(jug.id, s.id, 'partida_guardada', { tiempo: a.tiempo, medallas: a.medallas, equipo: a.equipo.map((m: any) => `${nombreEspecie(m.especie)} ${m.nivel}`), ruta: nombreLugar(a.lugar, a.gen, a.perfil), avisos, detalle });
   // La partida ya está guardada: si falla un premio, no se le dice que ha fallado el guardado
   await CARTAS.premiarMedallas(jug.id, a.medallas).catch((e: any) => console.error(e));
   await CARTAS.premiarEntrenadores(jug.id, a, vistos).catch((e: any) => console.error(e));

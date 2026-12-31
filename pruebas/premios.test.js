@@ -12,7 +12,7 @@ DATOS.especies[17] = especie({ n: [1, 33, 20, 97] }); DATOS.especies[100] = espe
 const abrir = (id, datos = {}) => { const s = partida(id, { equipo: [pokemon({ pid: 0x1234567A, especie: 16, gen: PERFILES[id].gen, naturaleza: 7 })], ...datos }); return [s, abrirPartida(s, id)]; };
 const ver = (p, id) => { const a = analizarPartida(p.cerrar(), id); assert.equal(a.valida, true, a.motivo); return a; };
 
-for (const id of ['hgss', 'bw']) {
+for (const id of ['hgss', 'bw', 'b2w2']) {
   test(`${id}: objetos y dinero`, () => {
     const [s, p] = abrir(id, { mochila: { 17: 5 }, dinero: 3000 }), copia = s.slice();
     p.objeto(17, 3); p.objeto(4, 10); p.objeto(50, 1); p.dinero(500);
@@ -115,8 +115,8 @@ test('después de un premio, la siguiente partida no parece manipulada', () => {
 });
 
 // Al guardar, el juego escribe en la otra copia solo las cajas que ha tocado él, pero suma todas: las que cambia la web tienen que estar en las dos
-const CAJAS = { hgss: [0xF700, 0x40000], bw: [0x400, 0x24000] };
-for (const id of ['hgss', 'bw']) for (const segunda of [true, false]) {
+const CAJAS = { hgss: [0xF700, 0x40000], bw: [0x400, 0x24000], b2w2: [0x400, 0x26000] };
+for (const id of ['hgss', 'bw', 'b2w2']) for (const segunda of [true, false]) {
   test(`${id}: las cajas cambiadas quedan ${segunda ? 'en las dos copias' : 'puestas aunque la otra copia esté vacía'}`, () => {
     const gen = PERFILES[id].gen, [ini, salto] = CAJAS[id], yo = pokemon({ pid: 0x00C0FF01, especie: 19, gen }), datos = { equipo: [pokemon({ pid: 0x1234567A, especie: 16, gen })], cajas: [yo] };
     let s = partida(id, datos);

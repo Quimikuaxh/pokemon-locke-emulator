@@ -1,13 +1,9 @@
 // El level cap: qué nivel como mucho pueden llevar los Pokémon que combaten. Los niveles de cada entrenador salen de la ROM (rom.js).
+import { JUEGOS } from './juegos/index.js';
 import { medallaDe } from './entrenadores.js';
 
-// Los que hay que ganar, en orden y por su número. Van juntos los que se pueden hacer en distinto orden.
-// Negro/Blanco acaba con N y Ghechis en vez de con el Campeón, que sale después de la liga. De los tres primeros líderes toca uno, según el inicial,
-// y de Iris y Lirio, otro, según la versión: comparten medalla.
-export const PASOS = {
-  hgss: [[20], [21], [30], [31], [32, 33, 34], [35], [245], [247], [418], [246], [244], [253, 254, 255, 256, 257, 258, 259], [261]],
-  bw: [[11, 12, 13], [21], [22], [23], [24], [25], [131], [132, 133], [228, 229, 230, 231], [64, 65, 89, 218, 586, 587, 232]]
-};
+/** Los que hay que ganar, en orden y por su número. */
+export const PASOS = Object.fromEntries(Object.entries(JUEGOS).filter(([, j]) => j.pasos).map(([id, j]) => [id, j.pasos]));
 /** Los entrenadores de los que hace falta saber el nivel. Vacío en los juegos donde no se sabe contra quién se lucha: ahí no hay level cap. */
 export const conTope = perfil => (PASOS[perfil] || []).flat();
 

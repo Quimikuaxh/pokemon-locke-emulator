@@ -1,29 +1,11 @@
 // Lectura de partidas guardadas (.sav) y del mismo bloque cuando está en la memoria de la consola.
 import { leerPokemon, TAM_CAJA, TAM_EQUIPO4, TAM_EQUIPO5 } from './pk.js';
-import { MAPAS_PT, MAPAS_HGSS, SALVAJES_HGSS } from './datos.js';
-import { MAPAS_BW, SALVAJES_BW } from './datos-bw.js';
+import { JUEGOS } from './juegos/index.js';
 
-// mochila: todos los bolsillos seguidos, en huecos de 4 bytes (objeto y cantidad): dónde empieza y cuántos hay.
-// salvajes: mapas donde salen Pokémon andando. vencidos: un bit por entrenador al que se ha ganado, por su número: en qué bit empieza y cuántos hay.
-// Datos de PKHeX y pret. Los de Negro/Blanco están comprobados jugando a Negro y en el código de la ROM (las marcas de entrenador empiezan en la 1420).
-// liga: marca de haber entrado en el Salón de la Fama (en Negro/Blanco, haber ganado a Ghechis). En 4.ª generación va con los datos del entrenador.
-export const PERFILES = {
-  dp:   { nombre: 'Diamante / Perla', gen: 4, general: 0xC100, pie: 0x14, alm: 0xC100, almTam: 0x121E0, cajas: 4, cajaTam: 0xFF0, nCajas: 18,
-          ent: 0x64, equipo: 0x98, mapa: 0x1238, x: 0x1240, y: 0x1244, medallasMax: 8, zonas: MAPAS_PT, mochila: [0x624, 476] },
-  pt:   { nombre: 'Platino', gen: 4, general: 0xCF2C, pie: 0x14, alm: 0xCF2C, almTam: 0x121E4, cajas: 4, cajaTam: 0xFF0, nCajas: 18,
-          ent: 0x68, equipo: 0xA0, mapa: 0x1280, x: 0x1288, y: 0x128C, medallasMax: 8, zonas: MAPAS_PT, mochila: [0x630, 476] },
-  hgss: { nombre: 'HeartGold / SoulSilver', gen: 4, general: 0xF628, pie: 0x10, alm: 0xF700, almTam: 0x12310, cajas: 0, cajaTam: 0x1000, nCajas: 18,
-          ent: 0x64, equipo: 0x98, mapa: 0x1234, x: 0x123C, y: 0x1240, medallasMax: 16, zonas: MAPAS_HGSS,
-          mochila: [0x644, 486], vencidos: [0x10C4 * 8 + 0x550, 738], rivales: 'hgss', salvajes: new Set(SALVAJES_HGSS) },
-  bw:   { nombre: 'Negro / Blanco', gen: 5, ranura: 0x24000, sumas: 0x23F00, sumasTam: 0x8C, ent: 0x19400, equipo: 0x18E08,
-          cajasDe: 0x400, medallas: 0x21204, medallasMax: 8,
-          mapa: 0x19504, pasos: 0x1957C, dinero: 0x21200, zonas: MAPAS_BW, salvajes: new Set(SALVAJES_BW),
-          mochila: [0x18400, 614], vencidos: [0x2037C * 8 + 1420, 616], rivales: 'bw', liga: 0x2037C * 8 + 2400 },
-  b2w2: { nombre: 'Negro 2 / Blanco 2', gen: 5, ranura: 0x26000, sumas: 0x25F00, sumasTam: 0x94, ent: 0x19400, equipo: 0x18E08,
-          cajasDe: 0x400, medallas: 0x21104, medallasMax: 8, liga: 0x2025E * 8 + 2400 }
-};
+/** Lo de la partida de cada juego. Qué es cada cosa, en juegos/index.js. */
+export const PERFILES = Object.fromEntries(Object.entries(JUEGOS).map(([id, j]) => [id, { nombre: j.nombre, gen: j.gen, ...j.partida, zonas: j.rutas, salvajes: j.salvajes && new Set(j.salvajes), vencidos: j.vencidos, rivales: j.rivales, clases: j.clases }]));
 
-const POR_CODIGO = { CPU: 'pt', ADA: 'dp', APA: 'dp', IPK: 'hgss', IPG: 'hgss', IRB: 'bw', IRA: 'bw', IRE: 'b2w2', IRD: 'b2w2' };
+const POR_CODIGO = Object.fromEntries(Object.entries(JUEGOS).flatMap(([id, j]) => j.codigos.map(c => [c, id])));
 export const perfilPorCodigo = cod => POR_CODIGO[(cod || '').slice(0, 3)] || null;
 
 export function crc16(b, ini, fin) {
@@ -82,15 +64,10 @@ export function leerGeneral(b, base, id, enMemoria = false) {
     g.medallas = bits(b[base + P.medallas]);
     g.liga = !!(b[base + (P.liga >> 3)] >> (P.liga & 7) & 1);
     g.horas = u16(b, t + 0x24); g.min = b[t + 0x26]; g.seg = b[t + 0x27];
-    if (P.mapa) {
-      g.insignias = b[base + P.medallas] << 16;   // detrás de las 16 de HeartGold/SoulSilver
-      g.mapa = u16(b, base + P.mapa); g.lugar = P.zonas[g.mapa] || 0; g.hayPokemon = P.salvajes.has(g.mapa);
-      g.dinero = u32(b, base + P.dinero); g.mochila = leerMochila(b, base, P);
-      g.pos = `${g.mapa}:${u32(b, base + P.pasos)}`;   // el juego no apunta la casilla hasta cambiar de mapa, pero sí los pasos
-    } else {
-      g.mapa = null; g.lugar = 0; // en Negro 2/Blanco 2 no hay tabla mapa → ruta
-      g.pos = `${u32(b, base + 0x19580)}:${u32(b, base + 0x19584)}:${u32(b, base + 0x1958C)}`;
-    }
+    g.insignias = b[base + P.medallas] << JUEGOS[id].medallas.primera;
+    g.mapa = u16(b, base + P.mapa); g.lugar = P.zonas[g.mapa] || 0; g.hayPokemon = P.salvajes.has(g.mapa);
+    g.dinero = u32(b, base + P.dinero); g.mochila = leerMochila(b, base, P);
+    g.pos = `${g.mapa}:${u32(b, base + P.pasos)}`;   // el juego no apunta la casilla hasta cambiar de mapa, pero sí los pasos
   }
   if (P.vencidos) g.vencidos = leerVencidos(b, base, P);
   g.tiempo = g.horas * 3600 + g.min * 60 + g.seg;

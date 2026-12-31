@@ -79,23 +79,28 @@ test('los sucesos del juego llegan al registro con los nombres que pone el servi
   await expect(page.getByRole('row', { name: /Poción/ })).toBeVisible();
 });
 
-test('en Negro/Blanco el registro dice la ruta, el objeto, la medalla y contra quién se lucha', async ({ page }) => {
+// Los números de entrenador, medalla y lugar son los del juego del locke. donde: casilla de cada icono, 12 de 40×30 por fila
+for (const { id, juego, eventos, filas, donde } of [
+  { id: 'bw', juego: 'Negro/Blanco', eventos: [['objeto', { objeto: 548, cantidad: 1, comprado: false, lugar: 14 }], ['combate', { entrenadores: [53], rivales: [{ especie: 501, nivel: 5 }], lugar: 4 }],
+    ['combate_fin', { resultado: 'perdido', entrenadores: [53], lugar: 4 }], ['combate_fin', { resultado: 'ganado', entrenadores: [11], lugar: 14 }], ['medalla', { total: 1, nuevas: [16], lugar: 14 }]],
+  filas: [/Objeto nuevo.*G\. Fuego.*Ruta 1/, /Combate con entrenador.*Rival Cheren en Pueblo Arcilla: Oshawott 5/, /Fin del combate.*Lo pierde.*Rival Cheren/, /Combate con líder.*Lo gana.*Líder Zeo/, /Medalla Trío\. Ya tiene 1/],
+  donde: [[/G\. Fuego/, 'objeto-i', '-320px -1350px'], [/Medalla Trío/, 'medalla-i', '-160px -30px'], [/Rival Cheren en/, 'entrenador-i', '-200px -120px'], [/Líder Zeo/, 'entrenador-i', '-360px -60px']] },
+  { id: 'b2w2', juego: 'Negro 2/Blanco 2', eventos: [['objeto', { objeto: 638, cantidad: 1, comprado: false, lugar: 124 }], ['combate', { entrenadores: [162], rivales: [{ especie: 501, nivel: 5 }], lugar: 117 }],
+    ['combate_fin', { resultado: 'ganado', entrenadores: [156], lugar: 117 }], ['medalla', { total: 8, nuevas: [31], lugar: 117 }]],
+  filas: [/Objeto nuevo.*Espejo Veraz.*Ruta 19/, /Combate con entrenador.*Rival Matís en Ciudad Engobe: Oshawott 5/, /Combate con líder.*Lo gana.*Líder Cheren/, /Medalla Ola\. Ya tiene 8/],
+  donde: [[/Medalla Ola/, 'medalla-i', '-280px -60px'], [/Rival Matís en/, 'entrenador-i', '-440px -120px'], [/Líder Cheren/, 'entrenador-i', '-280px -120px']] }
+]) test(`en ${juego} el registro dice la ruta, el objeto, la medalla y contra quién se lucha`, async ({ page }) => {
   await jugar(page);
-  await page.evaluate(async () => {
-    const { llamar, sb } = await import('/js/api.js'), { crearPar } = await import('/js/nucleo/cifrado.js'), rom = (await sb.from('config').select('*').single()).data.rom_sha256;
-    const p = await llamar('iniciar', { rom, publica: (await crearPar()).publica }), e = (tipo, datos) => ({ uid: crypto.randomUUID(), tipo, datos: { gen: 5, ...datos }, momento: new Date().toISOString() });
-    await llamar('latido', { sesion: p.sesion, eventos: [
-      e('objeto', { objeto: 548, cantidad: 1, comprado: false, lugar: 14 }),
-      e('combate', { entrenadores: [53], rivales: [{ especie: 501, nivel: 5 }], lugar: 4 }), e('combate_fin', { resultado: 'perdido', entrenadores: [53], lugar: 4 }),
-      e('combate_fin', { resultado: 'ganado', entrenadores: [11], lugar: 14 }), e('medalla', { total: 1, nuevas: [16], lugar: 14 })] });
-  });
+  await page.evaluate(async ({ id, eventos }) => {
+    const { llamar, sb } = await import('/js/api.js'), { transaccion } = await import('/js/prueba/falso.js'), { crearPar } = await import('/js/nucleo/cifrado.js'), rom = (await sb.from('config').select('*').single()).data.rom_sha256;
+    await transaccion(d => { d.config[0].perfil = id; });
+    const p = await llamar('iniciar', { rom, publica: (await crearPar()).publica });
+    await llamar('latido', { sesion: p.sesion, eventos: eventos.map(([tipo, datos]) => ({ uid: crypto.randomUUID(), tipo, datos: { gen: 5, ...datos }, momento: new Date().toISOString() })) });
+  }, { id, eventos });
   await page.goto('/admin.html');
-  for (const t of [/Objeto nuevo.*G\. Fuego.*Ruta 1/, /Combate con entrenador.*Rival Cheren en Pueblo Arcilla: Oshawott 5/, /Fin del combate.*Lo pierde.*Rival Cheren/, /Combate con líder.*Lo gana.*Líder Zeo/, /Medalla Trío\. Ya tiene 1/])
-    await expect(page.getByRole('row', { name: t })).toBeVisible();
-  // 12 casillas de 40×30 por fila: objeto 548, medalla 16 y puestos 53 y 33 de la lista de entrenadores
-  for (const [t, clase, donde] of [[/G\. Fuego/, 'objeto-i', '-320px -1350px'], [/Medalla Trío/, 'medalla-i', '-160px -30px'], [/Rival Cheren en/, 'entrenador-i', '-200px -120px'], [/Líder Zeo/, 'entrenador-i', '-360px -60px']])
-    expect(await posicion(page.getByRole('row', { name: t }).locator('.' + clase))).toBe(donde);
-  if (process.env.CAPTURAS) for (const [n, w, a] of [['esc', 1280, 760], ['mov', 390, 844]]) { await page.setViewportSize({ width: w, height: a }); await page.screenshot({ path: `${process.env.CAPTURAS}/bw-${n}.png`, fullPage: true }); }
+  for (const t of filas) await expect(page.getByRole('row', { name: t })).toBeVisible();
+  for (const [t, clase, sitio] of donde) expect(await posicion(page.getByRole('row', { name: t }).locator('.' + clase))).toBe(sitio);
+  if (process.env.CAPTURAS) for (const [n, w, a] of [['esc', 1280, 760], ['mov', 390, 844]]) { await page.setViewportSize({ width: w, height: a }); await page.screenshot({ path: `${process.env.CAPTURAS}/${id}-${n}.png`, fullPage: true }); }
 });
 
 test('las reglas de captura: el repetido gasta la ruta solo si se captura, y se marca la captura que no contaba', async ({ page }) => {

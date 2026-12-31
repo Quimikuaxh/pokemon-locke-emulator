@@ -2,6 +2,7 @@
 import { ESPECIES, HABILIDADES, NATURALEZAS, OBJETOS, LUGARES4, LUGARES5 } from './datos.js';
 import { OBJETOS_BW } from './datos-bw.js';
 import { LETRAS4 } from './datos-editor.js';
+import { JUEGOS } from './juegos/index.js';
 
 // ORDEN[s] = qué bloque (A=0…D=3) hay en cada posición
 const ORDEN = ['ABCD','ABDC','ACBD','ACDB','ADBC','ADCB','BACD','BADC','BCAD','BCDA','BDAC','BDCA',
@@ -121,9 +122,8 @@ function estadoEquipo(b, o, pid, claro) {
 export const nombreEspecie = n => ESPECIES[n] || `Pokémon n.º ${n}`;
 export const nombreHabilidad = n => HABILIDADES[n] || `Habilidad n.º ${n}`;
 export const nombreNaturaleza = n => NATURALEZAS[n] || '—';
-// La lista es la de Negro 2/Blanco 2, donde el 36 pasó a ser el PWT. Es el único que cambia de nombre
-const L5 = { ...LUGARES5, 36: LUGARES5[84] };
-export const nombreLugar = (n, gen) => (n ? (gen === 5 ? L5 : LUGARES4)[n] || `Lugar n.º ${n}` : null);
+/** perfil: el juego, por si alguno llama de otra forma a un lugar. */
+export const nombreLugar = (n, gen, perfil) => (n ? (gen === 5 ? LUGARES5 : LUGARES4)[JUEGOS[perfil]?.lugares?.[n] ?? n] || `Lugar n.º ${n}` : null);
 const MO4 = { 426: 'MO07', 427: 'MO08' };   // solo en 4.ª generación; en la lista de nombres vienen vacías
 export const nombreObjeto = n => MO4[n] || OBJETOS[n] || OBJETOS_BW[n] || `Objeto n.º ${n}`;
 export const esBall = n => (n >= 1 && n <= 16) || (n >= 492 && n <= 500) || n === 576;

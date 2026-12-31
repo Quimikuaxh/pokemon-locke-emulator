@@ -17,11 +17,255 @@ var SALVAJES_HGSS = [7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 2
 // docs/js/nucleo/datos-bw.js
 var MAPAS_BW = [50, 50, 50, 50, 50, 50, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 108, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 109, 46, 8, 8, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 47, 47, 47, 47, 47, 47, 47, 47, 47, 48, 48, 49, 49, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 110, 110, 110, 9, 9, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 111, 111, 111, 13, 13, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 52, 52, 52, 0, 0, 32, 32, 33, 33, 55, 34, 34, 115, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 36, 36, 36, 37, 37, 37, 37, 38, 38, 38, 38, 38, 38, 38, 39, 39, 39, 39, 39, 39, 39, 39, 39, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 73, 61, 61, 61, 61, 61, 62, 62, 62, 63, 63, 71, 116, 116, 116, 116, 116, 116, 116, 116, 64, 114, 114, 114, 65, 66, 67, 67, 67, 67, 67, 67, 67, 67, 68, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 69, 75, 75, 75, 75, 75, 75, 75, 75, 75, 76, 77, 78, 79, 80, 83, 82, 84, 85, 86, 87, 88, 89, 90, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 14, 115, 15, 106, 16, 16, 16, 53, 53, 17, 17, 17, 18, 18, 19, 19, 54, 54, 74, 19, 20, 56, 56, 56, 56, 56, 20, 20, 21, 57, 114, 22, 114, 58, 58, 59, 59, 59, 23, 23, 23, 23, 23, 23, 23, 23, 23, 23, 24, 114, 24, 25, 114, 26, 26, 107, 26, 27, 112, 70, 70, 28, 112, 114, 60, 28, 29, 114, 72, 72, 31, 31, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 41, 41, 41, 41, 41, 41, 42, 42, 42, 42, 42, 42, 43, 43, 43, 43, 0, 30, 51, 51, 51];
 var SALVAJES_BW = [113, 152, 154, 155, 157, 158, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 195, 196, 197, 200, 201, 202, 203, 205, 206, 207, 208, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 234, 238, 255, 317, 319, 321, 324, 325, 326, 329, 331, 333, 334, 335, 337, 339, 340, 341, 342, 345, 346, 348, 352, 353, 354, 355, 358, 365, 368, 370, 374, 376, 378, 383, 385, 387];
-var OBJETOS_BW = { "537": "Escama Bella", "538": "Mineral Evol", "539": "Piedra Pómez", "540": "Cas. Dentado", "541": "Globo Helio", "542": "Tarjeta Roja", "543": "Blanco", "544": "Ban. Atadura", "545": "Tubérculo", "546": "Pila", "547": "Botón Escape", "548": "G. Fuego", "549": "G. Agua", "550": "G. Eléctrica", "551": "G. Planta", "552": "G. Hielo", "553": "G. Lucha", "554": "G. Veneno", "555": "G. Tierra", "556": "G. Voladora", "557": "G. Psíquica", "558": "G. Bicho", "559": "G. Roca", "560": "G. Fantasma", "561": "G. Dragón", "562": "G. Siniestra", "563": "G. Acero", "564": "G. Normal", "565": "P. Vigor", "566": "P. Músculo", "567": "P. Aguante", "568": "P. Intelecto", "569": "P. Mente", "570": "P. Ímpetu", "571": "P. Bella", "572": "Fósil Tapa", "573": "Fósil Pluma", "574": "T. Libertad", "575": "Regalosfera", "576": "Ensueño Ball", "577": "Pokéseñuelo", "578": "Neceser", "579": "Crán. Dragón", "580": "Seta Aroma", "581": "Maxipepita", "582": "Sarta Perlas", "583": "Frag. Cometa", "584": "Real Cobre", "585": "Real Plata", "586": "Real Oro", "587": "Ánfora", "588": "Brazal", "589": "Efi. Antigua", "590": "Cor. Antigua", "591": "Porcehelado", "592": "Directo 2", "593": "Veloc. X 2", "594": "Especial X 2", "595": "D. Esp. X 2", "596": "Defensa X 2", "597": "Ataque X 2", "598": "Prec. X 2", "599": "Veloc. X 3", "600": "Especial X 3", "601": "D. Esp. X 3", "602": "Defensa X 3", "603": "Ataque X 3", "604": "Prec. X 3", "605": "Veloc. X 6", "606": "Especial X 6", "607": "D. Esp. X 6", "608": "Defensa X 6", "609": "Ataque X 6", "610": "Prec. X 6", "611": "Habilitador", "612": "Tiraobjeto", "613": "Activaobjeto", "614": "Quitaestado", "615": "Directo 3", "616": "Orbe Claro", "617": "Orbe Oscuro", "618": "MT93", "619": "MT94", "620": "MT95", "621": "Videomisor", "623": "Envío 1", "624": "Envío 2", "625": "Envío 3", "626": "Videomisor" };
+var MAPAS_B2W2 = [50, 50, 50, 50, 50, 50, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 108, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 109, 46, 8, 8, 8, 8, 148, 8, 8, 8, 8, 9, 9, 9, 9, 47, 47, 47, 47, 47, 47, 47, 47, 47, 48, 48, 49, 49, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 110, 110, 110, 9, 9, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 111, 111, 111, 13, 13, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 52, 52, 52, 0, 0, 32, 32, 33, 33, 55, 34, 34, 115, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 36, 36, 36, 37, 37, 37, 37, 38, 38, 38, 38, 38, 38, 38, 39, 39, 39, 39, 39, 39, 39, 39, 39, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 73, 61, 61, 61, 61, 61, 62, 62, 62, 63, 63, 71, 116, 116, 116, 116, 116, 116, 116, 116, 64, 114, 114, 114, 65, 66, 67, 67, 67, 67, 67, 67, 67, 67, 68, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 69, 75, 75, 75, 75, 75, 75, 75, 75, 75, 76, 77, 78, 79, 80, 83, 82, 84, 85, 86, 87, 88, 89, 90, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 14, 115, 15, 106, 16, 16, 16, 53, 53, 17, 17, 17, 18, 18, 19, 19, 54, 54, 74, 19, 20, 56, 56, 56, 56, 56, 20, 20, 21, 57, 114, 22, 114, 58, 58, 59, 59, 59, 23, 23, 23, 23, 23, 23, 23, 23, 23, 23, 24, 114, 24, 25, 114, 26, 26, 107, 26, 27, 112, 70, 70, 28, 112, 114, 60, 28, 29, 114, 72, 72, 31, 31, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 41, 41, 41, 41, 41, 41, 42, 42, 114, 42, 42, 42, 43, 43, 43, 43, 0, 30, 51, 51, 51, 117, 117, 117, 117, 117, 117, 117, 117, 117, 117, 124, 146, 122, 122, 122, 122, 122, 130, 130, 125, 145, 118, 118, 118, 118, 118, 145, 118, 118, 131, 131, 123, 123, 123, 132, 133, 126, 144, 119, 119, 119, 119, 119, 119, 114, 119, 119, 127, 128, 128, 128, 139, 140, 139, 140, 139, 140, 140, 139, 140, 139, 8, 117, 121, 121, 139, 140, 8, 129, 129, 129, 129, 129, 8, 8, 118, 136, 136, 136, 137, 137, 137, 38, 133, 133, 133, 133, 133, 141, 141, 142, 143, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 132, 132, 132, 132, 132, 132, 132, 132, 132, 132, 132, 132, 10, 10, 10, 10, 10, 10, 10, 10, 17, 135, 135, 135, 135, 135, 135, 135, 135, 135, 135, 135, 135, 135, 149, 120, 120, 120, 133, 133, 133, 133, 134, 120, 135, 135, 135, 135, 135, 135, 135, 135, 135, 147, 9, 120, 134, 134, 134, 134, 134, 134, 134, 134, 134, 134, 6, 7, 42, 122, 13, 134, 10, 61, 67, 49, 37, 123, 149, 149, 150, 151, 152, 153];
+var SALVAJES_B2W2 = [113, 152, 154, 155, 157, 158, 160, 161, 175, 176, 178, 180, 181, 182, 195, 196, 197, 200, 201, 202, 203, 205, 206, 207, 208, 228, 230, 231, 232, 233, 234, 238, 255, 317, 319, 321, 324, 325, 326, 329, 331, 333, 334, 335, 337, 339, 340, 341, 342, 345, 346, 348, 365, 368, 370, 374, 376, 378, 383, 385, 387, 437, 445, 446, 456, 457, 461, 462, 474, 475, 495, 496, 497, 498, 499, 500, 503, 504, 505, 506, 507, 508, 510, 511, 512, 513, 514, 515, 516, 531, 532, 533, 534, 535, 536, 537, 538, 539, 540, 541, 542, 551, 565, 569, 570, 571, 572, 584, 587, 588, 589, 590, 591, 592, 593, 594, 595, 596, 609, 610, 611, 612, 613];
+var OBJETOS_BW = { "537": "Escama Bella", "538": "Mineral Evol", "539": "Piedra Pómez", "540": "Cas. Dentado", "541": "Globo Helio", "542": "Tarjeta Roja", "543": "Blanco", "544": "Ban. Atadura", "545": "Tubérculo", "546": "Pila", "547": "Botón Escape", "548": "G. Fuego", "549": "G. Agua", "550": "G. Eléctrica", "551": "G. Planta", "552": "G. Hielo", "553": "G. Lucha", "554": "G. Veneno", "555": "G. Tierra", "556": "G. Voladora", "557": "G. Psíquica", "558": "G. Bicho", "559": "G. Roca", "560": "G. Fantasma", "561": "G. Dragón", "562": "G. Siniestra", "563": "G. Acero", "564": "G. Normal", "565": "P. Vigor", "566": "P. Músculo", "567": "P. Aguante", "568": "P. Intelecto", "569": "P. Mente", "570": "P. Ímpetu", "571": "P. Bella", "572": "Fósil Tapa", "573": "Fósil Pluma", "574": "T. Libertad", "575": "Regalosfera", "576": "Ensueño Ball", "577": "Pokéseñuelo", "578": "Neceser", "579": "Crán. Dragón", "580": "Seta Aroma", "581": "Maxipepita", "582": "Sarta Perlas", "583": "Frag. Cometa", "584": "Real Cobre", "585": "Real Plata", "586": "Real Oro", "587": "Ánfora", "588": "Brazal", "589": "Efi. Antigua", "590": "Cor. Antigua", "591": "Porcehelado", "592": "Directo 2", "593": "Veloc. X 2", "594": "Especial X 2", "595": "D. Esp. X 2", "596": "Defensa X 2", "597": "Ataque X 2", "598": "Prec. X 2", "599": "Veloc. X 3", "600": "Especial X 3", "601": "D. Esp. X 3", "602": "Defensa X 3", "603": "Ataque X 3", "604": "Prec. X 3", "605": "Veloc. X 6", "606": "Especial X 6", "607": "D. Esp. X 6", "608": "Defensa X 6", "609": "Ataque X 6", "610": "Prec. X 6", "611": "Habilitador", "612": "Tiraobjeto", "613": "Activaobjeto", "614": "Quitaestado", "615": "Directo 3", "616": "Orbe Claro", "617": "Orbe Oscuro", "618": "MT93", "619": "MT94", "620": "MT95", "621": "Videomisor", "623": "Envío 1", "624": "Envío 2", "625": "Envío 3", "626": "Videomisor", "627": "C. Insignias", "628": "Punta ADN", "629": "Punta ADN", "630": "Pase", "631": "Amuleto Oval", "632": "Amuleto Iris", "633": "Tarj. Plasma", "634": "Pañ. Sucio", "635": "Acromáquina", "636": "Obj. Perdido", "637": "Obj. Perdido", "638": "Espejo Veraz" };
 
 // docs/js/nucleo/datos-editor.js
 var ATAQUES = ["", "Destructor", "Golpe Kárate", "Doble Bofetón", "Puño Cometa", "Megapuño", "Día de Pago", "Puño Fuego", "Puño Hielo", "Puño Trueno", "Arañazo", "Agarre", "Guillotina", "Viento Cortante", "Danza Espada", "Corte", "Tornado", "Ataque Ala", "Remolino", "Vuelo", "Atadura", "Atizar", "Látigo Cepa", "Pisotón", "Doble Patada", "Megapatada", "Patada Salto", "Patada Giro", "Ataque Arena", "Golpe Cabeza", "Cornada", "Ataque Furia", "Perforador", "Placaje", "Golpe Cuerpo", "Constricción", "Derribo", "Saña", "Doble Filo", "Agitacola", "Picotazo Veneno", "Doble Ataque", "Pin Misil", "Malicioso", "Mordisco", "Gruñido", "Rugido", "Canto", "Supersónico", "Bomba Sónica", "Anulación", "Ácido", "Ascuas", "Lanzallamas", "Neblina", "Pistola Agua", "Hidrobomba", "Surf", "Rayo Hielo", "Ventisca", "Psicorrayo", "Rayo Burbuja", "Rayo Aurora", "Hiperrayo", "Picotazo", "Pico Taladro", "Sumisión", "Patada Baja", "Contraataque", "Sísmico", "Fuerza", "Absorber", "Megaagotar", "Drenadoras", "Desarrollo", "Hoja Afilada", "Rayo Solar", "Polvo Veneno", "Paralizador", "Somnífero", "Danza Pétalo", "Disparo Demora", "Furia Dragón", "Giro Fuego", "Impactrueno", "Rayo", "Onda Trueno", "Trueno", "Lanzarrocas", "Terremoto", "Fisura", "Excavar", "Tóxico", "Confusión", "Psíquico", "Hipnosis", "Meditación", "Agilidad", "Ataque Rápido", "Furia", "Teletransporte", "Tinieblas", "Mimético", "Chirrido", "Doble Equipo", "Recuperación", "Fortaleza", "Reducción", "Pantalla de Humo", "Rayo Confuso", "Refugio", "Rizo Defensa", "Barrera", "Pantalla de Luz", "Niebla", "Reflejo", "Foco Energía", "Venganza", "Metrónomo", "Espejo", "Autodestrucción", "Bomba Huevo", "Lengüetazo", "Polución", "Residuos", "Hueso Palo", "Llamarada", "Cascada", "Tenaza", "Meteoros", "Cabezazo", "Clavo Cañón", "Restricción", "Amnesia", "Kinético", "Ovocuración", "Pat. Salto Alta", "Deslumbrar", "Comesueños", "Gas Venenoso", "Bombardeo", "Chupavidas", "Beso Amoroso", "Ataque Aéreo", "Transformación", "Burbuja", "Puño Mareo", "Espora", "Destello", "Psicoonda", "Salpicadura", "Armadura Ácida", "Martillazo", "Explosión", "Golpes Furia", "Huesomerang", "Descanso", "Avalancha", "Hipercolmillo", "Afilar", "Conversión", "Triataque", "Superdiente", "Cuchillada", "Sustituto", "Forcejeo", "Esquema", "Triple Patada", "Ladrón", "Telaraña", "Telépata", "Pesadilla", "Rueda Fuego", "Ronquido", "Maldición", "Azote", "Conversión 2", "Aerochorro", "Esporagodón", "Inversión", "Rencor", "Nieve Polvo", "Protección", "Ultrapuño", "Cara Susto", "Finta", "Beso Dulce", "Tambor", "Bomba Lodo", "Bofetón Lodo", "Pulpocañón", "Púas", "Electrocañón", "Profecía", "Mismo Destino", "Canto Mortal", "Viento Hielo", "Detección", "Ataque Óseo", "Fijar Blanco", "Enfado", "Tormenta Arena", "Gigadrenado", "Aguante", "Encanto", "Rodar", "Falso Tortazo", "Contoneo", "Batido", "Chispa", "Corte Furia", "Ala de Acero", "Mal de Ojo", "Atracción", "Sonámbulo", "Cascabel Cura", "Retribución", "Presente", "Frustración", "Velo Sagrado", "Divide Dolor", "Fuego Sagrado", "Magnitud", "Puño Dinámico", "Megacuerno", "Dragoaliento", "Relevo", "Otra Vez", "Persecución", "Giro Rápido", "Dulce Aroma", "Cola Férrea", "Garra Metal", "Llave Vital", "Sol Matinal", "Fotosíntesis", "Luz Lunar", "Poder Oculto", "Tajo Cruzado", "Ciclón", "Danza Lluvia", "Día Soleado", "Triturar", "Manto Espejo", "Autosugestión", "Veloc. Extrema", "Poder Pasado", "Bola Sombra", "Premonición", "Golpe Roca", "Torbellino", "Paliza", "Sorpresa", "Alboroto", "Reserva", "Escupir", "Tragar", "Onda Ígnea", "Granizo", "Tormento", "Camelo", "Fuego Fatuo", "Legado", "Imagen", "Puño Certero", "Estímulo", "Señuelo", "Adaptación", "Carga", "Mofa", "Refuerzo", "Truco", "Imitación", "Deseo", "Ayuda", "Arraigo", "Fuerza Bruta", "Capa Mágica", "Reciclaje", "Desquite", "Demolición", "Bostezo", "Desarme", "Esfuerzo", "Estallido", "Intercambio", "Sellar", "Alivio", "Rabia", "Robo", "Daño Secreto", "Buceo", "Empujón", "Camuflaje", "Luminicola", "Resplandor", "Bola Neblina", "Danza Pluma", "Danza Caos", "Patada Ígnea", "Chapoteo Lodo", "Bola Hielo", "Brazo Pincho", "Relajo", "Vozarrón", "Colmillo Veneno", "Garra Brutal", "Anillo Ígneo", "Hidrocañón", "Puño Meteoro", "Impresionar", "Meteorobola", "Aromaterapia", "Llanto Falso", "Aire Afilado", "Sofoco", "Rastreo", "Tumba Rocas", "Viento Plata", "Eco Metálico", "Silbato", "Cosquillas", "Masa Cósmica", "Salpicar", "Rayo Señal", "Puño Sombra", "Paranormal", "Gancho Alto", "Bucle Arena", "Frío Polar", "Agua Lodosa", "Semilladora", "Golpe Aéreo", "Carámbano", "Defensa Férrea", "Bloqueo", "Aullido", "Garra Dragón", "Planta Feroz", "Corpulencia", "Bote", "Disparo Lodo", "Cola Veneno", "Antojo", "Placaje Eléc", "Hoja Mágica", "Hidrochorro", "Paz Mental", "Hoja Aguda", "Danza Dragón", "Pedrada", "Onda Voltio", "Hidropulso", "Deseo Oculto", "Psicoataque", "Respiro", "Gravedad", "Gran Ojo", "Espabila", "Machada", "Giro Bola", "Deseo Cura", "Salmuera", "Don Natural", "Amago", "Picoteo", "Viento Afín", "Acupresión", "Represión Metal", "Ida y Vuelta", "A Bocajarro", "Vendetta", "Buena Baza", "Embargo", "Lanzamiento", "Psicocambio", "As Oculto", "Anticura", "Estrujón", "Truco Fuerza", "Bilis", "Conjuro", "Yo Primero", "Copión", "Cambiafuerza", "Cambiadefensa", "Castigo", "Última Baza", "Abatidoras", "Golpe Bajo", "Púas Tóxicas", "Cambiaalmas", "Acua Aro", "Levitón", "Envite Ígneo", "Palmeo", "Esfera Aural", "Pulimento", "Puya Nociva", "Pulso Umbrío", "Tajo Umbrío", "Acua Cola", "Bomba Germen", "Tajo Aéreo", "Tijera X", "Zumbido", "Pulso Dragón", "Carga Dragón", "Joya de Luz", "Puño Drenaje", "Onda Vacío", "Onda Certera", "Energibola", "Pájaro Osado", "Tierra Viva", "Trapicheo", "Gigaimpacto", "Maquinación", "Puño Bala", "Alud", "Esquirla Helada", "Garra Umbría", "Colmillo Rayo", "Colmillo Hielo", "Colmillo Ígneo", "Sombra Vil", "Bomba Fango", "Psicocorte", "Cabezazo Zen", "Disparo Espejo", "Cañón Resplandor", "Treparrocas", "Despejar", "Espacio Raro", "Cometa Draco", "Chispazo", "Humareda", "Lluevehojas", "Latigazo", "Romperrocas", "Veneno X", "Lanzamugre", "Cabeza de Hierro", "Bomba Imán", "Roca Afilada", "Seducción", "Trampa Rocas", "Hierba Lazo", "Cháchara", "Sentencia", "Picadura", "Rayo Carga", "Mazazo", "Acua Jet", "Al Ataque", "A Defender", "Auxilio", "Testarazo", "Doble Golpe", "Distorsión", "Corte Vacío", "Danza Lunar", "Agarrón", "Lluvia Ígnea", "Brecha Negra", "Fulgor Semilla", "Viento Aciago", "Golpe Umbrío", "Afilagarras", "Vasta Guardia", "Isoguardia", "Isofuerza", "Zona Extraña", "Psicocarga", "Carga Tóxica", "Aligerar", "Polvo Ira", "Telequinesis", "Zona Mágica", "Antiaéreo", "Llave Corsé", "Pirotecnia", "Onda Tóxica", "Danza Aleteo", "Cuerpo Pesado", "Sincrorruido", "Bola Voltio", "Empapar", "Nitrocarga", "Enrosque", "Puntapié", "Bomba Ácida", "Juego Sucio", "Onda Simple", "Danza Amiga", "Cede Paso", "Canon", "Eco Voz", "Guardia Baja", "Niebla Clara", "Poder Reserva", "Anticipo", "Cambio de Banda", "Escaldar", "Rompecoraza", "Pulso Cura", "Infortunio", "Caída Libre", "Cambio de Marcha", "Llave Giro", "Calcinación", "Último Lugar", "Acróbata", "Clonatipo", "Represalia", "Sacrificio", "Ofrenda", "Infierno", "Voto Agua", "Voto Fuego", "Voto Planta", "Voltiocambio", "Estoicismo", "Terratemblor", "Vaho Gélido", "Cola Dragón", "Avivar", "Electrotela", "Voltio Cruel", "Taladradora", "Golpe Bis", "Arrumaco", "Asta Drenaje", "Espada Santa", "Concha Filo", "Golpe Calor", "Ciclón de Hojas", "Rodillo de Púas", "Rizo Algodón", "Pulso Noche", "Onda Mental", "Plumerazo", "Vendaval", "Ariete", "Rueda Doble", "Bomba Ígnea", "Tecno Shock", "Canto Arcaico", "Sable Místico", "Mundo Gélido", "Ataque Fulgor", "Llama Azul", "Danza Llama", "Rayo Gélido", "Llama Gélida", "Alarido", "Chuzos", "V de Fuego", "Llama Fusión", "Rayo Fusión"];
 var LETRAS4 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿŒœŞşªº���$¡¿!?,.�･/‘'“”„«»()♂♀+-*#=&~:;����������@�%����������� ���������°�＿��";
+
+// docs/js/nucleo/juegos/dp.js
+var dp_default = {
+  nombre: "Diamante / Perla",
+  gen: 4,
+  codigos: ["ADA", "APA"],
+  partida: { general: 49408, pie: 20, alm: 49408, almTam: 74208, cajas: 4, cajaTam: 4080, nCajas: 18, ent: 100, equipo: 152, mapa: 4664, x: 4672, y: 4676, medallasMax: 8, mochila: [1572, 476] },
+  rutas: MAPAS_PT,
+  salvajes: null,
+  lugares: null,
+  vencidos: null,
+  rivales: null,
+  entrenadores: null,
+  medallas: null,
+  pasos: null,
+  rom: null,
+  mochila: null
+};
+
+// docs/js/nucleo/juegos/pt.js
+var pt_default = {
+  nombre: "Platino",
+  gen: 4,
+  codigos: ["CPU"],
+  partida: { general: 53036, pie: 20, alm: 53036, almTam: 74212, cajas: 4, cajaTam: 4080, nCajas: 18, ent: 104, equipo: 160, mapa: 4736, x: 4744, y: 4748, medallasMax: 8, mochila: [1584, 476] },
+  rutas: MAPAS_PT,
+  salvajes: null,
+  lugares: null,
+  vencidos: null,
+  rivales: null,
+  entrenadores: null,
+  medallas: null,
+  pasos: null,
+  rom: null,
+  mochila: null
+};
+
+// docs/js/nucleo/datos-premios.js
+var BOLSILLOS4 = { "0": [[68, 136], [213, 327], [428, 428], [485, 491], [505, 531]], "1": [[17, 54]], "2": [[1, 16], [492, 500]], "3": [[328, 427]], "4": [[149, 212]], "5": [[137, 148]], "6": [[55, 67]], "7": [[429, 484], [501, 504], [532, 536]] };
+var BOLSILLOS5 = { "0": [[1, 16], [55, 133], [135, 148], [213, 327], [426, 427], [485, 500], [505, 531], [537, 564], [571, 573], [575, 577], [580, 590], [592, 615]], "1": [[17, 54], [134, 134], [504, 504], [565, 570], [591, 591]], "2": [[328, 425], [618, 620]], "3": [[149, 212]], "4": [[428, 484], [501, 503], [532, 536], [574, 574], [578, 579], [616, 617], [621, 626]] };
+var BOLSILLOS5B = { "0": [[1, 16], [55, 133], [135, 148], [213, 327], [426, 427], [485, 500], [505, 531], [537, 564], [571, 573], [575, 577], [580, 590], [592, 615]], "1": [[17, 54], [134, 134], [504, 504], [565, 570], [591, 591]], "2": [[328, 425], [618, 620]], "3": [[149, 212]], "4": [[428, 484], [501, 503], [532, 536], [574, 574], [578, 579], [616, 617], [621, 638]] };
+
+// docs/js/nucleo/juegos/hgss.js
+var LIDER = "Líder";
+var ALTO = "Alto Mando";
+var EJECUTIVO = "Ejecutivo del Team Rocket";
+var hgss_default = {
+  nombre: "HeartGold / SoulSilver",
+  gen: 4,
+  codigos: ["IPK", "IPG"],
+  partida: { general: 63016, pie: 16, alm: 63232, almTam: 74512, cajas: 0, cajaTam: 4096, nCajas: 18, ent: 100, equipo: 152, mapa: 4660, x: 4668, y: 4672, medallasMax: 16, mochila: [1604, 486] },
+  rutas: MAPAS_HGSS,
+  salvajes: SALVAJES_HGSS,
+  lugares: null,
+  vencidos: [4292 * 8 + 1360, 738],
+  rivales: "hgss",
+  // Lista de pret/pokeheartgold, comprobada con la ROM de Sacred Gold: conserva los números salvo el 2 y el 3, que en HeartGold son del rival y ahí son
+  // reclutas, y por eso no están. Los de Giovanni, Máximo, Cintia, Lira y Eco, y los que siguen a cada ejecutivo, solo los usa el hack.
+  entrenadores: [
+    [LIDER, "Pegaso", 20, 712],
+    [LIDER, "Antón", 21, 713],
+    [LIDER, "Blanca", 30, 714],
+    [LIDER, "Morti", 31, 715],
+    [LIDER, "Fredo", 32, 716],
+    [LIDER, "Yasmina", 33, 717],
+    [LIDER, "Aníbal", 34, 718],
+    [LIDER, "Débora", 35, 719, 734],
+    [LIDER, "Brock", 253, 720],
+    [LIDER, "Misty", 254, 721],
+    [LIDER, "Lt. Surge", 255, 722],
+    [LIDER, "Erika", 256, 723],
+    [LIDER, "Sachiko", 257, 724],
+    [LIDER, "Sabrina", 258, 725],
+    [LIDER, "Blaine", 259, 726],
+    [LIDER, "Azul", 261, 727],
+    [ALTO, "Mento", 245, 702],
+    [ALTO, "Koga", 247, 703],
+    [ALTO, "Bruno", 418, 704],
+    [ALTO, "Karen", 246, 705],
+    ["Campeón", "Lance", 244, 701, 733],
+    ["Entrenador", "Lance", 675],
+    ["Entrenador", "Rojo", 260],
+    ["Jefe del Team Rocket", "Giovanni", 700, 477],
+    [EJECUTIVO, "Atenea", 478, 479, 107, 475],
+    [EJECUTIVO, "Atlas", 485, 170, 476],
+    [EJECUTIVO, "Protón", 486, 706, 473],
+    [EJECUTIVO, "Petrel", 487, 488, 171, 474],
+    ["Rival", "Plata", 1, ...Array.from({ length: 10 }, (_, i) => 263 + i), 285, 286, 287, 288, 289, 489, 490, 491],
+    ["Campeón", "Máximo", 521],
+    ["Campeona", "Cintia", 526],
+    ["Entrenadora", "Lira", 11, 532],
+    ["Entrenador", "Eco", 19, 531]
+  ],
+  medallas: {
+    primera: 0,
+    de: [20, 21, 30, 31, 34, 33, 32, 35, 253, 254, 255, 256, 257, 258, 259, 261],
+    comparten: {},
+    nombres: ["Céfiro", "Colmena", "Planicie", "Niebla", "Tormenta", "Mineral", "Glaciar", "Dragón", "Roca", "Cascada", "Trueno", "Arcoíris", "Alma", "Pantano", "Volcán", "Tierra"]
+  },
+  pasos: [[20], [21], [30], [31], [32, 33, 34], [35], [245], [247], [418], [246], [244], [253, 254, 255, 256, 257, 258, 259], [261]],
+  rom: { especies: "a/0/0/2", movs: "a/0/1/1", pp: 6, nivel: "a/0/3/3", textos: "a/0/2/7", entrenadores: "a/0/5/5", equipos: "a/0/5/6" },
+  mochila: {
+    bolsillos: BOLSILLOS4,
+    premios: { 0: [0, 165], 3: [215, 101], 1: [328, 40], 4: [368, 64], 2: [432, 24], 6: [456, 30] },
+    editor: { 7: [165, 50], 5: [316, 12] },
+    nombres: { 0: "Objetos", 1: "Medicinas", 2: "Poké Balls", 3: "MT y MO", 4: "Bayas", 5: "Cartas", 6: "Objetos de combate", 7: "Objetos clave" },
+    clave: 7,
+    mt: 3,
+    maxMt: 99,
+    mo: [420, 427],
+    sinMo: [],
+    sumas: null
+  }
+};
+
+// docs/js/nucleo/juegos/bw.js
+var LIDER2 = "Líder";
+var ALTO2 = "Alto Mando";
+var PLASMA = "del Equipo Plasma";
+var EVENTOS = 131964 * 8;
+var bw_default = {
+  nombre: "Negro / Blanco",
+  gen: 5,
+  codigos: ["IRB", "IRA"],
+  partida: { ranura: 147456, sumas: 147200, sumasTam: 140, ent: 103424, equipo: 101896, cajasDe: 1024, medallas: 135684, medallasMax: 8, mapa: 103684, pasos: 103804, dinero: 135680, mochila: [99328, 614], liga: EVENTOS + 2400 },
+  // La lista de lugares es la de Negro 2/Blanco 2, donde el 36 pasó a ser el PWT. Es el único que cambia de nombre
+  rutas: MAPAS_BW,
+  salvajes: SALVAJES_BW,
+  lugares: { 36: 84 },
+  vencidos: [EVENTOS + 1420, 616],
+  rivales: "gen5",
+  clases: 105,
+  // Sacados de la ROM con herramientas/generar-datos-bw.py. Randomizar no cambia los números.
+  entrenadores: [
+    [LIDER2, "Zeo", 11],
+    [LIDER2, "Millo", 12],
+    [LIDER2, "Maíz", 13],
+    [LIDER2, "Aloe", 21],
+    [LIDER2, "Camus", 22],
+    [LIDER2, "Camila", 23],
+    [LIDER2, "Yakón", 24],
+    [LIDER2, "Gerania", 25],
+    [LIDER2, "Junco", 131],
+    [LIDER2, "Iris", 132],
+    [LIDER2, "Lirio", 133],
+    [ALTO2, "Anís", 228, 563],
+    [ALTO2, "Lotto", 229, 564],
+    [ALTO2, "Aza", 230, 565],
+    [ALTO2, "Catleya", 231, 566],
+    ["Campeón", "Mirto", 407],
+    ["Rey " + PLASMA, "N", 64, 65, 89, 218, 586, 587],
+    ["Sabio " + PLASMA, "Ghechis", 232],
+    ["Jefe del Metro", "Fero", 406],
+    ["Jefe del Metro", "Caril", 614],
+    ["Rival", "Cheren", 53, 54, 55, 56, 57, 58, 90, 91, 92, 287, 288, 289, 403, 404, 405, 539, 540, 541, 588, 589, 590, 591, 592, 593],
+    ["Rival", "Bel", 59, 60, 61, 491, 492, 493, 494, 495, 496, 498, 499, 500, 507, 508, 509, 594, 595, 596]
+  ],
+  // La primera y la última dependen del inicial y de la versión: por ellas solas no se sabe a cuál se ganó
+  medallas: { primera: 16, de: [null, 21, 22, 23, 24, 25, 131, null], comparten: { 11: 0, 12: 0, 13: 0, 132: 7, 133: 7 }, nombres: ["Trío", "Base", "Élitro", "Voltio", "Temblor", "Jet", "Candelizo", "Leyenda"] },
+  // Acaba con N y Ghechis en vez de con el Campeón, que sale después de la liga. De los tres primeros líderes toca uno, según el inicial, y de Iris y Lirio, otro, según la versión
+  pasos: [[11, 12, 13], [21], [22], [23], [24], [25], [131], [132, 133], [228, 229, 230, 231], [64, 65, 89, 218, 586, 587, 232]],
+  rom: { especies: "a/0/1/6", movs: "a/0/2/1", pp: 5, nivel: "a/0/1/8", textos: "a/0/0/2", entrenadores: "a/0/9/2", equipos: "a/0/9/3" },
+  mochila: {
+    bolsillos: BOLSILLOS5,
+    premios: { 0: [0, 310], 2: [393, 109], 1: [502, 48], 3: [550, 64] },
+    editor: { 4: [310, 83] },
+    nombres: { 0: "Objetos", 1: "Medicinas", 2: "MT y MO", 3: "Bayas", 4: "Objetos clave" },
+    clave: 4,
+    mt: 2,
+    maxMt: 1,
+    mo: [420, 425],
+    sinMo: [426, 427],
+    sumas: [[25, 99328, 2496], [26, 101888, 1332], [52, 135680, 236]]
+  }
+};
+
+// docs/js/nucleo/juegos/b2w2.js
+var LIDER3 = "Líder";
+var ALTO3 = "Alto Mando";
+var PLASMA2 = "del Equipo Plasma";
+var EVENTOS2 = 131678 * 8;
+var b2w2_default = {
+  nombre: "Negro 2 / Blanco 2",
+  gen: 5,
+  codigos: ["IRE", "IRD"],
+  partida: { ranura: 155648, sumas: 155392, sumasTam: 148, ent: 103424, equipo: 101896, cajasDe: 1024, medallas: 135428, medallasMax: 8, mapa: 103684, pasos: 103804, dinero: 135424, mochila: [99328, 614], liga: EVENTOS2 + 2400 },
+  rutas: MAPAS_B2W2,
+  salvajes: SALVAJES_B2W2,
+  lugares: null,
+  // 1520: la función que en Negro suma 1420, y comprobado ganando a una entrenadora de la Ruta 20
+  vencidos: [EVENTOS2 + 1520, 814],
+  rivales: "gen5",
+  clases: 236,
+  // Sacados de la ROM con herramientas/generar-datos-bw.py. Los dos juegos llevan los mismos. Los números del 764 al 780 son del modo Desafío.
+  // El rival lleva el nombre que le pone el jugador: aquí, el oficial
+  entrenadores: [
+    [LIDER3, "Cheren", 156, 764],
+    [LIDER3, "Hiedra", 157, 765],
+    [LIDER3, "Camus", 154, 766],
+    [LIDER3, "Camila", 153, 767],
+    [LIDER3, "Yakón", 158, 768],
+    [LIDER3, "Gerania", 155, 769],
+    [LIDER3, "Lirio", 159, 770],
+    [LIDER3, "Ciprián", 160, 771],
+    [ALTO3, "Anís", 38, 143, 772, 777],
+    [ALTO3, "Lotto", 39, 144, 774, 779],
+    [ALTO3, "Aza", 40, 145, 773, 778],
+    [ALTO3, "Catleya", 41, 146, 775, 780],
+    ["Campeona", "Iris", 341, 536, 776, 781],
+    ["Rival", "Matís", 161, 162, 163, 166, 167, 168, 368, 369, 370, 378, 379, 380, 588, 589, 590, 684, 685, 686, 693, 694, 695, 696, 697, 698, 701, 702, 703, 794, 795, 796],
+    ["Sabio " + PLASMA2, "Ghechis", 345],
+    ["Sabio " + PLASMA2, "Menek", 347, 497, 584, 704],
+    ["Trío", "Sombrío", 348, 498, 499, 583, 687, 688, 689],
+    ["Científico", "Acromo", 344, 358, 813],
+    ["Entrenador", "N", 5, 6, 782, 783, 784, 785],
+    ["Entrenador", "Cheren", 371, 632, 709, 710, 711],
+    ["Entrenadora", "Bel", 4, 706, 707, 708],
+    ["Entrenador", "Mirto", 582],
+    ["Jefe del Metro", "Fero", 732],
+    ["Jefe del Metro", "Caril", 733]
+  ],
+  medallas: { primera: 24, de: [156, 157, 154, 153, 158, 155, 159, 160], comparten: { 764: 0, 765: 1, 766: 2, 767: 3, 768: 4, 769: 5, 770: 6, 771: 7 }, nombres: ["Base", "Ponzoña", "Élitro", "Voltio", "Temblor", "Jet", "Leyenda", "Ola"] },
+  // Tras la 8.ª medalla cuentan Acromo y Ghechis, y su nivel se queda hasta pasar la liga; contra cada miembro del Alto Mando manda el suyo (Jose, 31/12/2026).
+  // Solo el modo normal: en el Desafío el juego sube los niveles en marcha y no salen en la ROM
+  pasos: [[156], [157], [154], [153], [158], [155], [159], [160], [344, 345], [38, 39, 40, 41], [341]],
+  rom: { especies: "a/0/1/6", movs: "a/0/2/1", pp: 5, nivel: "a/0/1/8", textos: "a/0/0/2", entrenadores: "a/0/9/1", equipos: "a/0/9/2" },
+  mochila: {
+    bolsillos: BOLSILLOS5B,
+    premios: { 0: [0, 310], 2: [393, 109], 1: [502, 48], 3: [550, 64] },
+    editor: { 4: [310, 83] },
+    nombres: { 0: "Objetos", 1: "Medicinas", 2: "MT y MO", 3: "Bayas", 4: "Objetos clave" },
+    clave: 4,
+    mt: 2,
+    maxMt: 1,
+    mo: [420, 425],
+    sinMo: [426, 427],
+    sumas: [[25, 99328, 2540], [26, 101888, 1332], [52, 135424, 240]]
+  }
+};
+
+// docs/js/nucleo/juegos/index.js
+var JUEGOS = { dp: dp_default, pt: pt_default, hgss: hgss_default, bw: bw_default, b2w2: b2w2_default };
 
 // docs/js/nucleo/pk.js
 var ORDEN = [
@@ -176,108 +420,13 @@ function estadoEquipo(b, o, pid, claro) {
 var nombreEspecie = (n) => ESPECIES[n] || `Pokémon n.º ${n}`;
 var nombreHabilidad = (n) => HABILIDADES[n] || `Habilidad n.º ${n}`;
 var nombreNaturaleza = (n) => NATURALEZAS[n] || "—";
-var L5 = { ...LUGARES5, 36: LUGARES5[84] };
-var nombreLugar = (n, gen) => n ? (gen === 5 ? L5 : LUGARES4)[n] || `Lugar n.º ${n}` : null;
+var nombreLugar = (n, gen, perfil) => n ? (gen === 5 ? LUGARES5 : LUGARES4)[JUEGOS[perfil]?.lugares?.[n] ?? n] || `Lugar n.º ${n}` : null;
 var MO4 = { 426: "MO07", 427: "MO08" };
 var nombreObjeto = (n) => MO4[n] || OBJETOS[n] || OBJETOS_BW[n] || `Objeto n.º ${n}`;
 
 // docs/js/nucleo/partida.js
-var PERFILES = {
-  dp: {
-    nombre: "Diamante / Perla",
-    gen: 4,
-    general: 49408,
-    pie: 20,
-    alm: 49408,
-    almTam: 74208,
-    cajas: 4,
-    cajaTam: 4080,
-    nCajas: 18,
-    ent: 100,
-    equipo: 152,
-    mapa: 4664,
-    x: 4672,
-    y: 4676,
-    medallasMax: 8,
-    zonas: MAPAS_PT,
-    mochila: [1572, 476]
-  },
-  pt: {
-    nombre: "Platino",
-    gen: 4,
-    general: 53036,
-    pie: 20,
-    alm: 53036,
-    almTam: 74212,
-    cajas: 4,
-    cajaTam: 4080,
-    nCajas: 18,
-    ent: 104,
-    equipo: 160,
-    mapa: 4736,
-    x: 4744,
-    y: 4748,
-    medallasMax: 8,
-    zonas: MAPAS_PT,
-    mochila: [1584, 476]
-  },
-  hgss: {
-    nombre: "HeartGold / SoulSilver",
-    gen: 4,
-    general: 63016,
-    pie: 16,
-    alm: 63232,
-    almTam: 74512,
-    cajas: 0,
-    cajaTam: 4096,
-    nCajas: 18,
-    ent: 100,
-    equipo: 152,
-    mapa: 4660,
-    x: 4668,
-    y: 4672,
-    medallasMax: 16,
-    zonas: MAPAS_HGSS,
-    mochila: [1604, 486],
-    vencidos: [4292 * 8 + 1360, 738],
-    rivales: "hgss",
-    salvajes: new Set(SALVAJES_HGSS)
-  },
-  bw: {
-    nombre: "Negro / Blanco",
-    gen: 5,
-    ranura: 147456,
-    sumas: 147200,
-    sumasTam: 140,
-    ent: 103424,
-    equipo: 101896,
-    cajasDe: 1024,
-    medallas: 135684,
-    medallasMax: 8,
-    mapa: 103684,
-    pasos: 103804,
-    dinero: 135680,
-    zonas: MAPAS_BW,
-    salvajes: new Set(SALVAJES_BW),
-    mochila: [99328, 614],
-    vencidos: [131964 * 8 + 1420, 616],
-    rivales: "bw",
-    liga: 131964 * 8 + 2400
-  },
-  b2w2: {
-    nombre: "Negro 2 / Blanco 2",
-    gen: 5,
-    ranura: 155648,
-    sumas: 155392,
-    sumasTam: 148,
-    ent: 103424,
-    equipo: 101896,
-    cajasDe: 1024,
-    medallas: 135428,
-    medallasMax: 8,
-    liga: 131678 * 8 + 2400
-  }
-};
+var PERFILES = Object.fromEntries(Object.entries(JUEGOS).map(([id, j]) => [id, { nombre: j.nombre, gen: j.gen, ...j.partida, zonas: j.rutas, salvajes: j.salvajes && new Set(j.salvajes), vencidos: j.vencidos, rivales: j.rivales, clases: j.clases }]));
+var POR_CODIGO = Object.fromEntries(Object.entries(JUEGOS).flatMap(([id, j]) => j.codigos.map((c) => [c, id])));
 function crc16(b, ini, fin) {
   let c = 65535;
   for (let i = ini; i < fin; i++) {
@@ -336,19 +485,13 @@ function leerGeneral(b, base, id, enMemoria = false) {
     g.horas = u16(b, t + 36);
     g.min = b[t + 38];
     g.seg = b[t + 39];
-    if (P.mapa) {
-      g.insignias = b[base + P.medallas] << 16;
-      g.mapa = u16(b, base + P.mapa);
-      g.lugar = P.zonas[g.mapa] || 0;
-      g.hayPokemon = P.salvajes.has(g.mapa);
-      g.dinero = u32(b, base + P.dinero);
-      g.mochila = leerMochila(b, base, P);
-      g.pos = `${g.mapa}:${u32(b, base + P.pasos)}`;
-    } else {
-      g.mapa = null;
-      g.lugar = 0;
-      g.pos = `${u32(b, base + 103808)}:${u32(b, base + 103812)}:${u32(b, base + 103820)}`;
-    }
+    g.insignias = b[base + P.medallas] << JUEGOS[id].medallas.primera;
+    g.mapa = u16(b, base + P.mapa);
+    g.lugar = P.zonas[g.mapa] || 0;
+    g.hayPokemon = P.salvajes.has(g.mapa);
+    g.dinero = u32(b, base + P.dinero);
+    g.mochila = leerMochila(b, base, P);
+    g.pos = `${g.mapa}:${u32(b, base + P.pasos)}`;
   }
   if (P.vencidos) g.vencidos = leerVencidos(b, base, P);
   g.tiempo = g.horas * 3600 + g.min * 60 + g.seg;
@@ -524,10 +667,6 @@ async function descifrar2(llave, cifrado, sesion, sentido) {
   return new Uint8Array(await S.decrypt(gcm(b.subarray(0, 12), sesion, sentido), llave, b.subarray(12)));
 }
 
-// docs/js/nucleo/datos-premios.js
-var BOLSILLOS4 = { "0": [[68, 136], [213, 327], [428, 428], [485, 491], [505, 531]], "1": [[17, 54]], "2": [[1, 16], [492, 500]], "3": [[328, 427]], "4": [[149, 212]], "5": [[137, 148]], "6": [[55, 67]], "7": [[429, 484], [501, 504], [532, 536]] };
-var BOLSILLOS5 = { "0": [[1, 16], [55, 133], [135, 148], [213, 327], [426, 427], [485, 500], [505, 531], [537, 564], [571, 573], [575, 577], [580, 590], [592, 615]], "1": [[17, 54], [134, 134], [504, 504], [565, 570], [591, 591]], "2": [[328, 425], [618, 620]], "3": [[149, 212]], "4": [[428, 484], [501, 503], [532, 536], [574, 574], [578, 579], [616, 617], [621, 626]] };
-
 // docs/js/nucleo/premios.js
 var u162 = (b, o) => b[o] | b[o + 1] << 8;
 var u322 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
@@ -539,31 +678,27 @@ var p32 = (b, o, v) => {
   p16(b, o, v & 65535);
   p16(b, o + 2, v >>> 16);
 };
-var HUECOS = {
-  hgss: { bolsillos: BOLSILLOS4, 0: [0, 165], 3: [215, 101], 1: [328, 40], 4: [368, 64], 2: [432, 24], 6: [456, 30] },
-  bw: { bolsillos: BOLSILLOS5, 0: [0, 310], 2: [393, 109], 1: [502, 48], 3: [550, 64] }
-};
-var CLAVE = { hgss: 7, bw: 4 };
-var HUECOS_EDITOR = { hgss: { ...HUECOS.hgss, 7: [165, 50], 5: [316, 12] }, bw: { ...HUECOS.bw, 4: [310, 83] } };
-var MT = { hgss: 3, bw: 2 };
-var MO = { hgss: [420, 427], bw: [420, 425] };
+var MOCHILA = Object.fromEntries(Object.entries(JUEGOS).filter(([, j]) => j.mochila).map(([id, { mochila: m }]) => [id, { ...m, editor: { ...m.premios, ...m.editor } }]));
+var bolsillo = (M, objeto) => Object.keys(M.bolsillos).find((k) => M.bolsillos[k].some(([a, z]) => objeto >= a && objeto <= z));
+var esMo = (M, n) => n >= M.mo[0] && n <= M.mo[1];
 var MAX_DINERO = 999999;
 var NoSePuede = class extends Error {
 };
 function bolsilloDe(perfil, objeto) {
-  const H = HUECOS[perfil];
-  if (!H || objeto >= MO[perfil][0] && objeto <= MO[perfil][1]) return null;
-  const p = Object.keys(H.bolsillos).find((k) => H.bolsillos[k].some(([a, z]) => objeto >= a && objeto <= z));
-  return p !== void 0 && H[p] ? +p : null;
+  const M = MOCHILA[perfil];
+  if (!M || esMo(M, objeto)) return null;
+  const p = bolsillo(M, objeto);
+  return p !== void 0 && M.premios[p] ? +p : null;
 }
-var maximoDe = (perfil, objeto) => bolsilloDe(perfil, objeto) === MT[perfil] ? perfil === "bw" ? 1 : 99 : 999;
+var maximoDe = (perfil, objeto) => MOCHILA[perfil] && bolsilloDe(perfil, objeto) === MOCHILA[perfil].mt ? MOCHILA[perfil].maxMt : 999;
 function bolsilloEditable(perfil, objeto) {
-  if (perfil === "bw" && (objeto === 426 || objeto === 427)) return null;
-  const H = HUECOS_EDITOR[perfil], p = H && Object.keys(H.bolsillos).find((k) => H.bolsillos[k].some(([a, z]) => objeto >= a && objeto <= z));
-  return p === void 0 || !H[p] ? null : +p;
+  const M = MOCHILA[perfil];
+  if (!M || M.sinMo.includes(objeto)) return null;
+  const p = bolsillo(M, objeto);
+  return p === void 0 || !M.editor[p] ? null : +p;
 }
-var maximoEditable = (perfil, objeto) => bolsilloEditable(perfil, objeto) === CLAVE[perfil] || objeto >= MO[perfil][0] && objeto <= MO[perfil][1] ? 1 : maximoDe(perfil, objeto);
-var seEdita = (perfil) => !!HUECOS[perfil];
+var maximoEditable = (perfil, objeto) => bolsilloEditable(perfil, objeto) === MOCHILA[perfil].clave || esMo(MOCHILA[perfil], objeto) ? 1 : maximoDe(perfil, objeto);
+var seEdita = (perfil) => !!MOCHILA[perfil];
 function codigosDe(texto2, g5) {
   const r2 = [...texto2].map((l) => {
     if (l.length > 1) return -1;
@@ -633,7 +768,7 @@ function buscarPid(id, vario, vale2, azar) {
 }
 var alAzar = () => crypto.getRandomValues(new Uint32Array(1))[0];
 function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
-  const P = PERFILES[perfil], H = HUECOS[perfil];
+  const P = PERFILES[perfil], H = MOCHILA[perfil]?.premios;
   if (!H) throw new NoSePuede("En este juego todavía no se pueden dar premios.");
   const donde = ubicar(original, perfil);
   if (donde.motivo) throw new NoSePuede("La partida guardada no se puede leer.");
@@ -653,9 +788,7 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
       p16(b, base + P.sumas + i * 2, c);
     };
     for (let c = 0; c < 24; c++) pon(1 + c, P.cajasDe + c * 4096, 4080);
-    pon(25, 99328, 2496);
-    pon(26, 101888, 1332);
-    pon(52, 135680, 236);
+    for (const [i, o, n] of MOCHILA[perfil].sumas) pon(i, o, n);
     p16(b, base + P.sumas + P.sumasTam + 14, crc16(b, base + P.sumas, base + P.sumas + P.sumasTam));
   }
   function repetirCajas() {
@@ -743,7 +876,7 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
     return { clave: claveDe(c), especie, naturaleza: suNat, habilidad: c[21] };
   }
   const claveDe = (c) => hex8(u322(c, 0)) + "-" + hex8(u322(c, 12));
-  const deEditor = HUECOS_EDITOR[perfil];
+  const deEditor = MOCHILA[perfil].editor;
   function ficha(o, tam, donde2, datos) {
     const c = descifrar(b, o), especie = c && u162(c, 8);
     if (!especie || especie > (g5 ? 649 : 493)) return null;
@@ -885,7 +1018,7 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
       if (x.cual !== void 0 && !e.h[x.cual]) throw new NoSePuede("Esa habilidad no es de su especie.");
       if (x.objeto) {
         const p = bolsilloEditable(perfil, x.objeto);
-        if (p === null || p === CLAVE[perfil] || !g5 && p === 5) throw new NoSePuede("Ese objeto no lo puede llevar un Pokémon.");
+        if (p === null || p === MOCHILA[perfil].clave || !g5 && p === 5) throw new NoSePuede("Ese objeto no lo puede llevar un Pokémon.");
       }
       if (x.ivs) {
         if (x.ivs.length !== 6) throw new NoSePuede("Faltan IV.");
@@ -1044,10 +1177,7 @@ var veces = (c) => c > 1 ? ` ×${c}` : "";
 var enTexto = (objetos, cada = "todas") => objetos.map((o) => (o.l ? LISTAS[o.l]?.[cada] || "" : nombreObjeto(o.n)) + veces(o.c));
 
 // docs/js/nucleo/rom.js
-var TABLAS = {
-  hgss: { gen: 4, especies: "a/0/0/2", movs: "a/0/1/1", pp: 6, nivel: "a/0/3/3", textos: "a/0/2/7", entrenadores: "a/0/5/5", equipos: "a/0/5/6" },
-  bw: { gen: 5, especies: "a/0/1/6", movs: "a/0/2/1", pp: 5, nivel: "a/0/1/8", textos: "a/0/0/2", entrenadores: "a/0/9/2", equipos: "a/0/9/3" }
-};
+var TABLAS = Object.fromEntries(Object.entries(JUEGOS).filter(([, j]) => j.rom).map(([id, j]) => [id, { gen: j.gen, ...j.rom }]));
 var VERSION = 2;
 var sabeLeerRom = (perfil) => !!TABLAS[perfil];
 var PIKACHU = {
@@ -1056,119 +1186,34 @@ var PIKACHU = {
 };
 
 // docs/js/nucleo/entrenadores.js
-var LIDER = "Líder";
-var ALTO = "Alto Mando";
-var EJECUTIVO = "Ejecutivo del Team Rocket";
-var HGSS = [
-  [LIDER, "Pegaso", 20, 712],
-  [LIDER, "Antón", 21, 713],
-  [LIDER, "Blanca", 30, 714],
-  [LIDER, "Morti", 31, 715],
-  [LIDER, "Fredo", 32, 716],
-  [LIDER, "Yasmina", 33, 717],
-  [LIDER, "Aníbal", 34, 718],
-  [LIDER, "Débora", 35, 719, 734],
-  [LIDER, "Brock", 253, 720],
-  [LIDER, "Misty", 254, 721],
-  [LIDER, "Lt. Surge", 255, 722],
-  [LIDER, "Erika", 256, 723],
-  [LIDER, "Sachiko", 257, 724],
-  [LIDER, "Sabrina", 258, 725],
-  [LIDER, "Blaine", 259, 726],
-  [LIDER, "Azul", 261, 727],
-  [ALTO, "Mento", 245, 702],
-  [ALTO, "Koga", 247, 703],
-  [ALTO, "Bruno", 418, 704],
-  [ALTO, "Karen", 246, 705],
-  ["Campeón", "Lance", 244, 701, 733],
-  ["Entrenador", "Lance", 675],
-  ["Entrenador", "Rojo", 260],
-  ["Jefe del Team Rocket", "Giovanni", 700, 477],
-  [EJECUTIVO, "Atenea", 478, 479, 107, 475],
-  [EJECUTIVO, "Atlas", 485, 170, 476],
-  [EJECUTIVO, "Protón", 486, 706, 473],
-  [EJECUTIVO, "Petrel", 487, 488, 171, 474],
-  ["Rival", "Plata", 1, ...Array.from({ length: 10 }, (_, i) => 263 + i), 285, 286, 287, 288, 289, 489, 490, 491],
-  ["Campeón", "Máximo", 521],
-  ["Campeona", "Cintia", 526],
-  ["Entrenadora", "Lira", 11, 532],
-  ["Entrenador", "Eco", 19, 531]
-];
-var PLASMA = "del Equipo Plasma";
-var BW = [
-  [LIDER, "Zeo", 11],
-  [LIDER, "Millo", 12],
-  [LIDER, "Maíz", 13],
-  [LIDER, "Aloe", 21],
-  [LIDER, "Camus", 22],
-  [LIDER, "Camila", 23],
-  [LIDER, "Yakón", 24],
-  [LIDER, "Gerania", 25],
-  [LIDER, "Junco", 131],
-  [LIDER, "Iris", 132],
-  [LIDER, "Lirio", 133],
-  [ALTO, "Anís", 228, 563],
-  [ALTO, "Lotto", 229, 564],
-  [ALTO, "Aza", 230, 565],
-  [ALTO, "Catleya", 231, 566],
-  ["Campeón", "Mirto", 407],
-  ["Rey " + PLASMA, "N", 64, 65, 89, 218, 586, 587],
-  ["Sabio " + PLASMA, "Ghechis", 232],
-  ["Jefe del Metro", "Fero", 406],
-  ["Jefe del Metro", "Caril", 614],
-  ["Rival", "Cheren", 53, 54, 55, 56, 57, 58, 90, 91, 92, 287, 288, 289, 403, 404, 405, 539, 540, 541, 588, 589, 590, 591, 592, 593],
-  ["Rival", "Bel", 59, 60, 61, 491, 492, 493, 494, 495, 496, 498, 499, 500, 507, 508, 509, 594, 595, 596]
-];
-var PUESTO = new Map([...HGSS, ...BW].map(([cargo, nombre], i) => [`${cargo} ${nombre}`, i]));
-var MEDALLAS = [
-  "Céfiro",
-  "Colmena",
-  "Planicie",
-  "Niebla",
-  "Tormenta",
-  "Mineral",
-  "Glaciar",
-  "Dragón",
-  "Roca",
-  "Cascada",
-  "Trueno",
-  "Arcoíris",
-  "Alma",
-  "Pantano",
-  "Volcán",
-  "Tierra",
-  "Trío",
-  "Base",
-  "Élitro",
-  "Voltio",
-  "Temblor",
-  "Jet",
-  "Candelizo",
-  "Leyenda"
-];
+var LISTAS2 = Object.values(JUEGOS).flatMap((j) => j.entrenadores || []).map(([cargo, nombre]) => `${cargo} ${nombre}`);
+var PUESTO = new Map([...new Set(LISTAS2)].map((n, i) => [n, i]));
+var MEDALLAS = [];
+for (const { medallas: m } of Object.values(JUEGOS)) m?.nombres.forEach((n, i) => {
+  MEDALLAS[m.primera + i] = n;
+});
+var CUANTAS_MEDALLAS = MEDALLAS.length;
 var nombreMedalla = (n) => MEDALLAS[n] ? "Medalla " + MEDALLAS[n] : null;
-var porNumero = (lista) => new Map(lista.flatMap(([cargo, nombre, ...ns]) => ns.map((n) => [n, { cargo, nombre }])));
-var POR_NUMERO = { 4: porNumero(HGSS), 5: porNumero(BW) };
-var buscar = (n, gen) => POR_NUMERO[gen === 5 ? 5 : 4].get(n);
-var importante = (n, gen) => !!buscar(n, gen);
-var cargoEntrenador = (n, gen) => buscar(n, gen)?.cargo || null;
-var nombreEntrenador = (n, gen) => {
-  const e = buscar(n, gen);
+var POR_NUMERO = Object.fromEntries(Object.entries(JUEGOS).map(([id, j]) => [id, new Map((j.entrenadores || []).flatMap(([cargo, nombre, ...ns]) => ns.map((n) => [n, { cargo, nombre }])))]));
+var buscar = (n, perfil) => POR_NUMERO[perfil]?.get(n);
+var importante = (n, perfil) => !!buscar(n, perfil);
+var cargoEntrenador = (n, perfil) => buscar(n, perfil)?.cargo || null;
+var nombreEntrenador = (n, perfil) => {
+  const e = buscar(n, perfil);
   return e ? `${e.cargo} ${e.nombre}` : `Entrenador n.º ${n}`;
 };
-var premiables = (perfil) => ({ hgss: HGSS, bw: BW }[perfil] || []).map(([cargo, nombre]) => ({ cargo, nombre: `${cargo} ${nombre}` }));
-var DE_MEDALLA = { hgss: [20, 21, 30, 31, 34, 33, 32, 35, 253, 254, 255, 256, 257, 258, 259, 261], bw: [null, 21, 22, 23, 24, 25, 131, null] };
+var premiables = (perfil) => (JUEGOS[perfil]?.entrenadores || []).map(([cargo, nombre]) => ({ cargo, nombre: `${cargo} ${nombre}` }));
 function ganadosEn(a) {
-  const gen = a.gen, r2 = /* @__PURE__ */ new Set(), v = a.vencidos || [], bits2 = gen === 5 ? (a.insignias || 0) >>> 16 : a.insignias || 0;
-  for (const n of POR_NUMERO[gen === 5 ? 5 : 4].keys()) if (v[n >> 3] >> (n & 7) & 1) r2.add(n);
-  (DE_MEDALLA[a.perfil] || []).forEach((n, i) => {
-    if (n && bits2 >> i & 1) r2.add(n);
+  const r2 = /* @__PURE__ */ new Set(), v = a.vencidos || [], m = JUEGOS[a.perfil]?.medallas;
+  for (const n of POR_NUMERO[a.perfil]?.keys() || []) if (v[n >> 3] >> (n & 7) & 1) r2.add(n);
+  m?.de.forEach((n, i) => {
+    if (n && (a.insignias || 0) >>> m.primera + i & 1) r2.add(n);
   });
   return [...r2];
 }
 
 // docs/js/nucleo/adaptar.js
-var MT2 = new Set(LISTAS.mt.de);
+var MT = new Set(LISTAS.mt.de);
 function fallaObjeto(perfil, { n, c = 1 }) {
   if (bolsilloDe(perfil, n) === null) return `${nombreObjeto(n)} no se puede dar en este juego`;
   return c > maximoDe(perfil, n) ? `De ${nombreObjeto(n)} caben ${maximoDe(perfil, n)} como mucho` : null;
@@ -1192,7 +1237,7 @@ function porAdaptar(e, perfil, juego) {
   }
   const falta = [e.especie, ...e.especies || []].find((n) => n > ultimaEspecie(perfil));
   if (falta) return `${nombreEspecie(falta)} no existe en este juego`;
-  const mt = juego !== perfil && objetos.find((o) => MT2.has(o.n));
+  const mt = juego !== perfil && objetos.find((o) => MT.has(o.n));
   return mt ? `${nombreObjeto(mt.n)} puede enseñar otro ataque en este juego` : null;
 }
 
@@ -1327,8 +1372,8 @@ function limpiarPorEntrenador(l, perfil, falla, ademas = []) {
     return { e: x.e, que: x.que, n: n(x.n, 1, 20, "Cantidad"), cada: x.cada === true };
   });
 }
-function premiosPorEntrenador(reglas, antes, nuevos, gen) {
-  const ya = new Set(antes.map((n) => nombreEntrenador(n, gen))), ahora = new Set(nuevos.map((n) => nombreEntrenador(n, gen)));
+function premiosPorEntrenador(reglas, antes, nuevos, perfil) {
+  const ya = new Set(antes.map((n) => nombreEntrenador(n, perfil))), ahora = new Set(nuevos.map((n) => nombreEntrenador(n, perfil)));
   return reglas.filter((r2) => ahora.has(r2.e) && (r2.cada || !ya.has(r2.e)));
 }
 var EN_SORTEO = ["objetos", "vida", "premios"];
@@ -1491,12 +1536,12 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
   }
   async function premiarEntrenadores(id, a, vistos) {
     const { entrenadores_ganados: antes } = await q2(db2.from("jugadores").select("entrenadores_ganados").eq("id", id).single());
-    const ya = antes ? antes.split(",").map(Number) : [], nuevos = [.../* @__PURE__ */ new Set([...ganadosEn(a), ...vistos])].filter((n) => importante(n, a.gen) && !ya.includes(n));
+    const ya = antes ? antes.split(",").map(Number) : [], nuevos = [.../* @__PURE__ */ new Set([...ganadosEn(a), ...vistos])].filter((n) => importante(n, a.perfil) && !ya.includes(n));
     if (!nuevos.length && antes !== null) return;
     const cambio = db2.from("jugadores").update({ entrenadores_ganados: [...ya, ...nuevos].sort((x, y) => x - y).join(",") }).eq("id", id);
     if (!(await q2((antes === null ? cambio.is("entrenadores_ganados", null) : cambio.eq("entrenadores_ganados", antes)).select("id"))).length) return;
     if (antes === null) return;
-    const tocan = premiosPorEntrenador((await conf()).premios_entrenadores, ya, nuevos, a.gen);
+    const tocan = premiosPorEntrenador((await conf()).premios_entrenadores, ya, nuevos, a.perfil);
     if (!tocan.length) return;
     const suma = {};
     for (const r2 of tocan) suma[r2.que] = (suma[r2.que] || 0) + r2.n;
@@ -2148,11 +2193,11 @@ async function registrar(jug, ses, lista) {
   if (!Array.isArray(lista) || !lista.length) return;
   let filas = [];
   const muertes = [];
-  const reglas = lista.some((e) => e?.tipo === "muerte" || e?.tipo === "muerto_pelea") ? reglasMuertes(await q(db.from("config").select("*").single())) : null;
+  const cfg = await q(db.from("config").select("*").single()), perfil = cfg.perfil, reglas = reglasMuertes(cfg);
   for (const e of lista.slice(0, 100)) {
     if (!e || !TIPOS.has(e.tipo) || !/^[0-9a-f-]{36}$/i.test(e.uid || "")) continue;
     const d = e.datos || {}, gen = d.gen === 5 ? 5 : 4;
-    const ruta = nombreLugar(num2(d.lugar, 65535) || 0, gen);
+    const ruta = nombreLugar(num2(d.lugar, 65535) || 0, gen, perfil);
     let datos;
     if (d.clave !== void 0) {
       if (!/^[0-9a-f]{8}-[0-9a-f]{8}$/.test(d.clave)) continue;
@@ -2176,22 +2221,22 @@ async function registrar(jug, ses, lista) {
       }
       if (e.tipo === "sobrenivel") {
         datos.tope = num2(d.tope, 100);
-        datos.lider = nombreEntrenador(num2(d.de, 2e3) ?? 0, gen);
+        datos.lider = nombreEntrenador(num2(d.de, 2e3) ?? 0, perfil);
       }
       if (e.tipo === "no_capturado") datos.resultado = ["debilitado", "escapado", "reinicio", "cierre"].includes(d.resultado) ? d.resultado : "escapado";
     } else if (e.tipo === "medalla") {
-      const nuevas = (Array.isArray(d.nuevas) ? d.nuevas : []).filter((n) => num2(n, 23) !== null).slice(0, 16);
+      const nuevas = (Array.isArray(d.nuevas) ? d.nuevas : []).filter((n) => num2(n, CUANTAS_MEDALLAS - 1) !== null).slice(0, 16);
       datos = { total: num2(d.total, 16), ruta, ...nuevas.length && { nuevas, nombres: nuevas.map(nombreMedalla) } };
     } else if (e.tipo === "combate") {
       if (!Array.isArray(d.rivales) || !d.rivales.length) continue;
       const quienes = entrenadores(d);
-      datos = { ...quienes.length && { entrenadores: quienes.map((n) => nombreEntrenador(n, gen)), lider: quienes.some((n) => cargoEntrenador(n, gen) === "Líder") }, equipo: d.rivales.slice(0, 12).map((m) => `${nombreEspecie(num2(m?.especie, 2e3) ?? 0)} ${num2(m?.nivel, 100) ?? "?"}`), ruta };
+      datos = { ...quienes.length && { entrenadores: quienes.map((n) => nombreEntrenador(n, perfil)), lider: quienes.some((n) => cargoEntrenador(n, perfil) === "Líder") }, equipo: d.rivales.slice(0, 12).map((m) => `${nombreEspecie(num2(m?.especie, 2e3) ?? 0)} ${num2(m?.nivel, 100) ?? "?"}`), ruta };
     } else if (e.tipo === "combate_fin") {
       const ids = entrenadores(d);
       datos = {
         resultado: FINALES.includes(d.resultado) ? d.resultado : "terminado",
         ruta,
-        ...ids.length && { numeros: ids, entrenadores: ids.map((n) => nombreEntrenador(n, gen)), lider: ids.some((n) => cargoEntrenador(n, gen) === "Líder") }
+        ...ids.length && { numeros: ids, entrenadores: ids.map((n) => nombreEntrenador(n, perfil)), lider: ids.some((n) => cargoEntrenador(n, perfil) === "Líder") }
       };
     } else if (e.tipo === "objeto") {
       if (!num2(d.objeto, 2e3) || !num2(d.cantidad, 999)) continue;
@@ -2226,7 +2271,7 @@ async function ticket(jug, c) {
   if (abiertos.length >= MAX_TICKETS) throw new Fallo(429, `Ya tienes ${MAX_TICKETS} tickets sin resolver. Espera a que los administradores los miren.`);
   const g = c.juego && typeof c.juego === "object" ? c.juego : null, navegador = String(c.navegador || "").slice(0, 200);
   let datos;
-  if (g) datos = { jugando: true, ruta: nombreLugar(num2(g.lugar, 65535) || 0, g.gen === 5 ? 5 : 4), medallas: num2(g.medallas, 24), tiempo: num2(g.tiempo, 4e6), navegador };
+  if (g) datos = { jugando: true, ruta: nombreLugar(num2(g.lugar, 65535) || 0, g.gen === 5 ? 5 : 4, (await q(db.from("config").select("perfil").single())).perfil), medallas: num2(g.medallas, 24), tiempo: num2(g.tiempo, 4e6), navegador };
   else {
     const p = (await q(db.from("eventos").select("datos").eq("jugador", jug.id).eq("tipo", "partida_guardada").order("id", { ascending: false }).limit(1)))[0];
     datos = { jugando: false, ruta: jug.ultimo_guardado ? p?.datos.ruta ?? null : null, medallas: jug.medallas, tiempo: jug.tiempo, navegador };
@@ -2293,7 +2338,7 @@ async function sincronizar(jug, sesion, a, { restaurar = false, regalos = [], or
   const caidos = !caidas ? [] : a.equipo.filter((m) => m.ps === 0 && !m.esHuevo);
   const motivo = caidos.length ? noCuenta(a, reglasMuertes(await q(db.from("config").select("*").single()))) : null;
   for (const m of caidos) {
-    const datos = { clave: m.clave, especie: m.especie, pokemon: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen), fuente: "partida" };
+    const datos = { clave: m.clave, especie: m.especie, pokemon: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen, a.perfil), fuente: "partida" };
     const libre = (await q(db.from("eventos").select("id").eq("jugador", jug.id).eq("tipo", "muerte").eq("datos->>clave", m.clave).in("datos->>no_cuenta", ["inicio", "liga"]).limit(1))).length;
     if (libre) continue;
     if (motivo) {
@@ -2301,7 +2346,7 @@ async function sincronizar(jug, sesion, a, { restaurar = false, regalos = [], or
       continue;
     }
     const ins = await q(db.from("muertes").upsert(
-      { jugador: jug.id, clave: m.clave, especie_nombre: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen) },
+      { jugador: jug.id, clave: m.clave, especie_nombre: nombreEspecie(m.especie), nivel: m.nivel, ruta: nombreLugar(a.lugar, a.gen, a.perfil) },
       { onConflict: "jugador,clave", ignoreDuplicates: true }
     ).select("id"));
     if (ins.length) await suceso(jug.id, sesion, "muerte", datos);
@@ -2461,7 +2506,7 @@ async function guardar(jug, c) {
     console.error(e);
     return [];
   });
-  await suceso(jug.id, s.id, "partida_guardada", { tiempo: a.tiempo, medallas: a.medallas, equipo: a.equipo.map((m) => `${nombreEspecie(m.especie)} ${m.nivel}`), ruta: nombreLugar(a.lugar, a.gen), avisos, detalle });
+  await suceso(jug.id, s.id, "partida_guardada", { tiempo: a.tiempo, medallas: a.medallas, equipo: a.equipo.map((m) => `${nombreEspecie(m.especie)} ${m.nivel}`), ruta: nombreLugar(a.lugar, a.gen, a.perfil), avisos, detalle });
   await CARTAS.premiarMedallas(jug.id, a.medallas).catch((e) => console.error(e));
   await CARTAS.premiarEntrenadores(jug.id, a, vistos).catch((e) => console.error(e));
   return { ok: true, ...await vidasDe(jug) };

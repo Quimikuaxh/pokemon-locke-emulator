@@ -26,7 +26,7 @@ const apretado = t => { let n = 0n, i = 0n; for (const c of [...codigos(t), 511]
 function rom({ especies = {}, objetos = {}, niveles = {}, entrenadores = {}, deMas = 0 } = {}) {
   const n = 738, nivel = {}; PASOS.hgss.forEach((p, i) => p.forEach(x => { nivel[x] = 10 + i * 5; })); Object.assign(nivel, niveles);
   const esp = [...ESPECIES.slice(0, 494).map((t, i) => especies[i] ?? t), ...Array(deMas).fill('Otro')], obj = Array.from({ length: 537 }, (_, i) => objetos[i] ?? (i ? nombreObjeto(i).replace(/^\(\?\)$/, '???') : 'Nada'));
-  const quien = Array.from({ length: n }, (_, i) => entrenadores[i] ?? nombreEntrenador(i, 4).split(' ').at(-1).replace(/\d+/, 'X'));
+  const quien = Array.from({ length: n }, (_, i) => entrenadores[i] ?? nombreEntrenador(i, 'hgss').split(' ').at(-1).replace(/\d+/, 'X'));
   const datos = new Uint8Array(44).fill(1); datos.set([51, 77], 0x16); const ataque = new Uint8Array(16).fill(20);
   return conArchivos({
     'a/0/0/2': narc(Array(494).fill(datos)), 'a/0/1/1': narc(Array(468).fill(ataque)), 'a/0/3/3': narc(Array(494).fill(new Uint8Array(new Uint16Array([1 << 9 | 33, 0xFFFF]).buffer))),
@@ -79,7 +79,7 @@ test('comprobador: de qué plataforma es cada archivo', () => {
 });
 
 test('comprobador: qué está hecho sale del código, y los textos apretados se leen en las dos generaciones', () => {
-  const no = id => funciones(id).filter(x => !x[1]).length; assert.deepEqual([no('hgss'), no('bw')], [0, 0]); assert.ok(no('pt') > 0 && no('b2w2') > no('pt'));
+  const no = id => funciones(id).filter(x => !x[1]).length; assert.deepEqual([no('hgss'), no('bw'), no('b2w2')], [0, 0, 0]); assert.ok(no('pt') > 0 && no('dp') > 0);
   assert.equal(leerTexto(apretado('Débora'), 4), 'Débora'); let n = 0n; [...'Iris'].forEach((c, i) => { n |= BigInt(c.charCodeAt(0)) << BigInt(9 * i); }); n |= 511n << 36n; assert.equal(leerTexto([0xF100, ...[0, 1, 2].map(i => Number(n >> BigInt(16 * i) & 0xFFFFn))], 5), 'Iris');
 });
 

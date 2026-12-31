@@ -1,7 +1,7 @@
 // Convierte lecturas sucesivas de memoria en sucesos: inicial, salvajes, capturas, muertes, muertos que pelean, los que pasan del level cap, combates, objetos, medallas, reinicios.
 import { lineaDe } from './lineas.js';
 import { esBall, nombreLugar } from './pk.js';
-import { importante } from './entrenadores.js';
+import { CUANTAS_MEDALLAS, importante } from './entrenadores.js';
 import { noCuenta } from './muertes.js';
 import { topeDe } from './tope.js';
 const CONFIRMAR = 2;     // lecturas seguidas para dar algo por cierto
@@ -103,7 +103,7 @@ export class Rastreador {
     this.vueltas = 0; this.vaciada = false;
     if (this.medallas === null) this.medallas = general.medallas;
     if (general.medallas > this.medallas) {
-      const mas = this.ultimo && general.insignias & ~this.ultimo.insignias, nuevas = Array.from({ length: 24 }, (_, i) => i).filter(i => mas >> i & 1);
+      const mas = this.ultimo && general.insignias & ~this.ultimo.insignias, nuevas = Array.from({ length: CUANTAS_MEDALLAS }, (_, i) => i).filter(i => mas >> i & 1);
       this.emitir('medalla', { total: general.medallas, nuevas, lugar: general.lugar, gen: general.gen });
     }
     this.medallas = general.medallas;
@@ -123,7 +123,7 @@ export class Rastreador {
 
   /** Avisa una vez por sesión de cada ruta donde todavía se puede capturar. Ver un salvaje a medio confirmar lo retrasa. */
   #rutas(g) {
-    const ruta = nombreLugar(g.lugar, g.gen), s = this.sitio;
+    const ruta = nombreLugar(g.lugar, g.gen, g.perfil), s = this.sitio;
     s.veces = ruta === s.ruta ? s.veces + 1 : 1; s.ruta = ruta;
     if (!ruta || !this.balls || !g.hayPokemon || s.veces < CONFIRMAR || this.posibles.size || this.gastadas.has(ruta) || this.anunciadas.has(ruta)) return;
     this.anunciadas.add(ruta);
@@ -183,7 +183,7 @@ export class Rastreador {
       else if (g.pos !== c.pos || nuevos.length || c.ausente >= ESPERA || resuelto) this.#acabar(this.#saldo(c, g));
     } else {
       // Sin combate a la vista solo se cuentan los importantes: el juego también da por vencidos a grupos enteros por la historia
-      for (const n of ganados.filter(n => importante(n, g.gen) && !this.acabados.includes(n))) this.emitir('combate_fin', { resultado: 'ganado', entrenadores: [n], lugar: g.lugar });
+      for (const n of ganados.filter(n => importante(n, g.perfil) && !this.acabados.includes(n))) this.emitir('combate_fin', { resultado: 'ganado', entrenadores: [n], lugar: g.lugar });
     }
     if (!nuevos.length) return;
     for (const m of nuevos) { this.rivales.set(m.clave, true); this.dudosos.delete(m.clave); }
@@ -204,7 +204,7 @@ export class Rastreador {
     const antes = this.vencidos, ahora = g.vencidos; this.vencidos = ahora || null;
     const r = [];
     if (antes && ahora) for (let i = 0; i < ahora.length; i++) for (let n = ahora[i] & ~antes[i], b = 0; n; n >>= 1, b++) if (n & 1) r.push(i * 8 + b);
-    return r.sort((a, b) => importante(b, g.gen) - importante(a, g.gen));
+    return r.sort((a, b) => importante(b, g.perfil) - importante(a, g.perfil));
   }
 
   /** Objetos que entran en la mochila. Cuenta también lo que llevan los del equipo, para no confundir quitarles un objeto con encontrarlo. */
@@ -308,7 +308,7 @@ export class Rastreador {
     const capturar = (k, s) => {
       this.propios.add(k); this.lineas.add(lineaDe(s.m.especie));
       // Un repetido no gasta la ruta al salir, pero sí al capturarlo. Fuera de eso y de los variocolores, no contaba
-      const ruta = nombreLugar(s.lugar, g.gen), primero = !s.primero && s.repetido && !this.gastadas.has(ruta);
+      const ruta = nombreLugar(s.lugar, g.gen, g.perfil), primero = !s.primero && s.repetido && !this.gastadas.has(ruta);
       if (primero) { this.gastadas.add(ruta); this.segundas.delete(ruta); }
       const fuera = s.cuenta && !s.primero && !primero && !s.m.variocolor;
       this.emitir('captura', { ...ficha(atrapados.get(k)), nivel: s.m.nivel, lugar: s.lugar, ...(primero && { primero }), ...(fuera && { fuera }) });
@@ -321,7 +321,7 @@ export class Rastreador {
       this.posibles.set(k, n);
       if (n < CONFIRMAR || m.ps === 0) continue;
       this.posibles.delete(k);
-      const ruta = nombreLugar(g.lugar, g.gen), cuenta = this.balls && !!ruta, libre = cuenta && !this.gastadas.has(ruta);
+      const ruta = nombreLugar(g.lugar, g.gen, g.perfil), cuenta = this.balls && !!ruta, libre = cuenta && !this.gastadas.has(ruta);
       const segunda = cuenta && !libre && this.segundas.get(ruta) === m.especie, repetido = libre && this.lineas.has(lineaDe(m.especie)), primero = segunda || (libre && !repetido);
       this.salvajes.set(k, { m, cuenta, repetido, primero, lugar: g.lugar, pos: g.pos, ausente: 0, cero: 0, edad: 0, nuevo: true, tiempo: g.tiempo, exp: experiencia(g), punto: puntoDe(g) });
       nuevo = true;
