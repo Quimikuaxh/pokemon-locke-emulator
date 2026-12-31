@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { comprobarPartida, comprobarRom, funciones, identificar, leerTexto } from '../herramientas/comprobar-juego.mjs';
+import { comprobarPartida, comprobarRom, contarEspecies, funciones, identificar, leerTexto } from '../herramientas/comprobar-juego.mjs';
 import { conArchivos, juegoDePrueba, narc } from './juego-de-prueba.js';
 import { partida, pokemon } from './fabrica.js';
 import { ESPECIES } from '../docs/js/nucleo/datos.js';
@@ -23,9 +23,9 @@ function bancoDe(textos) {
 }
 /** 9 bits por letra, metidos en números de 15. */
 const apretado = t => { let n = 0n, i = 0n; for (const c of [...codigos(t), 511]) n |= BigInt(c) << 9n * i++; const r = [0xF100]; for (let k = 0n; k * 15n < i * 9n; k++) r.push(Number(n >> k * 15n & 0x7FFFn)); return r; };
-function rom({ especies = {}, objetos = {}, niveles = {}, entrenadores = {} } = {}) {
+function rom({ especies = {}, objetos = {}, niveles = {}, entrenadores = {}, deMas = 0 } = {}) {
   const n = 738, nivel = {}; PASOS.hgss.forEach((p, i) => p.forEach(x => { nivel[x] = 10 + i * 5; })); Object.assign(nivel, niveles);
-  const esp = ESPECIES.slice(0, 494).map((t, i) => especies[i] ?? t), obj = Array.from({ length: 537 }, (_, i) => objetos[i] ?? (i ? nombreObjeto(i).replace(/^\(\?\)$/, '???') : 'Nada'));
+  const esp = [...ESPECIES.slice(0, 494).map((t, i) => especies[i] ?? t), ...Array(deMas).fill('Otro')], obj = Array.from({ length: 537 }, (_, i) => objetos[i] ?? (i ? nombreObjeto(i).replace(/^\(\?\)$/, '???') : 'Nada'));
   const quien = Array.from({ length: n }, (_, i) => entrenadores[i] ?? nombreEntrenador(i, 4).split(' ').at(-1).replace(/\d+/, 'X'));
   const datos = new Uint8Array(44).fill(1); datos.set([51, 77], 0x16); const ataque = new Uint8Array(16).fill(20);
   return conArchivos({
@@ -46,6 +46,22 @@ test('comprobador: dice lo que ha cambiado un hack', () => {
   assert.match(de(l, 'Especies con otro').detalle, /^30 Inventado\./); assert.match(de(l, 'Nombre de los objetos').detalle, /114 Objeto raro/); assert.match(de(l, 'Entrenadores').detalle, /! Líder Pegaso: Pegaso \(20\), Otro \(712\)/);
   assert.match(de(l, 'Niveles del level cap').detalle, /Líder Antón \(21\)/); assert.match(de(l, 'El level cap baja').detalle, /Líder Morti/); assert.deepEqual(fallos(l), ['Nombre de los objetos', 'Niveles del level cap']);
   assert.deepEqual(fallos(comprobarRom(juegoDePrueba(), 'hgss')), ['Archivos de la ROM']); assert.ok(fallos(comprobarRom(juegoDePrueba(), 'pt')).includes('Tablas de la ROM'));
+});
+
+test('comprobador: avisa de quien se llama como un entrenador importante y no está en la web', () => {
+  const que = 'Se llaman como un entrenador importante'; assert.equal(de(comprobarRom(rom(), 'hgss'), que), undefined);
+  assert.match(de(comprobarRom(rom({ entrenadores: { 735: 'Plata', 736: 'Nadie' } }), 'hgss'), que).detalle, /^735 Plata \(Rival Plata\)\./);
+  // El nombre de relleno de los números sin usar lo comparten varios: no cuenta
+  assert.equal(de(comprobarRom(rom({ entrenadores: { 521: 'Ash', 526: 'Ash', 735: 'Ash' } }), 'hgss'), que), undefined);
+});
+
+test('comprobador: el «&» de las parejas de entrenadores', () => {
+  const t = [...codigos('Ana'), 0x120, ...codigos('Eva'), 511]; let n = 0n; t.forEach((c, i) => { n |= BigInt(c) << BigInt(9 * i); });
+  assert.equal(leerTexto([0xF100, ...[0, 1, 2, 3, 4].map(i => Number(n >> BigInt(15 * i) & 0x7FFFn))], 4), 'Ana&Eva');
+});
+
+test('comprobador: cuenta las especies de un hack sin perfil', () => {
+  assert.deepEqual(contarEspecies(rom()), { n: 494, max: 500 }); assert.deepEqual(contarEspecies(rom({ deMas: 300 })), { n: 794, max: 500 }); assert.equal(contarEspecies(juegoDePrueba()), null);
 });
 
 test('comprobador: partidas', () => {
@@ -73,6 +89,9 @@ test('comprobador: desde la consola', () => {
     writeFileSync(join(d, 'a.nds'), rom()); writeFileSync(join(d, 'a.sav'), partida('hgss', { equipo: [pokemon({ pid: 7, especie: 25 })] }));
     const x = lanzar(join(d, 'a.nds'), join(d, 'a.sav')); assert.equal(x.status, 0, x.stdout + x.stderr); assert.match(x.stdout, /Nada falla\./);
     writeFileSync(join(d, 'mal.nds'), juegoDePrueba()); assert.equal(lanzar(join(d, 'mal.nds')).status, 1); assert.equal(lanzar().status, 2); assert.match(lanzar(d).stdout, /Es una carpeta/);
+    const otro = r => { r.set([...'XXXE'].map(c => c.charCodeAt(0)), 12); r.set([0x56, 0xCF], 0x15C); writeFileSync(join(d, 'otro.nds'), r); return lanzar(join(d, 'otro.nds')); };
+    const normal = otro(rom()), ampliado = otro(rom({ deMas: 300 })); assert.deepEqual([normal.status, ampliado.status], [1, 1]);
+    assert.match(normal.stdout, /añádelo a POR_CODIGO/); assert.match(ampliado.stdout, /794 especies.*no es compatible/); assert.doesNotMatch(ampliado.stdout, /POR_CODIGO/);
     writeFileSync(join(d, 'Game.ini'), ''); assert.match(lanzar(d).stdout, /RPG Maker/);
   } finally { rmSync(d, { recursive: true }); }
 });

@@ -23,6 +23,7 @@ Dice la plataforma, qué funciones están hechas para ese juego, qué falta y en
 |---|---|
 | DS y todas las funciones en «sí» | **Hack de un juego hecho**: apartado 2 |
 | DS y alguna función en «NO» | **Juego a medias**: `referencias/ds.md` |
+| Código de DS sin perfil y «hack ampliado» | No es compatible: trae más especies que el juego original |
 | Código de DS sin perfil | Hack con otro código (basta `POR_CODIGO`) o juego sin soporte: `referencias/ds.md` |
 | GBA | `referencias/gba.md` |
 | 3DS | `referencias/3ds.md` |
@@ -40,7 +41,7 @@ Antes de escribir código, decirle a Jose: el caso, qué funciones tendrá y cu�
 El formato es el mismo; cambian los datos. Repasar cada línea «FALTA» y «mirar» del comprobador:
 
 - **Especies con otro nombre**: si son otros Pokémon y no solo el idioma, el hack no es compatible.
-- **Entrenadores**: comparar cada nombre de la web con el de la ROM; `!` marca los que mezclan varios. Un hack puede reutilizar un número para otro personaje y añadir combates nuevos. Se corrige en `entrenadores.js`. Si el original y el hack se contradicen, manda el del torneo y se apunta en `README.md`, «Juegos compatibles».
+- **Entrenadores**: comparar cada nombre de la web con el de la ROM; `!` marca los que mezclan varios. Que salgan en otro idioma es normal si la ROM no está en español. En HeartGold/SoulSilver sin modificar, «Ash» es el relleno de los números sin usar y sus `!` no son un fallo. Un hack puede reutilizar un número para otro personaje y añadir combates nuevos: los que se llaman como uno importante y no están en la web salen en su propia línea. Antes de añadirlos, comprobar en el juego que son rivales: también pueden ser compañeros en un combate doble. Se corrige en `entrenadores.js`. Si el original y el hack se contradicen, manda el del torneo y se apunta en `README.md`, «Juegos compatibles».
 - **Level cap**: los niveles salen de la ROM, pero el orden de los líderes está a mano en `tope.js`. Comprobarlo con la guía del hack.
 - **Objetos**: los que salgan sin nombre no se entienden en el registro.
 - **Rutas**: la ROM no las comprueba. Si el hack añade mapas, sale «un sitio sin nombre» al pisarlos.

@@ -50,7 +50,11 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 Cómo se añade cada uno, qué lo frena y la prueba que decide: `.claude/skills/nuevo-juego/`. Aquí, solo la valoración (31/12/2026, sin probar ninguna):
 
 - **Una ficha por juego.** Lo de cada juego está repartido entre `partida.js`, `escaner.js`, `entrenadores.js`, `tope.js`, `rom.js`, `premios.js` y otros. Juntarlo en un fichero por juego, con un test que falle si queda algo sin rellenar o sin marcar como no disponible. Se hace justo antes de añadir el siguiente juego, no antes: toca código que ya funciona y ese juego dirá qué forma tiene que tener.
-- **Comprobador de juegos** (`herramientas/comprobar-juego.mjs`): hecho. Falta pasarlo con las ROM reales de Sacred Gold y Negro, sobre todo por los nombres de los entrenadores.
+- **Comprobador de juegos** (`herramientas/comprobar-juego.mjs`): hecho. Pasado con las ROM reales de Sacred Gold, HeartGold, SoulSilver, Negro y Blanco, sin fallos: nombres de entrenadores, objetos y niveles se leen bien. También con una partida de Negro/Blanco de 5 medallas, que se lee, se escribe y queda igual. Falta:
+  - pasarlo con una partida de Sacred Gold
+  - confirmar en Sacred Gold los entrenadores 735, 736 y 737, que se llaman como el rival y no están en `entrenadores.js`. Por sus equipos parecen el rival como compañero en el combate doble contra Lance y Débora (733 y 734); si es así, están bien fuera
+- **Negro 2/Blanco 2**: viable, con 11 de las 13 funciones por hacer. Las dos versiones se hacen a la vez: comparten entrenadores y equipos, y solo cambian 8 de sus 318 archivos, así que lo que hay que mirar en cada una son los salvajes.
+- **Boundless Black 2**: descartado. Es un hack de Negro 2 ampliado, con más especies, ataques y objetos.
 - **GBA**: viable, la primera después de DS. Los hacks que amplían el juego (más especies o ataques) se valoran uno a uno.
 - **Fangames de RPG Maker XP**: viable como proyecto aparte y según el fangame, con un complemento dentro del juego. Se jugaría en Windows.
 - **3DS**: no apto para un torneo. Ya hay un núcleo de navegador, en una versión preliminar de EmulatorJS, pero pide varios hilos y ROM de 1 a 4 GB, y no se sabe a qué velocidad va. Volver a mirarlo cuando esa versión sea estable. La alternativa, un programa de escritorio, es la opción más cara.

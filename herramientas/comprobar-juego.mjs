@@ -38,7 +38,8 @@ export function funciones(id) {
   ];
 }
 
-const letra4 = c => LETRAS4[c - 0x121] || '\uFFFD';
+// El 0x120 es el «&» de las parejas de entrenadores, que no está en el alfabeto de los motes
+const letra4 = c => (c === 0x120 ? '&' : LETRAS4[c - 0x121] || '\uFFFD');
 /** Un texto de la ROM. Algunos bancos, como el de entrenadores, llevan 9 bits por letra detrás de un 0xF100. En 4.ª generación se usan 15 bits de cada número, y en 5.ª, 16. */
 export function leerTexto(t, gen) {
   let l = t;
@@ -47,6 +48,19 @@ export function leerTexto(t, gen) {
     l = []; for (let i = 0; (i + 1) * 9 <= (t.length - 1) * usa; i++) { const c = Number(n >> BigInt(i * 9) & 511n); if (c === 511) break; l.push(c); }
   }
   return l.map(c => (gen === 4 ? letra4(c) : String.fromCharCode(c))).join('');
+}
+
+const limpio = t => t.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
+// Los nombres de especie que traen como mucho los juegos originales, con huevos y formas: 496 en 4.ª generación, y 652 (Negro) o 687 (Negro 2) en 5.ª
+const MAX_ESPECIES = { 4: 500, 5: 700 };
+/** Cuántas especies nombra una ROM de DS sin perfil: { n, max }, o null si no se encuentran. Si pasa de `max`, es un hack ampliado. */
+export function contarEspecies(b) {
+  let F; try { F = archivos(b); } catch { return null; }
+  for (const { gen, textos } of Object.values(TABLAS)) {
+    let n = 0; try { for (const x of narc(F.get(textos))) { let l; try { l = banco(x, gen); } catch { continue; } if (l[25] && limpio(leerTexto(l[25], gen)) === 'pikachu') n = Math.max(n, l.length); } } catch { continue; }
+    if (n) return { n, max: MAX_ESPECIES[gen] };
+  }
+  return null;
 }
 
 /** Comprueba una ROM de DS. Devuelve [{ estado: ok | falta | mirar, que, detalle }]. */
@@ -60,7 +74,7 @@ export function comprobarRom(b, id) {
   if (!T) { pon('falta', 'Tablas de la ROM', 'No se sabe dónde están las de este juego: añádelas a TABLAS, en rom.js.'); return r; }
 
   let F, bancos; try { F = archivos(b); bancos = narc(F.get(T.textos)).map(x => { try { return banco(x, gen); } catch { return []; } }); } catch (e) { pon('falta', 'Archivos de la ROM', e.message); return r; }
-  const decir = t => leerTexto(t || [], gen), limpio = t => t.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
+  const decir = t => leerTexto(t || [], gen);
 
   try {
     const d = leerDatosRom(b, id), n = d.especies.length - 1, distintos = [], ultima = ultimaEspecie(id);
@@ -89,6 +103,10 @@ export function comprobarRom(b, id) {
     else {
       const de = new Map(); for (const n of nums) { const k = nombreEntrenador(n, gen); if (!de.has(k)) de.set(k, new Map()); const x = nombres[n] || '(vacío)'; de.get(k).set(x, [...de.get(k).get(x) || [], n]); }
       pon('mirar', 'Entrenadores, como los llama la web y como salen en la ROM', [...de].map(([k, v]) => `\n      ${v.size > 1 ? '!' : ' '} ${k}: ${[...v].map(([x, ns]) => `${x} (${unos(ns)})`).join(', ')}`).join(''));
+      // Un nombre que la ROM pone a varios de la web es de relleno («Ash» en los números sin usar de HeartGold): no dice de quién es
+      const suyos = new Map(); for (const [k, v] of de) for (const x of v.keys()) suyos.set(x, suyos.has(x) ? null : k);
+      const fuera = nombres.map((x, n) => [x, n]).filter(([x, n]) => limpio(x) && suyos.get(x) && !importante(n, gen)).map(([x, n]) => `${n} ${x} (${suyos.get(x)})`);
+      if (fuera.length) pon('mirar', 'Se llaman como un entrenador importante y no están en la web', `${unos(fuera)}. Si se lucha contra ellos, añádelos a entrenadores.js.`);
     }
     const pide = conTope(id), niveles = leerNiveles(b, id, pide), faltan = pide.filter(n => !niveles[n]);
     if (pide.length) {
@@ -131,6 +149,8 @@ function principal([ruta, sav]) {
   if (plataforma !== 'ds') { console.log(plataforma ? `Es de ${plataforma.toUpperCase()} (${codigo || 'sin código'}): esa plataforma no tiene soporte. Mira su sección en ${GUIA}.` : 'No se reconoce: no parece una ROM de DS, GBA ni 3DS.'); return 1; }
   const b = new Uint8Array(readFileSync(ruta)), id = perfilPorCodigo(codigo);
   console.log(`${titulo} · código ${codigo} · ${(b.length / 2 ** 20).toFixed(0)} MB\nHuella: ${createHash('sha256').update(b).digest('hex')}`);
+  const esp = id ? null : contarEspecies(b);
+  if (esp?.n > esp?.max) { console.log(`Ningún perfil usa ese código y nombra ${esp.n} especies, más que cualquier juego original de su generación: es un hack ampliado y no es compatible. No añadas su código. Mira «Condiciones para que un juego entre» en ${GUIA}.`); return 1; }
   if (!id) { console.log(`Ningún perfil usa ese código. Si es un hack de un juego de DS compatible con otro código, añádelo a POR_CODIGO, en docs/js/nucleo/partida.js. Si es otro juego, mira ${GUIA}.`); return 1; }
   const hay = funciones(id), rom = comprobarRom(b, id), partida = sav ? comprobarPartida(new Uint8Array(readFileSync(sav)), id, b) : [];
   console.log(`\nPerfil: ${PERFILES[id].nombre} (${id})\n${hay.map(([q, si, d]) => `  ${si ? 'sí' : 'NO'}  ${q}${si ? '' : `  → ${d}`}`).join('\n')}\n\nROM\n${informe(rom)}`);
