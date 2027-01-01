@@ -17,11 +17,11 @@ for (const id of Object.keys(PERFILES)) test('partida ' + id, () => {
   assert.equal(a.tiempo, 7322); assert.equal(a.equipo[0].especie, especie); assert.equal(a.equipo[0].habilidad, habilidad);
   assert.equal(a.equipo[0].naturaleza, gen === 5 ? 3 : 0x1234ABCD % 25);
   assert.equal(a.cajas.length, 35); assert.equal(a.cajas[34].especie, 44);
-  if (gen === 4) { // la copia más nueva manda; si está rota se usa la otra, salvo en hgss, donde el juego la da por corrupta
+  if (gen === 4) { // la copia más nueva manda; si está rota, el juego da la partida por corrupta
     s = partida(id, { equipo: eq, medallas: 0xF }, { copia: 1, contador: 2, previa: s });
     assert.equal(analizarPartida(s).medallas, 4);
-    s[0x40000 + 0x100] ^= 1; const b = analizarPartida(s); assert.equal(id === 'hgss' ? b.motivo : b.tiempo, id === 'hgss' ? 'a medio guardar' : 7322);
-    s[0x100] ^= 1; assert.equal(analizarPartida(s).motivo, id === 'hgss' ? 'a medio guardar' : 'suma');
+    s[0x40000 + 0x100] ^= 1; const b = analizarPartida(s); assert.equal(b.motivo, 'a medio guardar');
+    s[0x100] ^= 1; assert.equal(analizarPartida(s).motivo, 'a medio guardar');
   }
 });
 test('partida vacía', () => assert.equal(analizarPartida(new Uint8Array(0x80000).fill(0xFF)).motivo, 'vacia'));

@@ -59,7 +59,7 @@ export function leerGeneral(b, base, id, enMemoria = false) {
   } else if (P.gen === 4) {
     g.tid = u16(b, t + 0x10); g.sid = u16(b, t + 0x12);
     g.medallas = bits(b[t + 0x1A]) + (id === 'hgss' ? bits(b[t + 0x1F]) : 0);
-    if (id === 'hgss') g.insignias = b[t + 0x1A] | b[t + 0x1F] << 8;   // cuáles son, no solo cuántas
+    if (JUEGOS[id].medallas) g.insignias = (b[t + 0x1A] | (id === 'hgss' ? b[t + 0x1F] << 8 : 0)) << JUEGOS[id].medallas.primera;   // cuáles son, no solo cuántas
     g.horas = u16(b, t + 0x22); g.min = b[t + 0x24]; g.seg = b[t + 0x25];
     g.mapa = u16(b, base + P.mapa);
     g.lugar = P.zonas[g.mapa] || 0;
@@ -122,6 +122,15 @@ function elegir(b, ini, tam, pie) {
   return ok(otra) ? otra : -1;
 }
 
+/** Diamante, Perla y Platino también guardan en dos pasos, pero las cajas solo si han cambiado: lo normal es tener lo más nuevo de cada bloque en una copia
+    distinta. Van juntos si llevan el mismo número de guardado completo (SaveData_LoadCheck, pret). Devuelve [general, cajas] o el motivo por el que no vale. */
+function copiasDp(b, P) {
+  const bloques = [[0, P.general], [P.alm, P.almTam]], sanas = bloques.map(([ini, tam]) => [0, 0x40000].filter(d => bloqueOk(b, d + ini, tam, P.pie)).length);
+  if (!sanas[0] && !sanas[1]) return 'suma';
+  const d = bloques.map(([ini, tam]) => elegir(b, ini, tam, P.pie)), [g, a] = bloques.map(([ini, tam], i) => u32(b, d[i] + ini + tam - 0x14));
+  return d.includes(-1) || sanas[0] < sanas[1] || g !== a ? 'a medio guardar' : d;
+}
+
 /** Detecta de qué juego es una partida. */
 export function detectar(b) {
   if (b.length >= TAM_PARTIDA3 && b.length < 0x80000) return Object.keys(PERFILES).find(id => PERFILES[id].gen === 3 && juntar3(b, PERFILES[id]).b) || null;
@@ -147,10 +156,9 @@ const equipo5ok = (b, d) => crc16(b, d + 0x18E00, d + 0x18E00 + 0x534) === u16(b
 export function ubicar(b, id) {
   const P = PERFILES[id];
   if (P.gen === 4) {
-    const base = id === 'hgss' ? copiaHgss(b, P) : elegir(b, 0, P.general, P.pie);
-    if (base === -2) return { motivo: 'a medio guardar' };
-    const alm = id === 'hgss' ? base : elegir(b, P.alm, P.almTam, P.pie);
-    return base < 0 || alm < 0 ? { motivo: 'suma' } : { base, cajas: alm + P.alm + P.cajas };
+    if (id !== 'hgss') { const c = copiasDp(b, P); return typeof c === 'string' ? { motivo: c } : { base: c[0], cajas: c[1] + P.alm + P.cajas }; }
+    const base = copiaHgss(b, P);
+    return base < 0 ? { motivo: base === -2 ? 'a medio guardar' : 'suma' } : { base, cajas: base + P.alm + P.cajas };
   }
   const base = [0, P.ranura].find(d => sumas5(b, d, P) && equipo5ok(b, d));
   return base === undefined ? { motivo: 'suma' } : { base, cajas: base + P.cajasDe };

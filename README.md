@@ -96,7 +96,8 @@ La web se usa por ediciones: se juega un locke, se termina y el siguiente empiez
   - El jugador lo ve siempre en la esquina superior izquierda del juego: 10 segundos completo, con quién lo marca, y después solo el número (al pulsarlo se despliega). Se despliega solo cada vez que cambia. En un combate enseña el que manda en él, así que contra un líder o en la liga puede cambiar al empezar. Sin máximo no sale.
   - En Esmeralda va líder a líder, y en la liga combate a combate hasta Plubio. Máximo queda fuera.
   - En Rojo Fuego/Verde Hoja va líder a líder, y en la liga combate a combate hasta el Campeón. Las Islas Sete y la segunda liga no tienen máximo.
-  - Solo en HeartGold/SoulSilver, Negro/Blanco, Negro 2/Blanco 2, Esmeralda, Rojo Fuego/Verde Hoja y sus hacks.
+  - En Platino va líder a líder (Roco, Gardenia, Fantina, Brega, Mananti, Acerón, Inverna y Lectro), y en la liga combate a combate hasta Cintia. Las revanchas y la Zona de Combate no tienen máximo.
+  - Solo en los [juegos completos](#juegos-compatibles) y sus hacks.
 - **Salvajes**: se apuntan al empezar el combate y, al acabar, si se capturó, se debilitó o se escapó.
 - **Qué captura vale**: la web lo anota para los administradores, no impide capturar.
   - *Primer salvaje de la ruta*, desde que se tienen Poké Balls. Si no se captura, la ruta queda gastada.
@@ -107,7 +108,7 @@ La web se usa por ediciones: se juega un locke, se termina y el siguiente empiez
   - Las líneas evolutivas son las originales: si una ROM randomizada cambia las evoluciones, no se tiene en cuenta.
 - **Cierres**: si el jugador cierra la pestaña se apunta al momento. Si se va la luz, a los 3 minutos sin señal.
 - **Borrar la partida**: el jugador puede borrar la suya antes de empezar a jugar («Borrar mi partida»), y un administrador la de cualquiera desde su ficha («Borrar partida»). El juego empieza de cero y desaparecen sus medallas y capturas de la clasificación, pero las muertes, las rutas gastadas y el registro se quedan. No se puede deshacer desde la web, solo con la copia de seguridad diaria. Con el locke cerrado, los jugadores no pueden. «Empezar de cero», en la ficha, borra además las muertes y libera las rutas.
-- **Guardado a medias**: HeartGold y SoulSilver guardan en dos pasos. La web espera a que terminen los dos antes de enviar la partida y avisa si se intenta cerrar antes; si se enviara a medias, el juego la daría por corrupta.
+- **Guardado a medias**: los juegos de 4.ª generación guardan en dos pasos. La web espera a que terminen los dos antes de enviar la partida y avisa si se intenta cerrar antes; si se enviara a medias, el juego la daría por corrupta.
 - **Partidas manipuladas**: al guardar, el servidor compara la partida con la anterior y con lo registrado. Si algo no cuadra, el registro lo marca con «OJO» y dice qué es. Es un aviso para que lo mire un administrador, no una prueba ni una sanción: la partida se guarda igual.
 - **Salir sin guardar**: si el jugador avanzó en el juego y se fue sin guardar, cuando vuelve a entrar sale «Salió sin guardar» en el registro, con el tiempo perdido y lo que había pasado. Es un aviso, no una sanción: también salta con un corte de luz. Con menos de 2 minutos sin guardar y sin nada registrado, no avisa.
 
@@ -137,7 +138,7 @@ El jugador los ve en la página de jugar, antes de abrir el juego. A tener en cu
 - Los **Pokémon de premio** llegan al PC a nivel 1, con los 4 primeros ataques que su especie aprende por nivel y su primera habilidad, en la ROM de ese jugador. Es así siempre, sin elegirlos, para que valgan también en las randomizadas. Cuentan como los regalos: no gastan ruta, y si mueren quitan vida.
 - **Variocolor**: conserva sexo, naturaleza, habilidad, nivel y ataques. No vale para muertos ni huevos.
 - Los premios quedan en el registro y no hacen saltar los avisos de partida manipulada.
-- Funciona en HeartGold/SoulSilver, Negro/Blanco, Negro 2/Blanco 2, Esmeralda y Rojo Fuego/Verde Hoja. En los demás juegos, solo las cartas de vidas y rutas.
+- Funciona en los [juegos completos](#juegos-compatibles). En los demás juegos, solo las cartas de vidas y rutas.
 - No se pueden dar objetos clave, cartas del juego ni MO.
 
 ### Qué puede dar una carta
@@ -179,12 +180,12 @@ Si se cambia `casino.m4a` por otra música, hay que poner sus puntos de repetici
 
 **Cómo se consiguen tiradas y wondertrades**: solos al guardar con una medalla nueva, en la cantidad que ponga la administración (0 por defecto), o a mano, como los cofres. Cada medalla se paga una vez, aunque se restaure o se empiece de nuevo; solo vuelve a contar si un administrador reinicia al jugador. Las que ya tenía antes de poner los premios no se pagan.
 
-**Premios por ganar a un entrenador** (pestaña «Premios», solo en HeartGold/SoulSilver, Negro/Blanco, Negro 2/Blanco 2, Esmeralda y Rojo Fuego/Verde Hoja): a cada líder, rival, miembro del Alto Mando, campeón u otro importante se le pueden poner cofres, tiradas o wondertrades. El jugador los recibe al guardar después de ganarle, sumados a los de la medalla. «Solo la primera vez» paga el primer combate ganado; «En cada combate distinto» paga también los siguientes encuentros con el rival y las revanchas, como mucho uno por guardado y sin repetir el mismo combate. Si reinicia sin guardar, no lo cobra. Se sabe a quién ha ganado por la partida (marca de vencido y medalla) y por el registro del combate.
+**Premios por ganar a un entrenador** (pestaña «Premios», solo en los [juegos completos](#juegos-compatibles)): a cada líder, rival, miembro del Alto Mando, campeón u otro importante se le pueden poner cofres, tiradas o wondertrades. El jugador los recibe al guardar después de ganarle, sumados a los de la medalla. «Solo la primera vez» paga el primer combate ganado; «En cada combate distinto» paga también los siguientes encuentros con el rival y las revanchas, como mucho uno por guardado y sin repetir el mismo combate. Si reinicia sin guardar, no lo cobra. Se sabe a quién ha ganado por la partida (marca de vencido y medalla) y por el registro del combate.
 
 ## Cambiar la partida de un jugador
 En la ficha del jugador, **Cambiar su partida**. Lo que se cambia es su partida guardada, no la ROM.
 
-- **Abrir el editor** (HeartGold/SoulSilver y sus parches, Negro/Blanco, Negro 2/Blanco 2, Esmeralda y Rojo Fuego/Verde Hoja): dos pestañas.
+- **Abrir el editor** (en los [juegos completos](#juegos-compatibles) y sus parches): dos pestañas.
   - **Pokémon**: el equipo y las cajas en cuadrícula. Se pulsa uno para cambiarlo (nivel, ataques, naturaleza, habilidad, objeto, IV, EV, variocolor, mote y curarlo) o quitarlo, y un hueco con + para añadir otro ahí. Al equipo no se puede añadir. Los huevos solo se pueden quitar.
   - **Mochila y dinero**: «Añadir un objeto» lo pone en su bolsillo, también objetos clave y MO; si ya lo tiene, lleva hasta él. La cantidad se cambia con − y +, o escribiéndola, y ✕ lo quita.
 - **Cada cambio se aplica al momento en el editor, pero no en la partida**: «Deshacer» quita los últimos (hasta 30), y «Revisar y guardar» enseña la lista, deja escribir un motivo y lo guarda.
@@ -200,7 +201,7 @@ Mientras juega, cada jugador tiene el botón **Mis Pokémon**: ve los suyos con 
 - El equipo sale como está en ese momento; las cajas, como estaban al guardar por última vez en el juego.
 - De un huevo no se dice qué lleva dentro.
 - Se quita para todos en **Ajustes del locke > Reglas**. Quien ya esté jugando lo nota al volver a entrar.
-- El nivel y las características de los de las cajas salen de la ROM y solo se saben en HeartGold/SoulSilver, Negro/Blanco, Negro 2/Blanco 2, Esmeralda y Rojo Fuego/Verde Hoja. Los IV y EV se ven en todos los juegos.
+- El nivel y las características de los de las cajas salen de la ROM y solo se saben en los [juegos completos](#juegos-compatibles). Los IV y EV se ven en todos los juegos.
 
 ## Overlay para OBS
 Cada jugador puede crear el suyo en la página de jugar, en «Overlay para OBS». Le da una dirección propia que enseña los 6 Pokémon de su equipo al día y, si quiere, cada captura y cada muerte cuando pasan. Puede llevar hueco para la cámara o no.
@@ -218,7 +219,7 @@ El jugador escribe a los administradores con «Abrir un ticket», antes de elegi
 Llega a la campanita y queda en el registro. En la pestaña «Tickets» del panel se marca como resuelto o se vuelve a abrir. La web no lleva respuestas: se contesta por fuera. Cada jugador puede tener 5 sin resolver a la vez. Siguen ahí aunque se empiece de cero con un jugador, y se borran al borrarlo o al empezar otro locke.
 
 ## Juegos compatibles
-Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2, Blanco 2, y Esmeralda, Rojo Fuego y Verde Hoja (GBA, solo las españolas), y los hacks que mantengan el formato original de partida. El registro completo (rutas, objetos, dinero, Poké Balls, medallas y nombres de líderes, rivales y Alto Mando) está hecho para HeartGold/SoulSilver, Negro/Blanco, Negro 2/Blanco 2, Esmeralda y Rojo Fuego/Verde Hoja. Se sabe contra quién se lucha desde que empieza el combate, también si se pierde. En Diamante/Perla y Platino, además de las capturas y las muertes, solo hay rutas, objetos y dinero. En Negro 2/Blanco 2, el rival sale con su nombre oficial, Matís, aunque el jugador le haya puesto otro; en Rojo Fuego/Verde Hoja, como Azul. Los hacks que añadan especies nuevas no son compatibles.
+Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2, Blanco 2, y Esmeralda, Rojo Fuego y Verde Hoja (GBA, solo las españolas), y los hacks que mantengan el formato original de partida. El registro completo (rutas, objetos, dinero, Poké Balls, medallas y nombres de líderes, rivales y Alto Mando) está hecho para Platino, HeartGold/SoulSilver, Negro/Blanco, Negro 2/Blanco 2, Esmeralda y Rojo Fuego/Verde Hoja: son los juegos completos. Se sabe contra quién se lucha desde que empieza el combate, también si se pierde. En Diamante/Perla, además de las capturas y las muertes, solo hay rutas, objetos y dinero. En Negro 2/Blanco 2, el rival sale con su nombre oficial, Matís, aunque el jugador le haya puesto otro; en Rojo Fuego/Verde Hoja, como Azul, y en Platino, como Israel. Platino está comprobado con la ROM inglesa; con la española falta (`PENDIENTE.md`). Los hacks que añadan especies nuevas no son compatibles.
 
 Para saber qué funcionará con una ROM antes de usarla: `node herramientas/comprobar-juego.mjs ROM PARTIDA.sav` (la partida es opcional). Trabaja en el equipo, sin subir nada. Cómo se añade un juego: `.claude/skills/nuevo-juego/SKILL.md`.
 

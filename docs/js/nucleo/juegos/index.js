@@ -27,7 +27,8 @@ import bw from './bw.js';
 import b2w2 from './b2w2.js';
 import esm from './esm.js';
 import rfvh from './rfvh.js';
-export const JUEGOS = { dp, pt, hgss, bw, b2w2, esm, rfvh };
+// El orden decide el sitio de cada retrato en img/entrenadores.webp: uno nuevo con entrenadores va al final
+export const JUEGOS = { dp, hgss, bw, b2w2, esm, rfvh, pt };
 
 /** Lo que depende de la consola. codigo: dónde lleva la ROM el suyo. partida: lo que ocupa. xy: si tiene esos botones. */
 const CONSOLAS = {

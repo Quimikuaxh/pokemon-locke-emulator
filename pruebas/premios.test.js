@@ -15,7 +15,7 @@ const analizarPartida = (s, id) => { const a = analizar(s, id); if (a.valida) po
 const abrir = (id, datos = {}) => { const s = partida(id, { equipo: [pokemon({ pid: 0x1234567A, especie: 16, gen: PERFILES[id].gen, naturaleza: 7 })], ...datos }); return [s, abrirPartida(s, id)]; };
 const ver = (p, id) => { const a = analizarPartida(p.cerrar(), id); assert.equal(a.valida, true, a.motivo); return a; };
 
-for (const id of ['hgss', 'bw', 'b2w2', 'esm', 'rfvh']) {
+for (const id of ['hgss', 'pt', 'bw', 'b2w2', 'esm', 'rfvh']) {
   test(`${id}: objetos y dinero`, () => {
     const [s, p] = abrir(id, { mochila: { 17: 5 }, dinero: 3000 }), copia = s.slice();
     p.objeto(17, 3); p.objeto(4, 10); p.objeto(50, 1); p.dinero(500);

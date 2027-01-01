@@ -21,8 +21,8 @@ test('una MT concreta se revisa al cambiar de juego, y si está en el mismo no',
   assert.match(porAdaptar(objetos({ n: 351, c: 3 }), 'bw', 'bw'), /caben 1/);
 });
 test('donde no se escribe en la partida, solo valen los premios de vidas y rutas', () => {
-  for (const e of [objetos({ l: 'bayas', c: 1 }), { tipo: 'revivir' }, { tipo: 'premios', que: 'intercambios', n: 1 }]) assert.match(porAdaptar(e, 'pt', 'hgss'), /solo funcionan/);
-  for (const e of [{ tipo: 'vida', cantidad: 1 }, { tipo: 'ruta' }, { tipo: 'manual' }]) assert.equal(porAdaptar(e, 'pt', 'hgss'), null);
+  for (const e of [objetos({ l: 'bayas', c: 1 }), { tipo: 'revivir' }, { tipo: 'premios', que: 'intercambios', n: 1 }]) assert.match(porAdaptar(e, 'dp', 'hgss'), /solo funcionan/);
+  for (const e of [{ tipo: 'vida', cantidad: 1 }, { tipo: 'ruta' }, { tipo: 'manual' }]) assert.equal(porAdaptar(e, 'dp', 'hgss'), null);
 });
 test('de un archivo se acepta lo de cualquier juego, comprobado y sin nada de más', () => {
   const c = { id: 9, nombre: 'Bella', texto: '', color: '#aabbcc', rareza: 'rara', activa: true, juego: 'bw', efecto: { ...objetos({ n: 537, c: 1, x: 1 }), y: 2 } };

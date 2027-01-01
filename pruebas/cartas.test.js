@@ -68,7 +68,7 @@ test('premios por entrenador: a quién se ha ganado sale de la marca de la parti
   const v = l => { const b = new Uint8Array(100); for (const n of l) b[n >> 3] |= 1 << (n & 7); return b; };
   assert.deepEqual(ganadosEn({ gen: 4, perfil: 'hgss', insignias: 0b10000, vencidos: v([100, 263]) }).sort((a, b) => a - b), [34, 263]);   // la quinta medalla es la de Aníbal; el 100 no es importante
   assert.deepEqual(ganadosEn({ gen: 5, perfil: 'bw', insignias: 0b11 << 16, vencidos: v([53]) }).sort((a, b) => a - b), [21, 53]);
-  assert.deepEqual(ganadosEn({ gen: 4, perfil: 'pt' }), []); assert.deepEqual(premiables('pt'), []);
+  assert.deepEqual(ganadosEn({ gen: 4, perfil: 'dp' }), []); assert.deepEqual(premiables('dp'), []);
   // Cada medalla de Johto y Kanto es de un líder
   assert.ok(Array.from({ length: 16 }, (_, i) => ganadosEn({ gen: 4, perfil: 'hgss', insignias: 1 << i })).every(([n, ...m]) => !m.length && cargoEntrenador(n, 'hgss') === 'Líder'));
 });

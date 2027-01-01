@@ -41,6 +41,7 @@ for p in (R/'pokeplatinum/res/field/maps').glob('*/header.json'):
     j=json.loads(p.read_text()); n='MAP_HEADER_'+p.parent.name.upper()
     k=j.get('locationName')
     if n in ids and k in mens: pt[ids.index(n)]=mens.index(k)
+andando_pt=[ids.index('MAP_HEADER_'+p.parent.name.upper()) for p in (R/'pokeplatinum/res/field/maps').glob('*/encounters.json') if json.loads(p.read_text()).get('land_rate')]
 def arr(d): return [d.get(i,0) for i in range(max(d)+1)]
 out=pathlib.Path(__file__).parent.parent/'docs/js/nucleo/datos.js'
 j=lambda x: json.dumps(x,ensure_ascii=False,separators=(',',':'))
@@ -52,6 +53,7 @@ export const OBJETOS={j(obj)};
 export const LUGARES4={j(loc4)};
 export const LUGARES5={j(loc5)};
 export const MAPAS_PT={j(arr(pt))};
+export const SALVAJES_PT={j(sorted(andando_pt))};
 export const MAPAS_HGSS={j(arr(hg))};
 export const SALVAJES_HGSS={j(sorted(andando))};
 """)

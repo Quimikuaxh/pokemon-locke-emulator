@@ -5,8 +5,10 @@ CARPETA lleva los originales, que no se guardan en el repositorio. Basta con los
                  generación coinciden, y los huecos de la 4.ª (116-119, 134) y los de después del 536 son solo de la 5.ª
   objetos/       sprites/items de PokeAPI/sprites
   medallas/      sprites/badges de PokeAPI/sprites: 1-8 Kanto, 9-16 Johto, y 33, 34 y 36-41 Negro/Blanco, y la 35 y la 42 las propias de Negro 2/Blanco 2.
-                 hoenn-1 a hoenn-8: recortadas de la ficha de entrenador del juego, de 16×16 y con el fondo transparente
-  entrenadores/  play.pokemonshowdown.com/sprites/trainers. Los que acaban en -gba, con sacar-retratos-gba.py
+                 hoenn-1 a hoenn-8: recortadas de la ficha de entrenador del juego, de 16×16 y con el fondo transparente.
+                 sinnoh-1 a sinnoh-8: las ocho primeras de res/graphics/trainer_case/badge_case_sprites.png de pret/pokeplatinum, sin el color 0
+  entrenadores/  play.pokemonshowdown.com/sprites/trainers. Los que acaban en -gba, con sacar-retratos-gba.py.
+                 Los de Platino, desde leader_roark: el primer dibujo (80×80) de res/trainers/classes/NOMBRE/front.png de pret/pokeplatinum, sin el color 0
 Todas usan casillas de 40×30 en 12 columnas, como pokemon.webp."""
 import json, pathlib, sys
 from PIL import Image
@@ -20,9 +22,11 @@ ENTRENADORES = ('falkner bugsy whitney morty pryce jasmine chuck clair brock mis
                 'cheren-gen5bw2 roxie marlon iris-gen5bw2 hugh zinzolin shadowtriad colress n cheren bianca alder '
                 'petra-gba marcial-gba erico-gba candela-gba norman-gba alana-gba vito-leti-gba galano-gba sixto-gba fatima-gba nivea-gba dracon-gba plubio-gba maximo-gba '
                 'bruno-gba aura-gba blasco-gba magno-gba tatiano-gba aquiles-gba tolo-gba silvina-gba '
-                'koga-gba giovanni-gba lorelei-gba agatha-gba lance-gba campeon-azul-gba azul-gba').split()
-# Johto, Kanto, Negro/Blanco, Negro 2/Blanco 2 y Esmeralda. Las de Rojo Fuego/Verde Hoja son las de Kanto
-MEDALLAS = [*range(9, 17), *range(1, 9), 33, 34, 36, 37, 38, 39, 40, 41, 34, 35, 36, 37, 38, 39, 41, 42, *(f'hoenn-{n}' for n in range(1, 9))]
+                'koga-gba giovanni-gba lorelei-gba agatha-gba lance-gba campeon-azul-gba azul-gba '
+                'leader_roark leader_gardenia leader_fantina leader_maylene leader_wake leader_byron leader_candice leader_volkner '
+                'elite_four_aaron elite_four_bertha elite_four_flint elite_four_lucian rival galactic_boss commander_mars commander_jupiter commander_saturn').split()
+# Johto, Kanto, Negro/Blanco, Negro 2/Blanco 2, Esmeralda y Platino. Las de Rojo Fuego/Verde Hoja son las de Kanto
+MEDALLAS = [*range(9, 17), *range(1, 9), 33, 34, 36, 37, 38, 39, 40, 41, 34, 35, 36, 37, 38, 39, 41, 42, *(f'hoenn-{n}' for n in range(1, 9)), *(f'sinnoh-{n}' for n in range(1, 9))]
 
 # Píxeles a la derecha para los que llevan algo más alto que la cabeza
 AJUSTE = {'janine': -19, 'bugsy': -8, 'clair': 9, 'lenora': -8, 'skyla': 5, 'ghetsis-gen5bw': -22, 'ingo': 11, 'emmet': -11, 'plubio-gba': 15, 'vito-leti-gba': -13, 'koga-gba': -11, 'giovanni-gba': 2, 'azul-gba': 5}

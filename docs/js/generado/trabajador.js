@@ -3,6 +3,7 @@
 // docs/js/nucleo/datos.js
 var ESPECIES = ["", "Bulbasaur", "Ivysaur", "Venusaur", "Charmander", "Charmeleon", "Charizard", "Squirtle", "Wartortle", "Blastoise", "Caterpie", "Metapod", "Butterfree", "Weedle", "Kakuna", "Beedrill", "Pidgey", "Pidgeotto", "Pidgeot", "Rattata", "Raticate", "Spearow", "Fearow", "Ekans", "Arbok", "Pikachu", "Raichu", "Sandshrew", "Sandslash", "Nidoran♀", "Nidorina", "Nidoqueen", "Nidoran♂", "Nidorino", "Nidoking", "Clefairy", "Clefable", "Vulpix", "Ninetales", "Jigglypuff", "Wigglytuff", "Zubat", "Golbat", "Oddish", "Gloom", "Vileplume", "Paras", "Parasect", "Venonat", "Venomoth", "Diglett", "Dugtrio", "Meowth", "Persian", "Psyduck", "Golduck", "Mankey", "Primeape", "Growlithe", "Arcanine", "Poliwag", "Poliwhirl", "Poliwrath", "Abra", "Kadabra", "Alakazam", "Machop", "Machoke", "Machamp", "Bellsprout", "Weepinbell", "Victreebel", "Tentacool", "Tentacruel", "Geodude", "Graveler", "Golem", "Ponyta", "Rapidash", "Slowpoke", "Slowbro", "Magnemite", "Magneton", "Farfetch’d", "Doduo", "Dodrio", "Seel", "Dewgong", "Grimer", "Muk", "Shellder", "Cloyster", "Gastly", "Haunter", "Gengar", "Onix", "Drowzee", "Hypno", "Krabby", "Kingler", "Voltorb", "Electrode", "Exeggcute", "Exeggutor", "Cubone", "Marowak", "Hitmonlee", "Hitmonchan", "Lickitung", "Koffing", "Weezing", "Rhyhorn", "Rhydon", "Chansey", "Tangela", "Kangaskhan", "Horsea", "Seadra", "Goldeen", "Seaking", "Staryu", "Starmie", "Mr. Mime", "Scyther", "Jynx", "Electabuzz", "Magmar", "Pinsir", "Tauros", "Magikarp", "Gyarados", "Lapras", "Ditto", "Eevee", "Vaporeon", "Jolteon", "Flareon", "Porygon", "Omanyte", "Omastar", "Kabuto", "Kabutops", "Aerodactyl", "Snorlax", "Articuno", "Zapdos", "Moltres", "Dratini", "Dragonair", "Dragonite", "Mewtwo", "Mew", "Chikorita", "Bayleef", "Meganium", "Cyndaquil", "Quilava", "Typhlosion", "Totodile", "Croconaw", "Feraligatr", "Sentret", "Furret", "Hoothoot", "Noctowl", "Ledyba", "Ledian", "Spinarak", "Ariados", "Crobat", "Chinchou", "Lanturn", "Pichu", "Cleffa", "Igglybuff", "Togepi", "Togetic", "Natu", "Xatu", "Mareep", "Flaaffy", "Ampharos", "Bellossom", "Marill", "Azumarill", "Sudowoodo", "Politoed", "Hoppip", "Skiploom", "Jumpluff", "Aipom", "Sunkern", "Sunflora", "Yanma", "Wooper", "Quagsire", "Espeon", "Umbreon", "Murkrow", "Slowking", "Misdreavus", "Unown", "Wobbuffet", "Girafarig", "Pineco", "Forretress", "Dunsparce", "Gligar", "Steelix", "Snubbull", "Granbull", "Qwilfish", "Scizor", "Shuckle", "Heracross", "Sneasel", "Teddiursa", "Ursaring", "Slugma", "Magcargo", "Swinub", "Piloswine", "Corsola", "Remoraid", "Octillery", "Delibird", "Mantine", "Skarmory", "Houndour", "Houndoom", "Kingdra", "Phanpy", "Donphan", "Porygon2", "Stantler", "Smeargle", "Tyrogue", "Hitmontop", "Smoochum", "Elekid", "Magby", "Miltank", "Blissey", "Raikou", "Entei", "Suicune", "Larvitar", "Pupitar", "Tyranitar", "Lugia", "Ho-Oh", "Celebi", "Treecko", "Grovyle", "Sceptile", "Torchic", "Combusken", "Blaziken", "Mudkip", "Marshtomp", "Swampert", "Poochyena", "Mightyena", "Zigzagoon", "Linoone", "Wurmple", "Silcoon", "Beautifly", "Cascoon", "Dustox", "Lotad", "Lombre", "Ludicolo", "Seedot", "Nuzleaf", "Shiftry", "Taillow", "Swellow", "Wingull", "Pelipper", "Ralts", "Kirlia", "Gardevoir", "Surskit", "Masquerain", "Shroomish", "Breloom", "Slakoth", "Vigoroth", "Slaking", "Nincada", "Ninjask", "Shedinja", "Whismur", "Loudred", "Exploud", "Makuhita", "Hariyama", "Azurill", "Nosepass", "Skitty", "Delcatty", "Sableye", "Mawile", "Aron", "Lairon", "Aggron", "Meditite", "Medicham", "Electrike", "Manectric", "Plusle", "Minun", "Volbeat", "Illumise", "Roselia", "Gulpin", "Swalot", "Carvanha", "Sharpedo", "Wailmer", "Wailord", "Numel", "Camerupt", "Torkoal", "Spoink", "Grumpig", "Spinda", "Trapinch", "Vibrava", "Flygon", "Cacnea", "Cacturne", "Swablu", "Altaria", "Zangoose", "Seviper", "Lunatone", "Solrock", "Barboach", "Whiscash", "Corphish", "Crawdaunt", "Baltoy", "Claydol", "Lileep", "Cradily", "Anorith", "Armaldo", "Feebas", "Milotic", "Castform", "Kecleon", "Shuppet", "Banette", "Duskull", "Dusclops", "Tropius", "Chimecho", "Absol", "Wynaut", "Snorunt", "Glalie", "Spheal", "Sealeo", "Walrein", "Clamperl", "Huntail", "Gorebyss", "Relicanth", "Luvdisc", "Bagon", "Shelgon", "Salamence", "Beldum", "Metang", "Metagross", "Regirock", "Regice", "Registeel", "Latias", "Latios", "Kyogre", "Groudon", "Rayquaza", "Jirachi", "Deoxys", "Turtwig", "Grotle", "Torterra", "Chimchar", "Monferno", "Infernape", "Piplup", "Prinplup", "Empoleon", "Starly", "Staravia", "Staraptor", "Bidoof", "Bibarel", "Kricketot", "Kricketune", "Shinx", "Luxio", "Luxray", "Budew", "Roserade", "Cranidos", "Rampardos", "Shieldon", "Bastiodon", "Burmy", "Wormadam", "Mothim", "Combee", "Vespiquen", "Pachirisu", "Buizel", "Floatzel", "Cherubi", "Cherrim", "Shellos", "Gastrodon", "Ambipom", "Drifloon", "Drifblim", "Buneary", "Lopunny", "Mismagius", "Honchkrow", "Glameow", "Purugly", "Chingling", "Stunky", "Skuntank", "Bronzor", "Bronzong", "Bonsly", "Mime Jr.", "Happiny", "Chatot", "Spiritomb", "Gible", "Gabite", "Garchomp", "Munchlax", "Riolu", "Lucario", "Hippopotas", "Hippowdon", "Skorupi", "Drapion", "Croagunk", "Toxicroak", "Carnivine", "Finneon", "Lumineon", "Mantyke", "Snover", "Abomasnow", "Weavile", "Magnezone", "Lickilicky", "Rhyperior", "Tangrowth", "Electivire", "Magmortar", "Togekiss", "Yanmega", "Leafeon", "Glaceon", "Gliscor", "Mamoswine", "Porygon-Z", "Gallade", "Probopass", "Dusknoir", "Froslass", "Rotom", "Uxie", "Mesprit", "Azelf", "Dialga", "Palkia", "Heatran", "Regigigas", "Giratina", "Cresselia", "Phione", "Manaphy", "Darkrai", "Shaymin", "Arceus", "Victini", "Snivy", "Servine", "Serperior", "Tepig", "Pignite", "Emboar", "Oshawott", "Dewott", "Samurott", "Patrat", "Watchog", "Lillipup", "Herdier", "Stoutland", "Purrloin", "Liepard", "Pansage", "Simisage", "Pansear", "Simisear", "Panpour", "Simipour", "Munna", "Musharna", "Pidove", "Tranquill", "Unfezant", "Blitzle", "Zebstrika", "Roggenrola", "Boldore", "Gigalith", "Woobat", "Swoobat", "Drilbur", "Excadrill", "Audino", "Timburr", "Gurdurr", "Conkeldurr", "Tympole", "Palpitoad", "Seismitoad", "Throh", "Sawk", "Sewaddle", "Swadloon", "Leavanny", "Venipede", "Whirlipede", "Scolipede", "Cottonee", "Whimsicott", "Petilil", "Lilligant", "Basculin", "Sandile", "Krokorok", "Krookodile", "Darumaka", "Darmanitan", "Maractus", "Dwebble", "Crustle", "Scraggy", "Scrafty", "Sigilyph", "Yamask", "Cofagrigus", "Tirtouga", "Carracosta", "Archen", "Archeops", "Trubbish", "Garbodor", "Zorua", "Zoroark", "Minccino", "Cinccino", "Gothita", "Gothorita", "Gothitelle", "Solosis", "Duosion", "Reuniclus", "Ducklett", "Swanna", "Vanillite", "Vanillish", "Vanilluxe", "Deerling", "Sawsbuck", "Emolga", "Karrablast", "Escavalier", "Foongus", "Amoonguss", "Frillish", "Jellicent", "Alomomola", "Joltik", "Galvantula", "Ferroseed", "Ferrothorn", "Klink", "Klang", "Klinklang", "Tynamo", "Eelektrik", "Eelektross", "Elgyem", "Beheeyem", "Litwick", "Lampent", "Chandelure", "Axew", "Fraxure", "Haxorus", "Cubchoo", "Beartic", "Cryogonal", "Shelmet", "Accelgor", "Stunfisk", "Mienfoo", "Mienshao", "Druddigon", "Golett", "Golurk", "Pawniard", "Bisharp", "Bouffalant", "Rufflet", "Braviary", "Vullaby", "Mandibuzz", "Heatmor", "Durant", "Deino", "Zweilous", "Hydreigon", "Larvesta", "Volcarona", "Cobalion", "Terrakion", "Virizion", "Tornadus", "Thundurus", "Reshiram", "Zekrom", "Landorus", "Kyurem", "Keldeo", "Meloetta", "Genesect"];
 var MAPAS_PT = [0, 0, 0, 6, 6, 6, 6, 6, 91, 91, 91, 90, 90, 90, 90, 90, 90, 90, 90, 6, 6, 6, 6, 6, 6, 6, 6, 6, 118, 93, 6, 6, 6, 7, 7, 7, 7, 7, 103, 103, 103, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 94, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 96, 122, 122, 122, 122, 9, 9, 9, 9, 21, 9, 9, 9, 9, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 23, 24, 27, 10, 10, 10, 10, 98, 97, 97, 99, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 102, 101, 101, 101, 101, 101, 101, 12, 12, 12, 12, 12, 12, 30, 13, 13, 13, 13, 13, 13, 13, 105, 13, 13, 13, 13, 13, 13, 104, 14, 14, 14, 14, 14, 14, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 81, 81, 81, 81, 111, 40, 81, 81, 0, 46, 46, 46, 47, 47, 48, 48, 49, 49, 0, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 51, 51, 0, 11, 0, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 0, 54, 54, 54, 54, 54, 54, 0, 55, 0, 56, 57, 0, 58, 58, 59, 59, 60, 60, 84, 84, 84, 84, 0, 61, 62, 62, 62, 62, 62, 62, 63, 0, 0, 0, 64, 64, 64, 64, 64, 64, 65, 65, 66, 68, 69, 69, 69, 69, 69, 69, 69, 70, 70, 70, 70, 70, 70, 70, 70, 70, 0, 71, 71, 71, 71, 71, 71, 76, 76, 87, 77, 77, 88, 78, 78, 89, 79, 79, 111, 111, 0, 0, 80, 80, 80, 80, 80, 80, 0, 0, 72, 72, 73, 110, 109, 109, 74, 75, 16, 17, 18, 19, 19, 20, 20, 20, 21, 21, 0, 22, 23, 23, 24, 24, 24, 24, 24, 24, 25, 25, 25, 26, 26, 27, 106, 106, 106, 27, 27, 28, 28, 107, 109, 109, 109, 109, 29, 29, 30, 31, 31, 32, 32, 32, 33, 33, 33, 34, 36, 55, 36, 37, 37, 37, 37, 39, 40, 0, 0, 42, 0, 0, 43, 44, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 95, 3, 3, 4, 4, 4, 4, 100, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 82, 82, 82, 82, 120, 82, 82, 83, 83, 83, 83, 83, 83, 83, 119, 83, 0, 35, 38, 41, 0, 45, 85, 0, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 81, 2, 3, 4, 5, 82, 83, 7, 108, 80, 71, 15, 15, 71, 40, 41, 42, 43, 43, 43, 52, 52, 52, 52, 52, 52, 86, 86, 66, 67, 69, 53, 104, 6, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 97, 112, 112, 80, 113, 116, 114, 115, 101, 118, 118, 71, 117, 121, 122, 117, 117, 117, 117, 117, 117, 117, 117, 117, 117, 117, 51, 51, 6, 69, 123, 50, 124, 43, 125];
+var SALVAJES_PT = [198, 199, 200, 203, 204, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 225, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 244, 245, 246, 247, 248, 249, 254, 258, 259, 262, 263, 264, 267, 268, 269, 270, 271, 272, 273, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 311, 312, 315, 318, 336, 340, 342, 343, 344, 345, 346, 347, 349, 350, 353, 354, 356, 357, 358, 359, 360, 361, 362, 363, 365, 366, 367, 371, 373, 380, 382, 383, 385, 388, 392, 395, 399, 400, 403, 406, 407, 469, 471, 504, 505, 506, 507, 508, 509, 512, 513, 515, 518, 519, 520, 521, 522, 523, 524, 525, 526, 527, 528, 529, 530, 531, 532];
 var MAPAS_HGSS = [0, 0, 0, 0, 0, 0, 230, 206, 209, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 170, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 190, 191, 192, 193, 194, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 126, 126, 126, 126, 126, 126, 126, 127, 127, 127, 127, 127, 127, 128, 129, 130, 131, 132, 133, 133, 133, 133, 6, 133, 133, 133, 133, 134, 135, 136, 137, 167, 168, 169, 188, 189, 207, 179, 180, 210, 129, 183, 183, 184, 184, 6, 197, 198, 200, 55, 204, 205, 208, 209, 211, 212, 134, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 178, 133, 133, 133, 133, 190, 134, 177, 128, 129, 131, 132, 130, 134, 136, 191, 178, 127, 199, 203, 224, 201, 184, 225, 195, 196, 210, 210, 204, 204, 128, 128, 128, 128, 6, 128, 129, 129, 129, 129, 128, 129, 180, 180, 182, 186, 227, 227, 6, 220, 211, 221, 221, 129, 211, 131, 131, 131, 131, 208, 208, 208, 208, 208, 131, 131, 131, 131, 131, 131, 131, 131, 215, 131, 131, 131, 131, 131, 131, 131, 118, 131, 131, 131, 131, 131, 131, 187, 187, 133, 206, 209, 131, 212, 212, 212, 212, 212, 212, 132, 132, 132, 132, 132, 132, 130, 130, 130, 130, 130, 217, 217, 217, 132, 130, 218, 218, 218, 191, 134, 213, 213, 213, 216, 216, 216, 222, 81, 81, 81, 81, 81, 81, 81, 81, 81, 111, 111, 80, 80, 80, 80, 80, 80, 80, 112, 112, 80, 113, 116, 114, 115, 234, 225, 225, 225, 225, 225, 225, 225, 225, 222, 136, 136, 136, 136, 136, 135, 135, 174, 174, 223, 174, 15, 15, 15, 15, 15, 15, 15, 226, 226, 226, 226, 226, 209, 209, 209, 209, 209, 209, 209, 209, 209, 209, 175, 209, 209, 209, 209, 209, 226, 226, 132, 182, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 228, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 143, 143, 143, 143, 143, 143, 143, 143, 188, 132, 134, 136, 144, 144, 144, 144, 144, 144, 144, 144, 144, 144, 144, 144, 144, 144, 126, 130, 143, 143, 158, 154, 156, 153, 163, 144, 144, 144, 134, 134, 148, 148, 148, 148, 148, 121, 148, 148, 148, 148, 148, 148, 148, 229, 118, 118, 150, 164, 168, 150, 150, 150, 150, 164, 164, 166, 167, 159, 141, 141, 141, 141, 141, 141, 141, 142, 142, 142, 142, 142, 142, 142, 173, 131, 144, 144, 144, 148, 212, 208, 198, 198, 199, 199, 200, 203, 203, 203, 203, 203, 203, 219, 219, 219, 219, 219, 219, 219, 158, 201, 153, 153, 154, 140, 140, 140, 140, 140, 140, 140, 145, 55, 145, 145, 145, 145, 158, 145, 218, 207, 207, 201, 209, 209, 209, 155, 142, 141, 139, 139, 139, 139, 139, 139, 139, 138, 138, 138, 138, 138, 146, 146, 176, 151, 151, 198, 137, 137, 0, 153, 198, 131, 148, 231, 231, 231, 232, 232, 232, 149, 229, 229, 229, 229, 153, 160, 227, 227, 131, 144, 0, 15];
 var SALVAJES_HGSS = [7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 90, 93, 96, 99, 106, 107, 108, 113, 117, 119, 120, 121, 122, 123, 124, 126, 145, 146, 147, 151, 152, 153, 154, 155, 156, 176, 177, 178, 179, 181, 217, 237, 238, 239, 242, 243, 250, 251, 252, 315, 332, 333, 334, 335, 336, 337, 338, 339, 341, 342, 357, 414, 422, 448, 450, 451, 452, 453, 454, 455, 456, 459, 460, 461, 462, 463, 464, 486, 487, 490, 491, 492];
 
@@ -47,23 +48,61 @@ var dp_default = {
 };
 
 // docs/js/nucleo/juegos/pt.js
+var LIDER = "Líder";
+var ALTO = "Alto Mando";
+var COMANDANTE = "Comandante del Equipo Galaxia";
+var tres = (...l) => l.flatMap((n) => [n, n + 1, n + 2]);
 var pt_default = {
   nombre: "Platino",
   gen: 4,
   codigos: ["CPU"],
   partida: { general: 53036, pie: 20, alm: 53036, almTam: 74212, cajas: 4, cajaTam: 4080, nCajas: 18, ent: 104, equipo: 160, mapa: 4736, x: 4744, y: 4748, medallasMax: 8, mochila: [1584, 476] },
   rutas: MAPAS_PT,
-  salvajes: null,
+  salvajes: SALVAJES_PT,
   lugares: null,
-  salon: null,
-  vencidos: null,
+  salon: "187:",
+  vencidos: [4076 * 8 + 1360, 928],
   marcaFalsa: null,
-  rivales: null,
-  entrenadores: null,
-  medallas: null,
-  pasos: null,
-  rom: null,
-  mochila: null
+  rivales: "pt",
+  // Números de pret/pokeplatinum. El rival tiene tres de cada combate, según con qué Pokémon empezara. No están los combates en los que va de compañero
+  entrenadores: [
+    [LIDER, "Roco", 246, 858],
+    [LIDER, "Gardenia", 315, 857],
+    [LIDER, "Fantina", 318, 860],
+    [LIDER, "Brega", 317, 854],
+    [LIDER, "Mananti", 316, 859],
+    [LIDER, "Acerón", 250, 856],
+    [LIDER, "Inverna", 319, 853],
+    [LIDER, "Lectro", 320, 855, 921],
+    [ALTO, "Alecrán", 261, 866],
+    [ALTO, "Gaia", 262, 867],
+    [ALTO, "Fausto", 263, 868, 922],
+    [ALTO, "Delos", 264, 869],
+    ["Campeona", "Cintia", 267, 870],
+    ["Rival", "Israel", ...tres(850, 247, 470, 473, 476, 479, 837, 871)],
+    ["Jefe del Equipo Galaxia", "Helio", 913, 403, 404],
+    [COMANDANTE, "Venus", 295, 405, 528, 926],
+    [COMANDANTE, "Ceres", 406, 407, 927],
+    [COMANDANTE, "Saturno", 408, 409]
+  ],
+  // En el orden en que las guarda el juego, que no es en el que se ganan
+  medallas: { primera: 40, de: [246, 315, 317, 316, 318, 250, 319, 320], comparten: {}, nombres: ["Lignito", "Bosque", "Adoquín", "Ciénaga", "Reliquia", "Mina", "Carámbano", "Faro"] },
+  pasos: [[246], [315], [318], [317], [316], [250], [319], [320], [261], [262], [263], [264], [267]],
+  rom: { especies: "poketool/personal/pl_personal.narc", movs: "poketool/waza/pl_waza_tbl.narc", pp: 6, nivel: "poketool/personal/wotbl.narc", textos: "msgdata/pl_msg.narc", entrenadores: "poketool/trainer/trdata.narc", equipos: "poketool/trainer/trpoke.narc" },
+  // Los objetos van en los mismos bolsillos que en HeartGold/SoulSilver, menos el 428, que aquí es clave, y solo hay hasta el 467
+  mochila: {
+    bolsillos: { 0: [[68, 112], [135, 136], [213, 327]], 1: [[17, 54]], 2: [[1, 16]], 3: [[328, 427]], 4: [[149, 212]], 5: [[137, 148]], 6: [[55, 67]], 7: [[428, 467]] },
+    premios: { 0: [0, 165], 3: [215, 100], 1: [327, 40], 4: [367, 64], 2: [431, 15], 6: [446, 30] },
+    editor: { 7: [165, 50], 5: [315, 12] },
+    nombres: { 0: "Objetos", 1: "Medicinas", 2: "Poké Balls", 3: "MT y MO", 4: "Bayas", 5: "Cartas", 6: "Objetos de combate", 7: "Objetos clave" },
+    clave: 7,
+    mt: 3,
+    maxMt: 99,
+    max: 999,
+    mo: [420, 427],
+    sinMo: [],
+    sumas: null
+  }
 };
 
 // docs/js/nucleo/datos-premios.js
@@ -72,8 +111,8 @@ var BOLSILLOS5 = { "0": [[1, 16], [55, 133], [135, 148], [213, 327], [426, 427],
 var BOLSILLOS5B = { "0": [[1, 16], [55, 133], [135, 148], [213, 327], [426, 427], [485, 500], [505, 531], [537, 564], [571, 573], [575, 577], [580, 590], [592, 615]], "1": [[17, 54], [134, 134], [504, 504], [565, 570], [591, 591]], "2": [[328, 425], [618, 620]], "3": [[149, 212]], "4": [[428, 484], [501, 503], [532, 536], [574, 574], [578, 579], [616, 617], [621, 638]] };
 
 // docs/js/nucleo/juegos/hgss.js
-var LIDER = "Líder";
-var ALTO = "Alto Mando";
+var LIDER2 = "Líder";
+var ALTO2 = "Alto Mando";
 var EJECUTIVO = "Ejecutivo del Team Rocket";
 var hgss_default = {
   nombre: "HeartGold / SoulSilver",
@@ -90,26 +129,26 @@ var hgss_default = {
   // Lista de pret/pokeheartgold, comprobada con la ROM de Sacred Gold: conserva los números salvo el 2 y el 3, que en HeartGold son del rival y ahí son
   // reclutas, y por eso no están. Los de Giovanni, Máximo, Cintia, Lira y Eco, y los que siguen a cada ejecutivo, solo los usa el hack.
   entrenadores: [
-    [LIDER, "Pegaso", 20, 712],
-    [LIDER, "Antón", 21, 713],
-    [LIDER, "Blanca", 30, 714],
-    [LIDER, "Morti", 31, 715],
-    [LIDER, "Fredo", 32, 716],
-    [LIDER, "Yasmina", 33, 717],
-    [LIDER, "Aníbal", 34, 718],
-    [LIDER, "Débora", 35, 719, 734],
-    [LIDER, "Brock", 253, 720],
-    [LIDER, "Misty", 254, 721],
-    [LIDER, "Lt. Surge", 255, 722],
-    [LIDER, "Erika", 256, 723],
-    [LIDER, "Sachiko", 257, 724],
-    [LIDER, "Sabrina", 258, 725],
-    [LIDER, "Blaine", 259, 726],
-    [LIDER, "Azul", 261, 727],
-    [ALTO, "Mento", 245, 702],
-    [ALTO, "Koga", 247, 703],
-    [ALTO, "Bruno", 418, 704],
-    [ALTO, "Karen", 246, 705],
+    [LIDER2, "Pegaso", 20, 712],
+    [LIDER2, "Antón", 21, 713],
+    [LIDER2, "Blanca", 30, 714],
+    [LIDER2, "Morti", 31, 715],
+    [LIDER2, "Fredo", 32, 716],
+    [LIDER2, "Yasmina", 33, 717],
+    [LIDER2, "Aníbal", 34, 718],
+    [LIDER2, "Débora", 35, 719, 734],
+    [LIDER2, "Brock", 253, 720],
+    [LIDER2, "Misty", 254, 721],
+    [LIDER2, "Lt. Surge", 255, 722],
+    [LIDER2, "Erika", 256, 723],
+    [LIDER2, "Sachiko", 257, 724],
+    [LIDER2, "Sabrina", 258, 725],
+    [LIDER2, "Blaine", 259, 726],
+    [LIDER2, "Azul", 261, 727],
+    [ALTO2, "Mento", 245, 702],
+    [ALTO2, "Koga", 247, 703],
+    [ALTO2, "Bruno", 418, 704],
+    [ALTO2, "Karen", 246, 705],
     ["Campeón", "Lance", 244, 701, 733],
     ["Entrenador", "Lance", 675],
     ["Entrenador", "Rojo", 260],
@@ -148,8 +187,8 @@ var hgss_default = {
 };
 
 // docs/js/nucleo/juegos/bw.js
-var LIDER2 = "Líder";
-var ALTO2 = "Alto Mando";
+var LIDER3 = "Líder";
+var ALTO3 = "Alto Mando";
 var PLASMA = "del Equipo Plasma";
 var EVENTOS = 131964 * 8;
 var bw_default = {
@@ -168,21 +207,21 @@ var bw_default = {
   clases: 105,
   // Sacados de la ROM con herramientas/generar-datos-bw.py. Randomizar no cambia los números.
   entrenadores: [
-    [LIDER2, "Zeo", 11],
-    [LIDER2, "Millo", 12],
-    [LIDER2, "Maíz", 13],
-    [LIDER2, "Aloe", 21],
-    [LIDER2, "Camus", 22],
-    [LIDER2, "Camila", 23],
-    [LIDER2, "Yakón", 24],
-    [LIDER2, "Gerania", 25],
-    [LIDER2, "Junco", 131],
-    [LIDER2, "Iris", 132],
-    [LIDER2, "Lirio", 133],
-    [ALTO2, "Anís", 228, 563],
-    [ALTO2, "Lotto", 229, 564],
-    [ALTO2, "Aza", 230, 565],
-    [ALTO2, "Catleya", 231, 566],
+    [LIDER3, "Zeo", 11],
+    [LIDER3, "Millo", 12],
+    [LIDER3, "Maíz", 13],
+    [LIDER3, "Aloe", 21],
+    [LIDER3, "Camus", 22],
+    [LIDER3, "Camila", 23],
+    [LIDER3, "Yakón", 24],
+    [LIDER3, "Gerania", 25],
+    [LIDER3, "Junco", 131],
+    [LIDER3, "Iris", 132],
+    [LIDER3, "Lirio", 133],
+    [ALTO3, "Anís", 228, 563],
+    [ALTO3, "Lotto", 229, 564],
+    [ALTO3, "Aza", 230, 565],
+    [ALTO3, "Catleya", 231, 566],
     ["Campeón", "Mirto", 407],
     ["Rey " + PLASMA, "N", 64, 65, 89, 218, 586, 587],
     ["Sabio " + PLASMA, "Ghechis", 232],
@@ -212,8 +251,8 @@ var bw_default = {
 };
 
 // docs/js/nucleo/juegos/b2w2.js
-var LIDER3 = "Líder";
-var ALTO3 = "Alto Mando";
+var LIDER4 = "Líder";
+var ALTO4 = "Alto Mando";
 var PLASMA2 = "del Equipo Plasma";
 var EVENTOS2 = 131678 * 8;
 var b2w2_default = {
@@ -233,18 +272,18 @@ var b2w2_default = {
   // Sacados de la ROM con herramientas/generar-datos-bw.py. Los dos juegos llevan los mismos. Los números del 764 al 780 son del modo Desafío.
   // El rival lleva el nombre que le pone el jugador: aquí, el oficial
   entrenadores: [
-    [LIDER3, "Cheren", 156, 764],
-    [LIDER3, "Hiedra", 157, 765],
-    [LIDER3, "Camus", 154, 766],
-    [LIDER3, "Camila", 153, 767],
-    [LIDER3, "Yakón", 158, 768],
-    [LIDER3, "Gerania", 155, 769],
-    [LIDER3, "Lirio", 159, 770],
-    [LIDER3, "Ciprián", 160, 771],
-    [ALTO3, "Anís", 38, 143, 772, 777],
-    [ALTO3, "Lotto", 39, 144, 774, 779],
-    [ALTO3, "Aza", 40, 145, 773, 778],
-    [ALTO3, "Catleya", 41, 146, 775, 780],
+    [LIDER4, "Cheren", 156, 764],
+    [LIDER4, "Hiedra", 157, 765],
+    [LIDER4, "Camus", 154, 766],
+    [LIDER4, "Camila", 153, 767],
+    [LIDER4, "Yakón", 158, 768],
+    [LIDER4, "Gerania", 155, 769],
+    [LIDER4, "Lirio", 159, 770],
+    [LIDER4, "Ciprián", 160, 771],
+    [ALTO4, "Anís", 38, 143, 772, 777],
+    [ALTO4, "Lotto", 39, 144, 774, 779],
+    [ALTO4, "Aza", 40, 145, 773, 778],
+    [ALTO4, "Catleya", 41, 146, 775, 780],
     ["Campeona", "Iris", 341, 536, 776, 781],
     ["Rival", "Matís", 161, 162, 163, 166, 167, 168, 368, 369, 370, 378, 379, 380, 588, 589, 590, 684, 685, 686, 693, 694, 695, 696, 697, 698, 701, 702, 703, 794, 795, 796],
     ["Sabio " + PLASMA2, "Ghechis", 345],
@@ -279,8 +318,8 @@ var b2w2_default = {
 };
 
 // docs/js/nucleo/juegos/esm.js
-var LIDER4 = "Líder";
-var ALTO4 = "Alto Mando";
+var LIDER5 = "Líder";
+var ALTO5 = "Alto Mando";
 var MARCAS = 8816 * 8;
 var cuatro = (n) => [n, n + 1, n + 2, n + 3];
 var esm_default = {
@@ -318,18 +357,18 @@ var esm_default = {
   rivales: "gen3",
   // Números de pret/pokeemerald y nombres de la ROM española. Detrás del primer combate con cada líder van sus revanchas
   entrenadores: [
-    [LIDER4, "Petra", 265, ...cuatro(770)],
-    [LIDER4, "Marcial", 266, ...cuatro(774)],
-    [LIDER4, "Erico", 267, ...cuatro(778)],
-    [LIDER4, "Candela", 268, ...cuatro(782)],
-    [LIDER4, "Norman", 269, ...cuatro(786)],
-    [LIDER4, "Alana", 270, ...cuatro(790)],
-    [LIDER4, "Vito y Leti", 271, ...cuatro(794)],
-    [LIDER4, "Galano", 272, ...cuatro(798)],
-    [ALTO4, "Sixto", 261],
-    [ALTO4, "Fátima", 262],
-    [ALTO4, "Nívea", 263],
-    [ALTO4, "Dracón", 264],
+    [LIDER5, "Petra", 265, ...cuatro(770)],
+    [LIDER5, "Marcial", 266, ...cuatro(774)],
+    [LIDER5, "Erico", 267, ...cuatro(778)],
+    [LIDER5, "Candela", 268, ...cuatro(782)],
+    [LIDER5, "Norman", 269, ...cuatro(786)],
+    [LIDER5, "Alana", 270, ...cuatro(790)],
+    [LIDER5, "Vito y Leti", 271, ...cuatro(794)],
+    [LIDER5, "Galano", 272, ...cuatro(798)],
+    [ALTO5, "Sixto", 261],
+    [ALTO5, "Fátima", 262],
+    [ALTO5, "Nívea", 263],
+    [ALTO5, "Dracón", 264],
     ["Campeón", "Plubio", 335],
     ["Entrenador", "Máximo", 804],
     ["Rival", "Bruno", 520, 521, 522, 523, 524, 525, 526, 527, 528, 592, 593, 599, 661, 662, 663],
@@ -367,10 +406,10 @@ var MAPAS_RFVH = [197, 197, 197, 197, 197, 127, 128, 128, 128, 129, 129, 129, 12
 var SALVAJES_RFVH = [5, 6, 7, 8, 42, 44, 45, 46, 64, 65, 66, 67, 68, 69, 70, 71, 77, 78, 79, 86, 87, 88, 89, 90, 91, 92, 95, 96, 97, 98, 99, 100, 102, 103, 104, 105, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 126, 127, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 244, 245, 248, 249, 251, 252];
 
 // docs/js/nucleo/juegos/rfvh.js
-var LIDER5 = "Líder";
-var ALTO5 = "Alto Mando";
+var LIDER6 = "Líder";
+var ALTO6 = "Alto Mando";
 var MARCAS2 = 7904 * 8;
-var tres = (...l) => l.flatMap((n) => [n, n + 1, n + 2]);
+var tres2 = (...l) => l.flatMap((n) => [n, n + 1, n + 2]);
 var rfvh_default = {
   nombre: "Rojo Fuego / Verde Hoja",
   gen: 3,
@@ -406,20 +445,20 @@ var rfvh_default = {
   rivales: "gen3",
   // Números de pret/pokefirered. El rival tiene tres de cada combate, según con qué Pokémon empezara, y los dos últimos del Alto Mando y del Campeón son la segunda liga
   entrenadores: [
-    [LIDER5, "Brock", 414],
-    [LIDER5, "Misty", 415],
-    [LIDER5, "Lt. Surge", 416],
-    [LIDER5, "Erika", 417],
-    [LIDER5, "Koga", 418],
-    [LIDER5, "Sabrina", 420],
-    [LIDER5, "Blaine", 419],
-    [LIDER5, "Giovanni", 350],
-    [ALTO5, "Lorelei", 410, 735],
-    [ALTO5, "Bruno", 411, 736],
-    [ALTO5, "Agatha", 412, 737],
-    [ALTO5, "Lance", 413, 738],
-    ["Campeón", "Azul", ...tres(438, 739)],
-    ["Rival", "Azul", ...tres(326, 329, 332, 426, 429, 432, 435)],
+    [LIDER6, "Brock", 414],
+    [LIDER6, "Misty", 415],
+    [LIDER6, "Lt. Surge", 416],
+    [LIDER6, "Erika", 417],
+    [LIDER6, "Koga", 418],
+    [LIDER6, "Sabrina", 420],
+    [LIDER6, "Blaine", 419],
+    [LIDER6, "Giovanni", 350],
+    [ALTO6, "Lorelei", 410, 735],
+    [ALTO6, "Bruno", 411, 736],
+    [ALTO6, "Agatha", 412, 737],
+    [ALTO6, "Lance", 413, 738],
+    ["Campeón", "Azul", ...tres2(438, 739)],
+    ["Rival", "Azul", ...tres2(326, 329, 332, 426, 429, 432, 435)],
     ["Jefe del Team Rocket", "Giovanni", 348, 349]
   ],
   // Las de Kanto, que en la web son las mismas que en HeartGold/SoulSilver
@@ -442,7 +481,7 @@ var rfvh_default = {
 };
 
 // docs/js/nucleo/juegos/index.js
-var JUEGOS = { dp: dp_default, pt: pt_default, hgss: hgss_default, bw: bw_default, b2w2: b2w2_default, esm: esm_default, rfvh: rfvh_default };
+var JUEGOS = { dp: dp_default, hgss: hgss_default, bw: bw_default, b2w2: b2w2_default, esm: esm_default, rfvh: rfvh_default, pt: pt_default };
 var CONSOLAS = {
   ds: { id: "ds", nombre: "Nintendo DS", ext: ".nds", codigo: 12, partida: 524288, xy: true },
   gba: { id: "gba", nombre: "Game Boy Advance", ext: ".gba", codigo: 172, partida: 131072, xy: false }
@@ -781,7 +820,7 @@ function leerGeneral(b, base, id, enMemoria = false) {
     g.tid = u162(b, t + 16);
     g.sid = u162(b, t + 18);
     g.medallas = bits(b[t + 26]) + (id === "hgss" ? bits(b[t + 31]) : 0);
-    if (id === "hgss") g.insignias = b[t + 26] | b[t + 31] << 8;
+    if (JUEGOS[id].medallas) g.insignias = (b[t + 26] | (id === "hgss" ? b[t + 31] << 8 : 0)) << JUEGOS[id].medallas.primera;
     g.horas = u162(b, t + 34);
     g.min = b[t + 36];
     g.seg = b[t + 37];
@@ -921,18 +960,18 @@ function rivalesGen5(ram, P) {
   }
   return [...r].slice(0, 2);
 }
-function rivalesHGSS(ram) {
+var rivalesGen4 = (salto) => (ram, P) => {
   const w = new Uint32Array(ram.buffer, ram.byteOffset, ram.byteLength >> 2), DATOS = 13;
   for (let i = 0; i < w.length - 10 - 4 * DATOS; i++) {
     const a = w[i + 1];
-    if (a >>> 24 !== 2 || w[i + 2] - a !== 2588 || w[i + 3] - a !== 2 * 2588 || w[i + 4] - a !== 3 * 2588) continue;
+    if (a >>> 24 !== 2 || w[i + 2] - a !== salto || w[i + 3] - a !== 2 * salto || w[i + 4] - a !== 3 * salto) continue;
     const [uno, dos] = [w[i + 7], w[i + 9]], suyos = ram[(i + 10 + DATOS) * 4 + 3];
-    if (!(w[i] & 1) || w[i] > 65535 || w[i + 6] || !uno || uno > 737 || dos > 737 || suyos < 1 || suyos > 6) continue;
+    if (!(w[i] & 1) || w[i] > 65535 || w[i + 6] || !uno || uno >= P.vencidos[1] || dos >= P.vencidos[1] || suyos < 1 || suyos > 6) continue;
     return [.../* @__PURE__ */ new Set([uno, dos])].filter((n) => n);
   }
   return [];
-}
-var RIVALES = { gen5: rivalesGen5, hgss: rivalesHGSS };
+};
+var RIVALES = { gen5: rivalesGen5, hgss: rivalesGen4(2588), pt: rivalesGen4(1456) };
 
 // docs/js/nucleo/trabajador.js
 var antes = null;

@@ -101,20 +101,21 @@ function rivalesGen5(ram, P) {
   return [...r].slice(0, 2);
 }
 
-/** En HeartGold/SoulSilver hay un solo bloque por combate (BattleSetup, pret): tipo, los cuatro equipos, que van seguidos, el resultado,
-    los números de los cuatro combatientes y sus datos. El 0 es el jugador, el 2 su compañero y el 1 y el 3 los rivales. */
-function rivalesHGSS(ram) {
+/** En 4.ª generación hay un solo bloque por combate (BattleSetup en pokeheartgold, FieldBattleDTO en pokeplatinum): tipo, los cuatro equipos, que van seguidos, el resultado,
+    los números de los cuatro combatientes y sus datos. El 0 es el jugador, el 2 su compañero y el 1 y el 3 los rivales.
+    salto: lo que ocupa en memoria cada equipo, que es lo que cambia de un juego a otro. */
+const rivalesGen4 = salto => (ram, P) => {
   const w = new Uint32Array(ram.buffer, ram.byteOffset, ram.byteLength >> 2), DATOS = 13;
   for (let i = 0; i < w.length - 10 - 4 * DATOS; i++) {
     const a = w[i + 1];
-    if (a >>> 24 !== 2 || w[i + 2] - a !== 0xA1C || w[i + 3] - a !== 2 * 0xA1C || w[i + 4] - a !== 3 * 0xA1C) continue;
+    if (a >>> 24 !== 2 || w[i + 2] - a !== salto || w[i + 3] - a !== 2 * salto || w[i + 4] - a !== 3 * salto) continue;
     const [uno, dos] = [w[i + 7], w[i + 9]], suyos = ram[(i + 10 + DATOS) * 4 + 3];
-    if (!(w[i] & 1) || w[i] > 0xFFFF || w[i + 6] || !uno || uno > 737 || dos > 737 || suyos < 1 || suyos > 6) continue;
+    if (!(w[i] & 1) || w[i] > 0xFFFF || w[i + 6] || !uno || uno >= P.vencidos[1] || dos >= P.vencidos[1] || suyos < 1 || suyos > 6) continue;
     return [...new Set([uno, dos])].filter(n => n);
   }
   return [];
-}
-const RIVALES = { gen5: rivalesGen5, hgss: rivalesHGSS };
+};
+const RIVALES = { gen5: rivalesGen5, hgss: rivalesGen4(0xA1C), pt: rivalesGen4(0x5B0) };
 
 /** Lo que se compara de la cabecera del juego: a partir de ahí, el emulador escribe datos suyos en la copia de la RAM. */
 export const CABECERA = 0x70;

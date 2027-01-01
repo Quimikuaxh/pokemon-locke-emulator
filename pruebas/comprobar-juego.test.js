@@ -45,7 +45,7 @@ test('comprobador: dice lo que ha cambiado un hack', () => {
   const l = comprobarRom(rom({ especies: { 25: 'Pikachu', 30: 'Inventado' }, objetos: { 114: 'Objeto raro' }, niveles: { 21: 0, 31: 3 }, entrenadores: { 712: 'Otro' } }), 'hgss');
   assert.match(de(l, 'Especies con otro').detalle, /^30 Inventado\./); assert.match(de(l, 'Nombre de los objetos').detalle, /114 Objeto raro/); assert.match(de(l, 'Entrenadores').detalle, /! Líder Pegaso: Pegaso \(20\), Otro \(712\)/);
   assert.match(de(l, 'Niveles del level cap').detalle, /Líder Antón \(21\)/); assert.match(de(l, 'El level cap baja').detalle, /Líder Morti/); assert.deepEqual(fallos(l), ['Nombre de los objetos', 'Niveles del level cap']);
-  assert.deepEqual(fallos(comprobarRom(juegoDePrueba(), 'hgss')), ['Archivos de la ROM']); assert.ok(fallos(comprobarRom(juegoDePrueba(), 'pt')).includes('Tablas de la ROM'));
+  assert.deepEqual(fallos(comprobarRom(juegoDePrueba(), 'hgss')), ['Archivos de la ROM']); assert.ok(fallos(comprobarRom(juegoDePrueba(), 'dp')).includes('Tablas de la ROM'));
 });
 
 test('comprobador: avisa de quien se llama como un entrenador importante y no está en la web', () => {
@@ -79,7 +79,7 @@ test('comprobador: de qué plataforma es cada archivo', () => {
 });
 
 test('comprobador: qué está hecho sale del código, y los textos apretados se leen en las dos generaciones', () => {
-  const no = id => funciones(id).filter(x => !x[1]).length; assert.deepEqual([no('hgss'), no('bw'), no('b2w2')], [0, 0, 0]); assert.ok(no('pt') > 0 && no('dp') > 0);
+  const no = id => funciones(id).filter(x => !x[1]).length; assert.deepEqual(['hgss', 'pt', 'bw', 'b2w2'].map(no), [0, 0, 0, 0]); assert.ok(no('dp') > 0);
   assert.equal(leerTexto(apretado('Débora'), 4), 'Débora'); let n = 0n; [...'Iris'].forEach((c, i) => { n |= BigInt(c.charCodeAt(0)) << BigInt(9 * i); }); n |= 511n << 36n; assert.equal(leerTexto([0xF100, ...[0, 1, 2].map(i => Number(n >> BigInt(16 * i) & 0xFFFFn))], 5), 'Iris');
 });
 

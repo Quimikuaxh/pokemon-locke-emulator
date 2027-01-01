@@ -121,7 +121,8 @@ export function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
 
   function sumas() {
     if (!g5) {
-      for (const [o, tam] of [[base, P.general], [base + P.alm, P.almTam]]) p16(b, o + tam - 2, crc16(b, o, o + tam - P.pie));
+      for (const [o, tam] of [[base, P.general], [cajas - P.cajas, P.almTam]])   // en Platino las cajas pueden estar en la otra copia
+        p16(b, o + tam - 2, crc16(b, o, o + tam - P.pie));
       return;
     }
     // Cada bloque lleva su suma detrás y repetida en la tabla de sumas, que tiene la suya
@@ -132,7 +133,8 @@ export function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
   }
 
   /** Lleva a la otra copia de la partida las cajas cambiadas. Al guardar, HeartGold/SoulSilver escribe en la otra copia solo las cajas que
-      ha tocado él, pero suma todas: con la nuestra vieja allí, la partida quedaba corrupta en el primer guardado después del premio. */
+      ha tocado él, pero suma todas: con la nuestra vieja allí, la partida quedaba corrupta en el primer guardado después del premio.
+      Platino escribe las cajas enteras (SaveDataState_InitBlock, pret): no hace falta. */
   function repetirCajas() {
     if (!g5 && perfil !== 'hgss') return;
     const salto = g5 ? (base ? -P.ranura : P.ranura) : base ? -0x40000 : 0x40000, finAlm = cajas + salto + P.almTam;

@@ -88,7 +88,11 @@ for (const { id, juego, eventos, filas, donde } of [
   { id: 'b2w2', juego: 'Negro 2/Blanco 2', eventos: [['objeto', { objeto: 638, cantidad: 1, comprado: false, lugar: 124 }], ['combate', { entrenadores: [162], rivales: [{ especie: 501, nivel: 5 }], lugar: 117 }],
     ['combate_fin', { resultado: 'ganado', entrenadores: [156], lugar: 117 }], ['medalla', { total: 8, nuevas: [31], lugar: 117 }]],
   filas: [/Objeto nuevo.*Espejo Veraz.*Ruta 19/, /Combate con entrenador.*Rival Matís en Ciudad Engobe: Oshawott 5/, /Combate con líder.*Lo gana.*Líder Cheren/, /Medalla Ola\. Ya tiene 8/],
-  donde: [[/Medalla Ola/, 'medalla-i', '-280px -60px'], [/Rival Matís en/, 'entrenador-i', '-440px -120px'], [/Líder Cheren/, 'entrenador-i', '-280px -120px']] }
+  donde: [[/Medalla Ola/, 'medalla-i', '-280px -60px'], [/Rival Matís en/, 'entrenador-i', '-440px -120px'], [/Líder Cheren/, 'entrenador-i', '-280px -120px']] },
+  { id: 'pt', juego: 'Platino', eventos: [['objeto', { objeto: 17, cantidad: 1, comprado: false, lugar: 16, gen: 4 }], ['combate', { entrenadores: [850], rivales: [{ especie: 393, nivel: 5 }], lugar: 16, gen: 4 }],
+    ['combate_fin', { resultado: 'ganado', entrenadores: [267], lugar: 16, gen: 4 }], ['medalla', { total: 8, nuevas: [47], lugar: 16, gen: 4 }]],
+  filas: [/Objeto nuevo.*Poción.*Ruta 201/, /Combate con entrenador.*Rival Israel en Ruta 201: Piplup 5/, /Lo gana.*Campeona Cintia/, /Medalla Faro\. Ya tiene 8/],
+  donde: [[/Medalla Faro/, 'medalla-i', '-440px -90px'], [/Rival Israel en/, 'entrenador-i', '0px -270px'], [/Campeona Cintia/, 'entrenador-i', '-240px -60px']] }
 ]) test(`en ${juego} el registro dice la ruta, el objeto, la medalla y contra quién se lucha`, async ({ page }) => {
   await jugar(page);
   await page.evaluate(async ({ id, eventos }) => {

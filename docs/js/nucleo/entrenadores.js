@@ -22,6 +22,8 @@ export function medallaDe(n, perfil) {
   const i = m.comparten[n] ?? m.de.indexOf(n);
   return i < 0 ? null : i + m.primera;
 }
+/** Las medallas que se guardan en la ficha del jugador para dibujarlas en la clasificación, que solo conoce las de Johto y Kanto. En los demás juegos, null: salen como puntos. */
+export const insigniasDibujables = a => (a.perfil === 'hgss' ? a.insignias ?? null : null);
 /** Números de los importantes a los que se ha ganado según una partida analizada: por su marca de vencido o, si es líder, por su medalla. */
 export function ganadosEn(a) {
   const r = new Set(), v = a.vencidos || [], m = JUEGOS[a.perfil]?.medallas;

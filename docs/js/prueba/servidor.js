@@ -9,6 +9,7 @@ var OBJETOS = ["", "Master Ball", "Ultra Ball", "Super Ball", "Poké Ball", "Saf
 var LUGARES4 = { "0": "Lugar misterioso", "1": "Pueblo Hojaverde", "2": "Pueblo Arena", "3": "Pueblo Aromaflor", "4": "Pueblo Sosiego", "5": "Pueblo Caelestis", "6": "Ciudad Jubileo", "7": "Ciudad Canal", "8": "Ciudad Pirita", "9": "Ciudad Vetusta", "10": "Ciudad Corazón", "11": "Ciudad Pradera", "12": "Ciudad Rocavelo", "13": "Ciudad Marina", "14": "Ciudad Puntaneva", "15": "Liga Pokémon", "16": "Ruta 201", "17": "Ruta 202", "18": "Ruta 203", "19": "Ruta 204", "20": "Ruta 205", "21": "Ruta 206", "22": "Ruta 207", "23": "Ruta 208", "24": "Ruta 209", "25": "Ruta 210", "26": "Ruta 211", "27": "Ruta 212", "28": "Ruta 213", "29": "Ruta 214", "30": "Ruta 215", "31": "Ruta 216", "32": "Ruta 217", "33": "Ruta 218", "34": "Ruta 219", "35": "Ruta 220", "36": "Ruta 221", "37": "Ruta 222", "38": "Ruta 223", "39": "Ruta 224", "40": "Ruta 225", "41": "Ruta 226", "42": "Ruta 227", "43": "Ruta 228", "44": "Ruta 229", "45": "Ruta 230", "46": "Mina Pirita", "47": "Valle Eólico", "48": "Bosque Vetusto", "49": "Forja Fuego", "50": "Monte Corona", "51": "Columna Lanza", "52": "Gran Pantano", "53": "Ruinas Sosiego", "54": "Calle Victoria", "55": "Parque Compi", "56": "Plaza Amistad", "57": "Senda Desolada", "58": "Prado Aromaflor", "59": "Puerta Pirita", "60": "Isla Plenilunio", "61": "Fuente Despedida", "62": "Cueva Retorno", "63": "Paraíso Floral", "64": "Templo Puntaneva", "65": "Cueva Extravío", "66": "Mina Ruinamaníaco", "67": "Túnel Maníaco", "68": "Jardín Trofeo", "69": "Isla Hierro", "70": "Vieja Mansión", "71": "Base Galaxia", "72": "Orilla Veraz", "73": "Orilla Valor", "74": "Orilla Agudeza", "75": "Vía Manantial", "76": "Lago Veraz", "77": "Lago Valor", "78": "Lago Agudeza", "79": "Isla Lunanueva", "80": "Torre Batalla", "81": "Zona de Combate", "82": "Zona Sobrevivir", "83": "Zona de Descanso", "84": "Montaña Dura", "85": "Vía Costera", "86": "Sala del Origen", "87": "Caverna Veraz", "88": "Caverna Valor", "89": "Caverna Agudeza", "90": "Jubileo TV", "91": "Poké-reloj S.A.", "92": "GTS", "93": "Dojo PKMN", "94": "Museo Minero", "95": "Floristería", "96": "Tienda de Bicis", "97": "Auditorio", "98": "Pokochería", "99": "Templo", "100": "Guardería PKMN", "101": "C. C. Rocavelo", "102": "Casino", "103": "Biblioteca Canal", "104": "Faro Visión", "105": "Mercado Marino", "106": "Mansión Pokémon", "107": "Casa Huellas", "108": "Cafetería", "109": "Gran Lago", "110": "Restaurante", "111": "Parque Batalla", "112": "Frente Batalla", "113": "Fábrica Batalla", "114": "Castillo Batalla", "115": "Ruleta Batalla", "116": "Sala Batalla", "117": "Mundo Distorsión", "118": "Terminal Global", "119": "Mansión", "120": "Café Revancha", "121": "Sala de ROTOM", "122": "Edificio Galaxia", "123": "Ruinas Hierro", "124": "Ruinas Iceberg", "125": "Ruinas Pico Roca", "126": "Pueblo Primavera", "127": "Ciudad Cerezo", "128": "Ciudad Malva", "129": "Pueblo Azalea", "130": "Ciudad Orquídea", "131": "Ciudad Trigal", "132": "Ciudad Olivo", "133": "Ciudad Iris", "134": "Pueblo Caoba", "135": "Lago de la Furia", "136": "Ciudad Endrino", "137": "Monte Plateado", "138": "Pueblo Paleta", "139": "Ciudad Verde", "140": "Ciudad Plateada", "141": "Ciudad Celeste", "142": "Pueblo Lavanda", "143": "Ciudad Carmín", "144": "Ciudad Azulona", "145": "Ciudad Fucsia", "146": "Isla Canela", "147": "Meseta Añil", "148": "Ciudad Azafrán", "149": "Ruta 1", "150": "Ruta 2", "151": "Ruta 3", "152": "Ruta 4", "153": "Ruta 5", "154": "Ruta 6", "155": "Ruta 7", "156": "Ruta 8", "157": "Ruta 9", "158": "Ruta 10", "159": "Ruta 11", "160": "Ruta 12", "161": "Ruta 13", "162": "Ruta 14", "163": "Ruta 15", "164": "Ruta 16", "165": "Ruta 17", "166": "Ruta 18", "167": "Ruta 19", "168": "Ruta 20", "169": "Ruta 21", "170": "Ruta 22", "171": "Ruta 23", "172": "Ruta 24", "173": "Ruta 25", "174": "Ruta 26", "175": "Ruta 27", "176": "Ruta 28", "177": "Ruta 29", "178": "Ruta 30", "179": "Ruta 31", "180": "Ruta 32", "181": "Ruta 33", "182": "Ruta 34", "183": "Ruta 35", "184": "Ruta 36", "185": "Ruta 37", "186": "Ruta 38", "187": "Ruta 39", "188": "Ruta 40", "189": "Ruta 41", "190": "Ruta 42", "191": "Ruta 43", "192": "Ruta 44", "193": "Ruta 45", "194": "Ruta 46", "195": "Ruta 47", "196": "Ruta 48", "197": "Cueva DIGLETT", "198": "Mt. Moon", "199": "Cueva Celeste", "200": "Túnel Roca", "201": "Central Energía", "202": "Zona Safari", "203": "Islas Espuma", "204": "Torre BELLSPROUT", "205": "Torre Campana", "206": "Torre Quemada", "207": "Parque Nacional", "208": "Torre Radio", "209": "Ruinas Alfa", "210": "Cueva Unión", "211": "Pozo SLOWPOKE", "212": "Faro", "213": "Escon. T. Rocket", "214": "Encinar", "215": "Túnel Trigal", "216": "Mt. Mortero", "217": "Ruta Helada", "218": "Islas Remolino", "219": "Cueva M Plateado", "220": "Cueva Oscura", "221": "Calle Victoria", "222": "Guarida Dragón", "223": "Cataratas Tohjo", "224": "Bosque Verde", "225": "Carpa Pokéathlon", "226": "S.S. Aqua", "227": "Entrada Safari", "228": "Cueva Acantilado", "229": "Acceso al Frente", "230": "Senda Dindón", "231": "Ruinas de Sinjoh", "232": "Torre Oculta", "233": "Pokéwalker", "234": "Paso Acantilado", "2000": "Pareja guardería", "2001": "Intercambio", "2002": "Intercambio", "2003": "Kanto", "2004": "Johto", "2005": "Hoenn", "2006": "Sinnoh", "2007": "----------", "2008": "Tierra lejana", "2009": "Viajero", "2010": "Quinoa", "2011": "Cintia", "2012": "Lugar misterioso", "2013": "Sr. Pokémon", "2014": "Cástor", "3000": "Lugar encantador", "3001": "Pokémon Ranger", "3002": "Lugar lejano", "3003": "Película Pokémon", "3004": "Película PKMN 06", "3005": "Película PKMN 07", "3006": "Película PKMN 08", "3007": "Película PKMN 09", "3008": "Película PKMN 10", "3009": "Película PKMN 11", "3010": "Película PKMN 12", "3011": "Película PKMN 13", "3012": "Película PKMN 14", "3013": "Película PKMN 15", "3014": "Película PKMN 16", "3015": "Animación PKMN", "3016": "Space World", "3017": "Space World 06", "3018": "Space World 07", "3019": "Space World 08", "3020": "Space World 09", "3021": "Space World 10", "3022": "Space World 11", "3023": "Space World 12", "3024": "Space World 13", "3025": "Space World 14", "3026": "Space World 15", "3027": "Space World 16", "3028": "Pokémon Festa", "3029": "Pokémon Festa 06", "3030": "Pokémon Festa 07", "3031": "Pokémon Festa 08", "3032": "Pokémon Festa 09", "3033": "Pokémon Festa 10", "3034": "Pokémon Festa 11", "3035": "Pokémon Festa 12", "3036": "Pokémon Festa 13", "3037": "Pokémon Festa 14", "3038": "Pokémon Festa 15", "3039": "Pokémon Festa 16", "3040": "POKéPARK", "3041": "POKéPARK 06", "3042": "POKéPARK 07", "3043": "POKéPARK 08", "3044": "POKéPARK 09", "3045": "POKéPARK 10", "3046": "POKéPARK 11", "3047": "POKéPARK 12", "3048": "POKéPARK 13", "3049": "POKéPARK 14", "3050": "POKéPARK 15", "3051": "POKéPARK 16", "3052": "Pokémon Center", "3053": "PC Tokio", "3054": "PC Osaka", "3055": "PC Fukuoka", "3056": "PC Nagoya", "3057": "PC Sapporo", "3058": "PC Yokohama", "3059": "Nintendo World", "3060": "Evento PKMN", "3061": "Evento PKMN 06", "3062": "Evento PKMN 07", "3063": "Evento PKMN 08", "3064": "Evento PKMN 09", "3065": "Evento PKMN 10", "3066": "Evento PKMN 11", "3067": "Evento PKMN 12", "3068": "Evento PKMN 13", "3069": "Evento PKMN 14", "3070": "Evento PKMN 15", "3071": "Evento PKMN 16", "3072": "Evento Wi-Fi", "3073": "Regalo Wi-Fi", "3074": "Club fans PKMN", "3075": "Sitio Evento", "3076": "Concierto Evento" };
 var LUGARES5 = { "1": "Lugar misterioso", "2": "Lugar lejano", "4": "Pueblo Arcilla", "5": "Pueblo Terracota", "6": "Ciudad Gres", "7": "Ciudad Esmalte", "8": "Ciudad Porcelana", "9": "Ciudad Mayólica", "10": "Ciudad Fayenza", "11": "Ciudad Loza", "12": "Ciudad Teja", "13": "Ciudad Caolín", "14": "Ruta 1", "15": "Ruta 2", "16": "Ruta 3", "17": "Ruta 4", "18": "Ruta 5", "19": "Ruta 6", "20": "Ruta 7", "21": "Ruta 8", "22": "Ruta 9", "23": "Ruta 10", "24": "Ruta 11", "25": "Ruta 12", "26": "Ruta 13", "27": "Ruta 14", "28": "Ruta 15", "29": "Ruta 16", "30": "Ruta 17", "31": "Ruta 18", "32": "Solar de los Sueños", "33": "Bosque Azulejo", "34": "Zona Desierto", "35": "Castillo Ancestral", "36": "PWT", "37": "Cueva Electrorroca", "38": "Monte Tuerca", "39": "Torre Duodraco", "40": "Calle Victoria", "41": "Pueblo Ladrillo", "42": "Pueblo Arenisca", "43": "Pueblo Biscuit", "44": "Liga Pokémon", "45": "Palacio de N", "46": "Real Teselia", "47": "Estación Radial", "48": "Metro Batalla", "49": "Teatro Musical", "50": "Ciudad Negra", "51": "Bosque Blanco", "52": "Torre Unión", "53": "Cueva Manantial", "54": "Cueva Loza", "55": "Claro Filosofía", "56": "Torre de los Cielos", "57": "Pantano Teja", "58": "Centro Comercial", "59": "Gruta Superación", "60": "Laboratorio Transfer", "61": "Boquete Gigante", "62": "Isla Libertad", "63": "Laboratorio P+P", "64": "Puente Saeta", "65": "Puente de Fayenza", "66": "Puente Axial", "67": "Puente Villa", "68": "Puente Progreso", "69": "Zona Nexo", "70": "Santuario Abundancia", "71": "Bahía Arenisca", "72": "Bosque Perdidos", "73": "Cámara de Pruebas", "74": "Estancia Orientación", "75": "Bosque Nexo", "76": "Ciudad Mayólica", "77": "Ciudad Fayenza", "78": "Ciudad Loza", "79": "Ciudad Teja", "80": "Ciudad Caolín", "81": "Pueblo Arcilla", "82": "Bosque Blanco", "83": "Ciudad Negra", "84": "Alm. Frigoríficos", "85": "Cueva Electrorroca", "86": "Monte Tuerca", "87": "Torre Duodraco", "88": "Boquete Gigante", "89": "Puente de Fayenza", "90": "Puente Axial", "91": "Puente Villa", "92": "Puente Progreso", "93": "Ruta 5", "94": "Ruta 6", "95": "Ruta 7", "96": "Ruta 8", "97": "Ruta 9", "98": "Ruta 11", "99": "Ruta 12", "100": "Ruta 13", "101": "Ruta 14", "102": "Ruta 15", "103": "Ruta 16", "104": "Pueblo Ladrillo", "105": "Pueblo Arenisca", "106": "Acceso Terracota", "107": "Acceso Arenisca", "108": "Acceso Esmalte", "109": "Acceso Porcelana", "110": "Acceso Mayólica", "111": "Acceso Caolín", "112": "Acceso Negro", "113": "Acceso Blanco", "114": "Acceso Puente", "115": "Acceso Ruta", "116": "Ruinas Submarinas", "117": "Ciudad Engobe", "118": "Ciudad Hormigón", "119": "Ciudad Marga", "120": "Pokéwood", "121": "Galería Unión", "122": "Pueblo Ocre", "123": "Pueblo Chamota", "124": "Ruta 19", "125": "Ruta 20", "126": "Ruta 21", "127": "Ruta 22", "128": "Ruta 23", "129": "Cloacas Porcelana", "130": "Rancho Ocre", "131": "Polígono Hormigón", "132": "Montaña Reversia", "133": "Villa Horroris", "134": "Calle Victoria", "135": "Fragata Plasma", "136": "Pasadizo Ancestral", "137": "Túnel Yakón", "139": "Cavernogal Blanco", "140": "Rascacielos Negro", "141": "Gruta Marina", "142": "Cueva Psique", "143": "Claro Oculto", "144": "Acuatúnel", "145": "Acceso Hormigón", "146": "Acceso Engobe", "147": "Reserva Natural", "148": "Insigniárium", "149": "Ruinas Subterráneas", "150": "Sala Pico Roca", "151": "Sala Iceberg", "152": "Sala Hierro", "153": "Arboleda Promesa", "30002": "Intercambio", "30003": "Intercambio", "30004": "Kanto", "30005": "Johto", "30006": "Hoenn", "30007": "Sinnoh", "30008": "Tierra lejana", "30014": "Zona Nexo", "30015": "RAdar Pokémon", "40001": "Lugar encantador", "40002": "Lugar lejano", "40003": "Película Pokémon", "40004": "Película PKMN 10", "40005": "Película PKMN 11", "40006": "Película PKMN 12", "40007": "Película PKMN 13", "40008": "Película PKMN 14", "40009": "Película PKMN 15", "40010": "Película PKMN 16", "40011": "Película PKMN 17", "40012": "Película PKMN 18", "40013": "Película PKMN 19", "40014": "Película PKMN 20", "40015": "Centro Pokémon", "40016": "Animación PKMN", "40017": "CP Tokio", "40018": "CP Osaka", "40019": "CP Fukuoka", "40020": "CP Nagoya", "40021": "CP Sapporo", "40022": "CP Yokohama", "40023": "Campeonato Mundial", "40024": "Camp. Mundial 2010", "40025": "Camp. Mundial 2011", "40026": "Camp. Mundial 2012", "40027": "Camp. Mundial 2013", "40028": "Camp. Mundial 2014", "40029": "Camp. Mundial 2015", "40030": "Camp. Mundial 2016", "40031": "Camp. Mundial 2017", "40032": "Camp. Mundial 2018", "40033": "Camp. Mundial 2019", "40034": "Camp. Mundial 2020", "40035": "Campeonato", "40036": "Campeonato 2010", "40037": "Campeonato 2011", "40038": "Campeonato 2012", "40039": "Campeonato 2013", "40040": "Campeonato 2014", "40041": "Campeonato 2015", "40042": "Campeonato 2016", "40043": "Campeonato 2017", "40044": "Campeonato 2018", "40045": "Campeonato 2019", "40046": "Campeonato 2020", "40047": "Evento de VJ", "40048": "Evento de VJ 2010", "40049": "Evento de VJ 2011", "40050": "Evento de VJ 2012", "40051": "Evento de VJ 2013", "40052": "Evento de VJ 2014", "40053": "Evento de VJ 2015", "40054": "Evento de VJ 2016", "40055": "Evento de VJ 2017", "40056": "Evento de VJ 2018", "40057": "Evento de VJ 2019", "40058": "Evento de VJ 2020", "40059": "Evento PKMN", "40060": "Torneo", "40061": "Evento de Juegos", "40062": "Club Fans PKMN", "40063": "Pokémon Sunday", "40064": "Plaza Reto", "40065": "Reto Batalla", "40066": "Pista Entrenadores", "40067": "Tour de Batalla", "40068": "Concierto Pokémon", "40069": "Regalo Wi-Fi", "40070": "Pokémon Ranger", "40071": "Unión Ranger", "40072": "PBR", "40073": "Pokémon Dream World", "40074": "Evento PKMN 10", "40075": "Evento PKMN 11", "40076": "Evento PKMN 12", "40077": "Evento PKMN 13", "40078": "Evento PKMN 14", "40079": "Evento PKMN 15", "40080": "Evento PKMN 16", "40081": "Evento PKMN 17", "40082": "Evento PKMN 18", "40083": "Evento PKMN 19", "40084": "Evento PKMN 20", "40085": "Pokémon Festa", "40086": "Pokémon Festa 10", "40087": "Pokémon Festa 11", "40088": "Pokémon Festa 12", "40089": "Pokémon Festa 13", "40090": "Pokémon Festa 14", "40091": "Pokémon Festa 15", "40092": "Pokémon Festa 16", "40093": "Pokémon Festa 17", "40094": "Pokémon Festa 18", "40095": "Pokémon Festa 19", "40096": "Pokémon Festa 20", "40097": "POKÉPARK", "40098": "POKÉPARK 10", "40099": "POKÉPARK 11", "40100": "POKÉPARK 12", "40101": "POKÉPARK 13", "40102": "POKÉPARK 14", "40103": "POKÉPARK 15", "40104": "POKÉPARK 16", "40105": "POKÉPARK 17", "40106": "POKÉPARK 18", "40107": "POKÉPARK 19", "40108": "POKÉPARK 20", "40109": "Sitio Evento", "60001": "Persona lejana", "60002": "Pareja guardería", "60003": "Criapokémon" };
 var MAPAS_PT = [0, 0, 0, 6, 6, 6, 6, 6, 91, 91, 91, 90, 90, 90, 90, 90, 90, 90, 90, 6, 6, 6, 6, 6, 6, 6, 6, 6, 118, 93, 6, 6, 6, 7, 7, 7, 7, 7, 103, 103, 103, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 94, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 96, 122, 122, 122, 122, 9, 9, 9, 9, 21, 9, 9, 9, 9, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 23, 24, 27, 10, 10, 10, 10, 98, 97, 97, 99, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 102, 101, 101, 101, 101, 101, 101, 12, 12, 12, 12, 12, 12, 30, 13, 13, 13, 13, 13, 13, 13, 105, 13, 13, 13, 13, 13, 13, 104, 14, 14, 14, 14, 14, 14, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 81, 81, 81, 81, 111, 40, 81, 81, 0, 46, 46, 46, 47, 47, 48, 48, 49, 49, 0, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 51, 51, 0, 11, 0, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 0, 54, 54, 54, 54, 54, 54, 0, 55, 0, 56, 57, 0, 58, 58, 59, 59, 60, 60, 84, 84, 84, 84, 0, 61, 62, 62, 62, 62, 62, 62, 63, 0, 0, 0, 64, 64, 64, 64, 64, 64, 65, 65, 66, 68, 69, 69, 69, 69, 69, 69, 69, 70, 70, 70, 70, 70, 70, 70, 70, 70, 0, 71, 71, 71, 71, 71, 71, 76, 76, 87, 77, 77, 88, 78, 78, 89, 79, 79, 111, 111, 0, 0, 80, 80, 80, 80, 80, 80, 0, 0, 72, 72, 73, 110, 109, 109, 74, 75, 16, 17, 18, 19, 19, 20, 20, 20, 21, 21, 0, 22, 23, 23, 24, 24, 24, 24, 24, 24, 25, 25, 25, 26, 26, 27, 106, 106, 106, 27, 27, 28, 28, 107, 109, 109, 109, 109, 29, 29, 30, 31, 31, 32, 32, 32, 33, 33, 33, 34, 36, 55, 36, 37, 37, 37, 37, 39, 40, 0, 0, 42, 0, 0, 43, 44, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 95, 3, 3, 4, 4, 4, 4, 100, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 82, 82, 82, 82, 120, 82, 82, 83, 83, 83, 83, 83, 83, 83, 119, 83, 0, 35, 38, 41, 0, 45, 85, 0, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 81, 2, 3, 4, 5, 82, 83, 7, 108, 80, 71, 15, 15, 71, 40, 41, 42, 43, 43, 43, 52, 52, 52, 52, 52, 52, 86, 86, 66, 67, 69, 53, 104, 6, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 97, 112, 112, 80, 113, 116, 114, 115, 101, 118, 118, 71, 117, 121, 122, 117, 117, 117, 117, 117, 117, 117, 117, 117, 117, 117, 51, 51, 6, 69, 123, 50, 124, 43, 125];
+var SALVAJES_PT = [198, 199, 200, 203, 204, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 225, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 244, 245, 246, 247, 248, 249, 254, 258, 259, 262, 263, 264, 267, 268, 269, 270, 271, 272, 273, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 311, 312, 315, 318, 336, 340, 342, 343, 344, 345, 346, 347, 349, 350, 353, 354, 356, 357, 358, 359, 360, 361, 362, 363, 365, 366, 367, 371, 373, 380, 382, 383, 385, 388, 392, 395, 399, 400, 403, 406, 407, 469, 471, 504, 505, 506, 507, 508, 509, 512, 513, 515, 518, 519, 520, 521, 522, 523, 524, 525, 526, 527, 528, 529, 530, 531, 532];
 var MAPAS_HGSS = [0, 0, 0, 0, 0, 0, 230, 206, 209, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 170, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 190, 191, 192, 193, 194, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 126, 126, 126, 126, 126, 126, 126, 127, 127, 127, 127, 127, 127, 128, 129, 130, 131, 132, 133, 133, 133, 133, 6, 133, 133, 133, 133, 134, 135, 136, 137, 167, 168, 169, 188, 189, 207, 179, 180, 210, 129, 183, 183, 184, 184, 6, 197, 198, 200, 55, 204, 205, 208, 209, 211, 212, 134, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 178, 133, 133, 133, 133, 190, 134, 177, 128, 129, 131, 132, 130, 134, 136, 191, 178, 127, 199, 203, 224, 201, 184, 225, 195, 196, 210, 210, 204, 204, 128, 128, 128, 128, 6, 128, 129, 129, 129, 129, 128, 129, 180, 180, 182, 186, 227, 227, 6, 220, 211, 221, 221, 129, 211, 131, 131, 131, 131, 208, 208, 208, 208, 208, 131, 131, 131, 131, 131, 131, 131, 131, 215, 131, 131, 131, 131, 131, 131, 131, 118, 131, 131, 131, 131, 131, 131, 187, 187, 133, 206, 209, 131, 212, 212, 212, 212, 212, 212, 132, 132, 132, 132, 132, 132, 130, 130, 130, 130, 130, 217, 217, 217, 132, 130, 218, 218, 218, 191, 134, 213, 213, 213, 216, 216, 216, 222, 81, 81, 81, 81, 81, 81, 81, 81, 81, 111, 111, 80, 80, 80, 80, 80, 80, 80, 112, 112, 80, 113, 116, 114, 115, 234, 225, 225, 225, 225, 225, 225, 225, 225, 222, 136, 136, 136, 136, 136, 135, 135, 174, 174, 223, 174, 15, 15, 15, 15, 15, 15, 15, 226, 226, 226, 226, 226, 209, 209, 209, 209, 209, 209, 209, 209, 209, 209, 175, 209, 209, 209, 209, 209, 226, 226, 132, 182, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 228, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 143, 143, 143, 143, 143, 143, 143, 143, 188, 132, 134, 136, 144, 144, 144, 144, 144, 144, 144, 144, 144, 144, 144, 144, 144, 144, 126, 130, 143, 143, 158, 154, 156, 153, 163, 144, 144, 144, 134, 134, 148, 148, 148, 148, 148, 121, 148, 148, 148, 148, 148, 148, 148, 229, 118, 118, 150, 164, 168, 150, 150, 150, 150, 164, 164, 166, 167, 159, 141, 141, 141, 141, 141, 141, 141, 142, 142, 142, 142, 142, 142, 142, 173, 131, 144, 144, 144, 148, 212, 208, 198, 198, 199, 199, 200, 203, 203, 203, 203, 203, 203, 219, 219, 219, 219, 219, 219, 219, 158, 201, 153, 153, 154, 140, 140, 140, 140, 140, 140, 140, 145, 55, 145, 145, 145, 145, 158, 145, 218, 207, 207, 201, 209, 209, 209, 155, 142, 141, 139, 139, 139, 139, 139, 139, 139, 138, 138, 138, 138, 138, 146, 146, 176, 151, 151, 198, 137, 137, 0, 153, 198, 131, 148, 231, 231, 231, 232, 232, 232, 149, 229, 229, 229, 229, 153, 160, 227, 227, 131, 144, 0, 15];
 var SALVAJES_HGSS = [7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 90, 93, 96, 99, 106, 107, 108, 113, 117, 119, 120, 121, 122, 123, 124, 126, 145, 146, 147, 151, 152, 153, 154, 155, 156, 176, 177, 178, 179, 181, 217, 237, 238, 239, 242, 243, 250, 251, 252, 315, 332, 333, 334, 335, 336, 337, 338, 339, 341, 342, 357, 414, 422, 448, 450, 451, 452, 453, 454, 455, 456, 459, 460, 461, 462, 463, 464, 486, 487, 490, 491, 492];
 
@@ -56,23 +57,61 @@ var dp_default = {
 };
 
 // docs/js/nucleo/juegos/pt.js
+var LIDER = "Líder";
+var ALTO = "Alto Mando";
+var COMANDANTE = "Comandante del Equipo Galaxia";
+var tres = (...l) => l.flatMap((n) => [n, n + 1, n + 2]);
 var pt_default = {
   nombre: "Platino",
   gen: 4,
   codigos: ["CPU"],
   partida: { general: 53036, pie: 20, alm: 53036, almTam: 74212, cajas: 4, cajaTam: 4080, nCajas: 18, ent: 104, equipo: 160, mapa: 4736, x: 4744, y: 4748, medallasMax: 8, mochila: [1584, 476] },
   rutas: MAPAS_PT,
-  salvajes: null,
+  salvajes: SALVAJES_PT,
   lugares: null,
-  salon: null,
-  vencidos: null,
+  salon: "187:",
+  vencidos: [4076 * 8 + 1360, 928],
   marcaFalsa: null,
-  rivales: null,
-  entrenadores: null,
-  medallas: null,
-  pasos: null,
-  rom: null,
-  mochila: null
+  rivales: "pt",
+  // Números de pret/pokeplatinum. El rival tiene tres de cada combate, según con qué Pokémon empezara. No están los combates en los que va de compañero
+  entrenadores: [
+    [LIDER, "Roco", 246, 858],
+    [LIDER, "Gardenia", 315, 857],
+    [LIDER, "Fantina", 318, 860],
+    [LIDER, "Brega", 317, 854],
+    [LIDER, "Mananti", 316, 859],
+    [LIDER, "Acerón", 250, 856],
+    [LIDER, "Inverna", 319, 853],
+    [LIDER, "Lectro", 320, 855, 921],
+    [ALTO, "Alecrán", 261, 866],
+    [ALTO, "Gaia", 262, 867],
+    [ALTO, "Fausto", 263, 868, 922],
+    [ALTO, "Delos", 264, 869],
+    ["Campeona", "Cintia", 267, 870],
+    ["Rival", "Israel", ...tres(850, 247, 470, 473, 476, 479, 837, 871)],
+    ["Jefe del Equipo Galaxia", "Helio", 913, 403, 404],
+    [COMANDANTE, "Venus", 295, 405, 528, 926],
+    [COMANDANTE, "Ceres", 406, 407, 927],
+    [COMANDANTE, "Saturno", 408, 409]
+  ],
+  // En el orden en que las guarda el juego, que no es en el que se ganan
+  medallas: { primera: 40, de: [246, 315, 317, 316, 318, 250, 319, 320], comparten: {}, nombres: ["Lignito", "Bosque", "Adoquín", "Ciénaga", "Reliquia", "Mina", "Carámbano", "Faro"] },
+  pasos: [[246], [315], [318], [317], [316], [250], [319], [320], [261], [262], [263], [264], [267]],
+  rom: { especies: "poketool/personal/pl_personal.narc", movs: "poketool/waza/pl_waza_tbl.narc", pp: 6, nivel: "poketool/personal/wotbl.narc", textos: "msgdata/pl_msg.narc", entrenadores: "poketool/trainer/trdata.narc", equipos: "poketool/trainer/trpoke.narc" },
+  // Los objetos van en los mismos bolsillos que en HeartGold/SoulSilver, menos el 428, que aquí es clave, y solo hay hasta el 467
+  mochila: {
+    bolsillos: { 0: [[68, 112], [135, 136], [213, 327]], 1: [[17, 54]], 2: [[1, 16]], 3: [[328, 427]], 4: [[149, 212]], 5: [[137, 148]], 6: [[55, 67]], 7: [[428, 467]] },
+    premios: { 0: [0, 165], 3: [215, 100], 1: [327, 40], 4: [367, 64], 2: [431, 15], 6: [446, 30] },
+    editor: { 7: [165, 50], 5: [315, 12] },
+    nombres: { 0: "Objetos", 1: "Medicinas", 2: "Poké Balls", 3: "MT y MO", 4: "Bayas", 5: "Cartas", 6: "Objetos de combate", 7: "Objetos clave" },
+    clave: 7,
+    mt: 3,
+    maxMt: 99,
+    max: 999,
+    mo: [420, 427],
+    sinMo: [],
+    sumas: null
+  }
 };
 
 // docs/js/nucleo/datos-premios.js
@@ -81,8 +120,8 @@ var BOLSILLOS5 = { "0": [[1, 16], [55, 133], [135, 148], [213, 327], [426, 427],
 var BOLSILLOS5B = { "0": [[1, 16], [55, 133], [135, 148], [213, 327], [426, 427], [485, 500], [505, 531], [537, 564], [571, 573], [575, 577], [580, 590], [592, 615]], "1": [[17, 54], [134, 134], [504, 504], [565, 570], [591, 591]], "2": [[328, 425], [618, 620]], "3": [[149, 212]], "4": [[428, 484], [501, 503], [532, 536], [574, 574], [578, 579], [616, 617], [621, 638]] };
 
 // docs/js/nucleo/juegos/hgss.js
-var LIDER = "Líder";
-var ALTO = "Alto Mando";
+var LIDER2 = "Líder";
+var ALTO2 = "Alto Mando";
 var EJECUTIVO = "Ejecutivo del Team Rocket";
 var hgss_default = {
   nombre: "HeartGold / SoulSilver",
@@ -99,26 +138,26 @@ var hgss_default = {
   // Lista de pret/pokeheartgold, comprobada con la ROM de Sacred Gold: conserva los números salvo el 2 y el 3, que en HeartGold son del rival y ahí son
   // reclutas, y por eso no están. Los de Giovanni, Máximo, Cintia, Lira y Eco, y los que siguen a cada ejecutivo, solo los usa el hack.
   entrenadores: [
-    [LIDER, "Pegaso", 20, 712],
-    [LIDER, "Antón", 21, 713],
-    [LIDER, "Blanca", 30, 714],
-    [LIDER, "Morti", 31, 715],
-    [LIDER, "Fredo", 32, 716],
-    [LIDER, "Yasmina", 33, 717],
-    [LIDER, "Aníbal", 34, 718],
-    [LIDER, "Débora", 35, 719, 734],
-    [LIDER, "Brock", 253, 720],
-    [LIDER, "Misty", 254, 721],
-    [LIDER, "Lt. Surge", 255, 722],
-    [LIDER, "Erika", 256, 723],
-    [LIDER, "Sachiko", 257, 724],
-    [LIDER, "Sabrina", 258, 725],
-    [LIDER, "Blaine", 259, 726],
-    [LIDER, "Azul", 261, 727],
-    [ALTO, "Mento", 245, 702],
-    [ALTO, "Koga", 247, 703],
-    [ALTO, "Bruno", 418, 704],
-    [ALTO, "Karen", 246, 705],
+    [LIDER2, "Pegaso", 20, 712],
+    [LIDER2, "Antón", 21, 713],
+    [LIDER2, "Blanca", 30, 714],
+    [LIDER2, "Morti", 31, 715],
+    [LIDER2, "Fredo", 32, 716],
+    [LIDER2, "Yasmina", 33, 717],
+    [LIDER2, "Aníbal", 34, 718],
+    [LIDER2, "Débora", 35, 719, 734],
+    [LIDER2, "Brock", 253, 720],
+    [LIDER2, "Misty", 254, 721],
+    [LIDER2, "Lt. Surge", 255, 722],
+    [LIDER2, "Erika", 256, 723],
+    [LIDER2, "Sachiko", 257, 724],
+    [LIDER2, "Sabrina", 258, 725],
+    [LIDER2, "Blaine", 259, 726],
+    [LIDER2, "Azul", 261, 727],
+    [ALTO2, "Mento", 245, 702],
+    [ALTO2, "Koga", 247, 703],
+    [ALTO2, "Bruno", 418, 704],
+    [ALTO2, "Karen", 246, 705],
     ["Campeón", "Lance", 244, 701, 733],
     ["Entrenador", "Lance", 675],
     ["Entrenador", "Rojo", 260],
@@ -157,8 +196,8 @@ var hgss_default = {
 };
 
 // docs/js/nucleo/juegos/bw.js
-var LIDER2 = "Líder";
-var ALTO2 = "Alto Mando";
+var LIDER3 = "Líder";
+var ALTO3 = "Alto Mando";
 var PLASMA = "del Equipo Plasma";
 var EVENTOS = 131964 * 8;
 var bw_default = {
@@ -177,21 +216,21 @@ var bw_default = {
   clases: 105,
   // Sacados de la ROM con herramientas/generar-datos-bw.py. Randomizar no cambia los números.
   entrenadores: [
-    [LIDER2, "Zeo", 11],
-    [LIDER2, "Millo", 12],
-    [LIDER2, "Maíz", 13],
-    [LIDER2, "Aloe", 21],
-    [LIDER2, "Camus", 22],
-    [LIDER2, "Camila", 23],
-    [LIDER2, "Yakón", 24],
-    [LIDER2, "Gerania", 25],
-    [LIDER2, "Junco", 131],
-    [LIDER2, "Iris", 132],
-    [LIDER2, "Lirio", 133],
-    [ALTO2, "Anís", 228, 563],
-    [ALTO2, "Lotto", 229, 564],
-    [ALTO2, "Aza", 230, 565],
-    [ALTO2, "Catleya", 231, 566],
+    [LIDER3, "Zeo", 11],
+    [LIDER3, "Millo", 12],
+    [LIDER3, "Maíz", 13],
+    [LIDER3, "Aloe", 21],
+    [LIDER3, "Camus", 22],
+    [LIDER3, "Camila", 23],
+    [LIDER3, "Yakón", 24],
+    [LIDER3, "Gerania", 25],
+    [LIDER3, "Junco", 131],
+    [LIDER3, "Iris", 132],
+    [LIDER3, "Lirio", 133],
+    [ALTO3, "Anís", 228, 563],
+    [ALTO3, "Lotto", 229, 564],
+    [ALTO3, "Aza", 230, 565],
+    [ALTO3, "Catleya", 231, 566],
     ["Campeón", "Mirto", 407],
     ["Rey " + PLASMA, "N", 64, 65, 89, 218, 586, 587],
     ["Sabio " + PLASMA, "Ghechis", 232],
@@ -221,8 +260,8 @@ var bw_default = {
 };
 
 // docs/js/nucleo/juegos/b2w2.js
-var LIDER3 = "Líder";
-var ALTO3 = "Alto Mando";
+var LIDER4 = "Líder";
+var ALTO4 = "Alto Mando";
 var PLASMA2 = "del Equipo Plasma";
 var EVENTOS2 = 131678 * 8;
 var b2w2_default = {
@@ -242,18 +281,18 @@ var b2w2_default = {
   // Sacados de la ROM con herramientas/generar-datos-bw.py. Los dos juegos llevan los mismos. Los números del 764 al 780 son del modo Desafío.
   // El rival lleva el nombre que le pone el jugador: aquí, el oficial
   entrenadores: [
-    [LIDER3, "Cheren", 156, 764],
-    [LIDER3, "Hiedra", 157, 765],
-    [LIDER3, "Camus", 154, 766],
-    [LIDER3, "Camila", 153, 767],
-    [LIDER3, "Yakón", 158, 768],
-    [LIDER3, "Gerania", 155, 769],
-    [LIDER3, "Lirio", 159, 770],
-    [LIDER3, "Ciprián", 160, 771],
-    [ALTO3, "Anís", 38, 143, 772, 777],
-    [ALTO3, "Lotto", 39, 144, 774, 779],
-    [ALTO3, "Aza", 40, 145, 773, 778],
-    [ALTO3, "Catleya", 41, 146, 775, 780],
+    [LIDER4, "Cheren", 156, 764],
+    [LIDER4, "Hiedra", 157, 765],
+    [LIDER4, "Camus", 154, 766],
+    [LIDER4, "Camila", 153, 767],
+    [LIDER4, "Yakón", 158, 768],
+    [LIDER4, "Gerania", 155, 769],
+    [LIDER4, "Lirio", 159, 770],
+    [LIDER4, "Ciprián", 160, 771],
+    [ALTO4, "Anís", 38, 143, 772, 777],
+    [ALTO4, "Lotto", 39, 144, 774, 779],
+    [ALTO4, "Aza", 40, 145, 773, 778],
+    [ALTO4, "Catleya", 41, 146, 775, 780],
     ["Campeona", "Iris", 341, 536, 776, 781],
     ["Rival", "Matís", 161, 162, 163, 166, 167, 168, 368, 369, 370, 378, 379, 380, 588, 589, 590, 684, 685, 686, 693, 694, 695, 696, 697, 698, 701, 702, 703, 794, 795, 796],
     ["Sabio " + PLASMA2, "Ghechis", 345],
@@ -288,8 +327,8 @@ var b2w2_default = {
 };
 
 // docs/js/nucleo/juegos/esm.js
-var LIDER4 = "Líder";
-var ALTO4 = "Alto Mando";
+var LIDER5 = "Líder";
+var ALTO5 = "Alto Mando";
 var MARCAS = 8816 * 8;
 var cuatro = (n) => [n, n + 1, n + 2, n + 3];
 var esm_default = {
@@ -327,18 +366,18 @@ var esm_default = {
   rivales: "gen3",
   // Números de pret/pokeemerald y nombres de la ROM española. Detrás del primer combate con cada líder van sus revanchas
   entrenadores: [
-    [LIDER4, "Petra", 265, ...cuatro(770)],
-    [LIDER4, "Marcial", 266, ...cuatro(774)],
-    [LIDER4, "Erico", 267, ...cuatro(778)],
-    [LIDER4, "Candela", 268, ...cuatro(782)],
-    [LIDER4, "Norman", 269, ...cuatro(786)],
-    [LIDER4, "Alana", 270, ...cuatro(790)],
-    [LIDER4, "Vito y Leti", 271, ...cuatro(794)],
-    [LIDER4, "Galano", 272, ...cuatro(798)],
-    [ALTO4, "Sixto", 261],
-    [ALTO4, "Fátima", 262],
-    [ALTO4, "Nívea", 263],
-    [ALTO4, "Dracón", 264],
+    [LIDER5, "Petra", 265, ...cuatro(770)],
+    [LIDER5, "Marcial", 266, ...cuatro(774)],
+    [LIDER5, "Erico", 267, ...cuatro(778)],
+    [LIDER5, "Candela", 268, ...cuatro(782)],
+    [LIDER5, "Norman", 269, ...cuatro(786)],
+    [LIDER5, "Alana", 270, ...cuatro(790)],
+    [LIDER5, "Vito y Leti", 271, ...cuatro(794)],
+    [LIDER5, "Galano", 272, ...cuatro(798)],
+    [ALTO5, "Sixto", 261],
+    [ALTO5, "Fátima", 262],
+    [ALTO5, "Nívea", 263],
+    [ALTO5, "Dracón", 264],
     ["Campeón", "Plubio", 335],
     ["Entrenador", "Máximo", 804],
     ["Rival", "Bruno", 520, 521, 522, 523, 524, 525, 526, 527, 528, 592, 593, 599, 661, 662, 663],
@@ -376,10 +415,10 @@ var MAPAS_RFVH = [197, 197, 197, 197, 197, 127, 128, 128, 128, 129, 129, 129, 12
 var SALVAJES_RFVH = [5, 6, 7, 8, 42, 44, 45, 46, 64, 65, 66, 67, 68, 69, 70, 71, 77, 78, 79, 86, 87, 88, 89, 90, 91, 92, 95, 96, 97, 98, 99, 100, 102, 103, 104, 105, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 126, 127, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 244, 245, 248, 249, 251, 252];
 
 // docs/js/nucleo/juegos/rfvh.js
-var LIDER5 = "Líder";
-var ALTO5 = "Alto Mando";
+var LIDER6 = "Líder";
+var ALTO6 = "Alto Mando";
 var MARCAS2 = 7904 * 8;
-var tres = (...l) => l.flatMap((n) => [n, n + 1, n + 2]);
+var tres2 = (...l) => l.flatMap((n) => [n, n + 1, n + 2]);
 var rfvh_default = {
   nombre: "Rojo Fuego / Verde Hoja",
   gen: 3,
@@ -415,20 +454,20 @@ var rfvh_default = {
   rivales: "gen3",
   // Números de pret/pokefirered. El rival tiene tres de cada combate, según con qué Pokémon empezara, y los dos últimos del Alto Mando y del Campeón son la segunda liga
   entrenadores: [
-    [LIDER5, "Brock", 414],
-    [LIDER5, "Misty", 415],
-    [LIDER5, "Lt. Surge", 416],
-    [LIDER5, "Erika", 417],
-    [LIDER5, "Koga", 418],
-    [LIDER5, "Sabrina", 420],
-    [LIDER5, "Blaine", 419],
-    [LIDER5, "Giovanni", 350],
-    [ALTO5, "Lorelei", 410, 735],
-    [ALTO5, "Bruno", 411, 736],
-    [ALTO5, "Agatha", 412, 737],
-    [ALTO5, "Lance", 413, 738],
-    ["Campeón", "Azul", ...tres(438, 739)],
-    ["Rival", "Azul", ...tres(326, 329, 332, 426, 429, 432, 435)],
+    [LIDER6, "Brock", 414],
+    [LIDER6, "Misty", 415],
+    [LIDER6, "Lt. Surge", 416],
+    [LIDER6, "Erika", 417],
+    [LIDER6, "Koga", 418],
+    [LIDER6, "Sabrina", 420],
+    [LIDER6, "Blaine", 419],
+    [LIDER6, "Giovanni", 350],
+    [ALTO6, "Lorelei", 410, 735],
+    [ALTO6, "Bruno", 411, 736],
+    [ALTO6, "Agatha", 412, 737],
+    [ALTO6, "Lance", 413, 738],
+    ["Campeón", "Azul", ...tres2(438, 739)],
+    ["Rival", "Azul", ...tres2(326, 329, 332, 426, 429, 432, 435)],
     ["Jefe del Team Rocket", "Giovanni", 348, 349]
   ],
   // Las de Kanto, que en la web son las mismas que en HeartGold/SoulSilver
@@ -451,7 +490,7 @@ var rfvh_default = {
 };
 
 // docs/js/nucleo/juegos/index.js
-var JUEGOS = { dp: dp_default, pt: pt_default, hgss: hgss_default, bw: bw_default, b2w2: b2w2_default, esm: esm_default, rfvh: rfvh_default };
+var JUEGOS = { dp: dp_default, hgss: hgss_default, bw: bw_default, b2w2: b2w2_default, esm: esm_default, rfvh: rfvh_default, pt: pt_default };
 var CONSOLAS = {
   ds: { id: "ds", nombre: "Nintendo DS", ext: ".nds", codigo: 12, partida: 524288, xy: true },
   gba: { id: "gba", nombre: "Game Boy Advance", ext: ".gba", codigo: 172, partida: 131072, xy: false }
@@ -890,7 +929,7 @@ function leerGeneral(b, base, id, enMemoria = false) {
     g.tid = u162(b, t + 16);
     g.sid = u162(b, t + 18);
     g.medallas = bits(b[t + 26]) + (id === "hgss" ? bits(b[t + 31]) : 0);
-    if (id === "hgss") g.insignias = b[t + 26] | b[t + 31] << 8;
+    if (JUEGOS[id].medallas) g.insignias = (b[t + 26] | (id === "hgss" ? b[t + 31] << 8 : 0)) << JUEGOS[id].medallas.primera;
     g.horas = u162(b, t + 34);
     g.min = b[t + 36];
     g.seg = b[t + 37];
@@ -957,6 +996,12 @@ function elegir(b, ini, tam, pie) {
   const otra = pref ? 0 : 262144;
   return ok(otra) ? otra : -1;
 }
+function copiasDp(b, P) {
+  const bloques = [[0, P.general], [P.alm, P.almTam]], sanas = bloques.map(([ini, tam]) => [0, 262144].filter((d2) => bloqueOk(b, d2 + ini, tam, P.pie)).length);
+  if (!sanas[0] && !sanas[1]) return "suma";
+  const d = bloques.map(([ini, tam]) => elegir(b, ini, tam, P.pie)), [g, a] = bloques.map(([ini, tam], i) => u322(b, d[i] + ini + tam - 20));
+  return d.includes(-1) || sanas[0] < sanas[1] || g !== a ? "a medio guardar" : d;
+}
 function detectar(b) {
   if (b.length >= TAM_PARTIDA3 && b.length < 524288) return Object.keys(PERFILES).find((id) => PERFILES[id].gen === 3 && juntar3(b, PERFILES[id]).b) || null;
   if (b.length < 524288) return null;
@@ -978,10 +1023,12 @@ var equipo5ok = (b, d) => crc16(b, d + 101888, d + 101888 + 1332) === u162(b, d 
 function ubicar(b, id) {
   const P = PERFILES[id];
   if (P.gen === 4) {
-    const base2 = id === "hgss" ? copiaHgss(b, P) : elegir(b, 0, P.general, P.pie);
-    if (base2 === -2) return { motivo: "a medio guardar" };
-    const alm = id === "hgss" ? base2 : elegir(b, P.alm, P.almTam, P.pie);
-    return base2 < 0 || alm < 0 ? { motivo: "suma" } : { base: base2, cajas: alm + P.alm + P.cajas };
+    if (id !== "hgss") {
+      const c = copiasDp(b, P);
+      return typeof c === "string" ? { motivo: c } : { base: c[0], cajas: c[1] + P.alm + P.cajas };
+    }
+    const base2 = copiaHgss(b, P);
+    return base2 < 0 ? { motivo: base2 === -2 ? "a medio guardar" : "suma" } : { base: base2, cajas: base2 + P.alm + P.cajas };
   }
   const base = [0, P.ranura].find((d) => sumas5(b, d, P) && equipo5ok(b, d));
   return base === void 0 ? { motivo: "suma" } : { base, cajas: base + P.cajasDe };
@@ -1218,7 +1265,8 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
   const antes = !g3 && anterior?.length === original.length && ubicar(anterior, perfil).base === base ? anterior : original;
   function sumas() {
     if (!g5) {
-      for (const [o, tam] of [[base, P.general], [base + P.alm, P.almTam]]) p162(b, o + tam - 2, crc16(b, o, o + tam - P.pie));
+      for (const [o, tam] of [[base, P.general], [cajas - P.cajas, P.almTam]])
+        p162(b, o + tam - 2, crc16(b, o, o + tam - P.pie));
       return;
     }
     const pon = (i, o, n) => {
@@ -1659,6 +1707,7 @@ var nombreEntrenador = (n, perfil) => {
   return e ? `${e.cargo} ${e.nombre}` : `Entrenador n.º ${n}`;
 };
 var premiables = (perfil) => (JUEGOS[perfil]?.entrenadores || []).map(([cargo, nombre]) => ({ cargo, nombre: `${cargo} ${nombre}` }));
+var insigniasDibujables = (a) => a.perfil === "hgss" ? a.insignias ?? null : null;
 function ganadosEn(a) {
   const r2 = /* @__PURE__ */ new Set(), v = a.vencidos || [], m = JUEGOS[a.perfil]?.medallas;
   for (const n of POR_NUMERO[a.perfil]?.keys() || []) if (v[n >> 3] >> (n & 7) & 1 && !JUEGOS[a.perfil].marcaFalsa?.includes(n)) r2.add(n);
@@ -2813,7 +2862,7 @@ async function sincronizar(jug, sesion, a, { restaurar = false, regalos = [], or
     ).select("id"));
     if (ins.length) await suceso(jug.id, sesion, "muerte", datos);
   }
-  await q(db.from("jugadores").update({ medallas: a.medallas, medallas_max: a.medallasMax, insignias: a.gen === 4 ? a.insignias ?? null : null, tiempo: a.tiempo, ultimo_guardado: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", jug.id));
+  await q(db.from("jugadores").update({ medallas: a.medallas, medallas_max: a.medallasMax, insignias: insigniasDibujables(a), tiempo: a.tiempo, ultimo_guardado: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", jug.id));
   await OVERLAY.ponerEquipo(jug.id, a.equipo).catch((e) => console.error(e));
 }
 async function archivar(jug, sesion, gz, sha, a, avisos, sustituye = null) {

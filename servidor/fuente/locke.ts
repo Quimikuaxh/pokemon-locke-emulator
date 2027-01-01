@@ -13,7 +13,7 @@ import { ponerHabilidades } from '../../docs/js/nucleo/gen3.js';
 import { DE_AJUSTES, DE_COFRE, DE_PREMIOS } from '../../docs/js/nucleo/configuracion.js';
 import { crearOverlay } from './overlay.ts';
 import { noCuenta, reglasMuertes } from '../../docs/js/nucleo/muertes.js';
-import { CUANTAS_MEDALLAS, nombreEntrenador, cargoEntrenador, nombreMedalla } from '../../docs/js/nucleo/entrenadores.js';
+import { insigniasDibujables, CUANTAS_MEDALLAS, nombreEntrenador, cargoEntrenador, nombreMedalla } from '../../docs/js/nucleo/entrenadores.js';
 import { ESPECIES } from '../../docs/js/nucleo/datos.js';
 import { nombreEspecie, nombreHabilidad, nombreNaturaleza, nombreLugar, nombreObjeto } from '../../docs/js/nucleo/pk.js';
 
@@ -326,7 +326,7 @@ async function sincronizar(jug: any, sesion: string | null, a: any, { restaurar 
       { onConflict: 'jugador,clave', ignoreDuplicates: true }).select('id'));
     if (ins.length) await suceso(jug.id, sesion, 'muerte', datos);
   }
-  await q(db.from('jugadores').update({ medallas: a.medallas, medallas_max: a.medallasMax, insignias: a.gen === 4 ? a.insignias ?? null : null, tiempo: a.tiempo, ultimo_guardado: new Date().toISOString() }).eq('id', jug.id));
+  await q(db.from('jugadores').update({ medallas: a.medallas, medallas_max: a.medallasMax, insignias: insigniasDibujables(a), tiempo: a.tiempo, ultimo_guardado: new Date().toISOString() }).eq('id', jug.id));
   await OVERLAY.ponerEquipo(jug.id, a.equipo).catch((e: any) => console.error(e));
 }
 

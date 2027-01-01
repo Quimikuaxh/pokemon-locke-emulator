@@ -220,14 +220,14 @@ test('medallas: se sabe cuál es la nueva, también en Kanto', () => {
   const j = juego({ medallas: 1, balls: true }); j.est.medallas = 1; j.paso(2); assert.deepEqual(j.suc, []);
   j.est.medallas = 0b100001; j.paso(1); assert.deepEqual([j.suc[0][1].total, j.suc[0][1].nuevas], [2, [5]]);
   j.est.kanto = 1; j.paso(1); assert.deepEqual([j.suc[1][1].total, j.suc[1][1].nuevas], [3, [8]]);
-  assert.deepEqual([5, 8, 15, 16, 23, 24, 31, 32, 39, 40].map(nombreMedalla), ['Medalla Mineral', 'Medalla Roca', 'Medalla Tierra', 'Medalla Trío', 'Medalla Leyenda', 'Medalla Base', 'Medalla Ola', 'Medalla Piedra', 'Medalla Lluvia', null]);
+  assert.deepEqual([5, 8, 15, 16, 23, 24, 31, 32, 39, 40, 47, 48].map(nombreMedalla), ['Medalla Mineral', 'Medalla Roca', 'Medalla Tierra', 'Medalla Trío', 'Medalla Leyenda', 'Medalla Base', 'Medalla Ola', 'Medalla Piedra', 'Medalla Lluvia', 'Medalla Lignito', 'Medalla Faro', null]);
 });
 test('el orden de los retratos es el de la lista de entrenadores', () => {
   // Si cambia la lista, hay que regenerar img/entrenadores.webp con el mismo orden (herramientas/generar-iconos.py)
-  assert.deepEqual([...PUESTO.entries()].filter(([, i]) => [0, 7, 15, 16, 20, 21, 22, 26, 28, 32, 33, 43, 44, 48, 49, 50, 54, 55, 61, 66, 67, 73, 80, 81, 88, 89, 91, 94, 95].includes(i)).map(x => x[0]),
+  assert.deepEqual([...PUESTO.entries()].filter(([, i]) => [0, 7, 15, 16, 20, 21, 22, 26, 28, 32, 33, 43, 44, 48, 49, 50, 54, 55, 61, 66, 67, 73, 80, 81, 88, 89, 91, 94, 95, 96, 108, 109, 112].includes(i)).map(x => x[0]),
     ['Líder Pegaso', 'Líder Débora', 'Líder Azul', 'Alto Mando Mento', 'Campeón Lance', 'Entrenador Lance', 'Entrenador Rojo', 'Ejecutivo del Team Rocket Protón', 'Rival Plata',
-      'Entrenador Eco', 'Líder Zeo', 'Líder Lirio', 'Alto Mando Anís', 'Campeón Mirto', 'Rey del Equipo Plasma N', 'Sabio del Equipo Plasma Ghechis', 'Rival Bel', 'Líder Cheren', 'Trío Sombrío', 'Entrenador Mirto', 'Líder Petra', 'Líder Vito y Leti', 'Entrenador Máximo', 'Rival Bruno', 'Aqua Silvina', 'Líder Koga', 'Alto Mando Lorelei', 'Campeón Azul', 'Rival Azul']);
-  assert.equal(PUESTO.size, 96);
+      'Entrenador Eco', 'Líder Zeo', 'Líder Lirio', 'Alto Mando Anís', 'Campeón Mirto', 'Rey del Equipo Plasma N', 'Sabio del Equipo Plasma Ghechis', 'Rival Bel', 'Líder Cheren', 'Trío Sombrío', 'Entrenador Mirto', 'Líder Petra', 'Líder Vito y Leti', 'Entrenador Máximo', 'Rival Bruno', 'Aqua Silvina', 'Líder Koga', 'Alto Mando Lorelei', 'Campeón Azul', 'Rival Azul', 'Líder Roco', 'Rival Israel', 'Jefe del Equipo Galaxia Helio', 'Comandante del Equipo Galaxia Saturno']);
+  assert.equal(PUESTO.size, 113);
 });
 
 /* ── Negro/Blanco ── */

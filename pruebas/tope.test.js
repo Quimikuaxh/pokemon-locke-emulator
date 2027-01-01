@@ -15,12 +15,12 @@ test('el nivel de cada entrenador sale de la ROM, tenga o no ataques y objetos p
     assert.deepEqual(leerNiveles(conEntrenadores({ 20: [9, 13, 11], 21: [15, 17, 15, 14, 12, 16] }, o), 'hgss', [20, 21, 30]), { 20: 13, 21: 17 });
   assert.deepEqual(leerNiveles(conEntrenadores({ 20: [9, 130], 21: [15] }), 'hgss', [20, 21]), { 21: 15 });   // el que no cuadra no sale
   assert.throws(() => leerNiveles(juegoDePrueba(), 'hgss', [20]));
-  assert.deepEqual(leerNiveles(juegoDePrueba(), 'pt', conTope('pt')), {});
+  assert.deepEqual(leerNiveles(juegoDePrueba(), 'dp', conTope('dp')), {});
 });
 
 test('el level cap es el del próximo líder', () => {
   assert.deepEqual(T(0), [13, 20]); assert.deepEqual(T(1), [17, 21]); assert.deepEqual(T(0b111), [25, 31]);
-  assert.equal(topeDe(null, { perfil: 'hgss' }), null); assert.equal(topeDe({}, { perfil: 'hgss' }), null); assert.equal(topeDe(N, { perfil: 'pt' }), null);
+  assert.equal(topeDe(null, { perfil: 'hgss' }), null); assert.equal(topeDe({}, { perfil: 'hgss' }), null); assert.equal(topeDe(N, { perfil: 'dp' }), null);
 });
 
 test('con varios líderes a la vez, el suyo contra cada uno y el más alto en lo demás', () => {
