@@ -17,7 +17,7 @@ export const LISTAS = {
   vitaminas: { nombre: 'Vitaminas', una: 'una vitamina', todas: 'todas las vitaminas', icono: 46, de: [...r(45, 49), 51, 52, 53] },
   balls: { nombre: 'Poké Balls (sin Master Ball)', una: 'una Poké Ball', todas: 'todas las Poké Balls menos la Master Ball', icono: 2, de: [2, 3, 4, ...r(6, 15), ...r(492, 498)] },
   fosiles: { nombre: 'Fósiles', una: 'un fósil', todas: 'todos los fósiles', icono: 101, de: [...r(99, 105), 572, 573] },
-  mt: { nombre: 'MT', una: 'una MT', todas: 'todas las MT', icono: 328, de: [...r(328, 419), 618, 619, 620] },
+  mt: { nombre: 'MT', una: 'una MT', todas: 'todas las MT', icono: 328, de: [...r(328, 419), 618, 619, 620, ...r(1424, 1522)] },
   todos: { nombre: 'Cualquier objeto', una: 'el objeto que quieras', todas: 'un objeto cualquiera', icono: 1, de: null },
   pocion: { nombre: 'La mejor poción que se puede comprar', una: 'la mejor poción que puedas comprar', todas: 'la mejor poción que puedas comprar', icono: 25, segunMedallas: true, de: [17] }
 };

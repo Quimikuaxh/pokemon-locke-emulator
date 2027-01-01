@@ -1,6 +1,7 @@
 // Fabrica Pokémon y partidas sintéticas para las pruebas (no contiene datos de ningún juego).
 import { PERFILES, crc16, tamEquipo } from '../docs/js/nucleo/partida.js';
 import { cifrar3, objetoAlJuego, repartir3, CAJAS, TAM_PARTIDA3, TAM_RAM3 } from '../docs/js/nucleo/gen3.js';
+import { sellar } from '../docs/js/nucleo/boundless.js';
 import { consolaDe } from '../docs/js/nucleo/juegos/index.js';
 const ORDEN = ['ABCD','ABDC','ACBD','ACDB','ADBC','ADCB','BACD','BADC','BCAD','BCDA','BDAC','BDCA','CABD','CADB','CBAD','CBDA','CDAB','CDBA','DABC','DACB','DBAC','DBCA','DCAB','DCBA'];
 const sig = s => (Math.imul(s, 0x41C64E6D) + 0x6073) >>> 0;
@@ -26,7 +27,7 @@ export function pokemon({ pid, tid = 12345, sid = 54321, especie, lugar = 0, hab
   s = pid; for (let i = 0x88; i < c.length; i += 2) { s = sig(s); w.setUint16(i, v.getUint16(i, true) ^ (s >>> 16), true); }
   return e;
 }
-export function general(b, base, id, { equipo = [], medallas = 0, kanto = 0, tid = 12345, sid = 54321, tiempo = 3600, mapa = 0, x = 1, y = 1, dinero = 3000, mochila = {}, vencidos = [], liga = false, johto = 0, segundaLiga = false, ext = base + 0x40000 }) {
+export function general(b, base, id, { equipo = [], medallas = 0, kanto = 0, tid = 12345, sid = 54321, tiempo = 3600, mapa = 0, x = 1, y = 1, dinero = 3000, mochila = {}, vencidos = [], liga = false, johto = 0, segundaLiga = false, mts = [], ext = null }) {
   if (PERFILES[id].gen === 3) return general3(b, id, { equipo, medallas, tid, sid, tiempo, mapa, x, y, dinero, mochila, vencidos, liga });
   const P = PERFILES[id], v = new DataView(b.buffer, b.byteOffset), t = base + P.ent, g5 = P.gen === 5;
   v.setUint16(t + (g5 ? 0x14 : 0x10), tid, true); v.setUint16(t + (g5 ? 0x16 : 0x12), sid, true);
@@ -35,10 +36,9 @@ export function general(b, base, id, { equipo = [], medallas = 0, kanto = 0, tid
   if (liga) { if (g5) b[base + (P.liga >> 3)] |= 1 << (P.liga & 7); else b[t + 0x1D] |= 1; }
   if (P.mochila) Object.entries(mochila).forEach(([o, n], i) => { v.setUint16(base + P.mochila[0] + i * 4, +o, true); v.setUint16(base + P.mochila[0] + i * 4 + 2, n, true); });
   if (P.vencidos) for (const n of vencidos.filter(n => !P.ampliado || n < 1000)) { const o = P.vencidos[0] + n; b[base + (o >> 3)] |= 1 << (o & 7); }
-  if (P.ampliado) {   // RGNF y RGNV, las secciones propias de Boundless Black 2
-    const marca = (o, n) => { b[ext + o + (n >> 3)] |= 1 << (n & 7); };
-    b.set(new TextEncoder().encode('RGNF'), ext); v.setUint32(ext + 4, 0x1800001, true); b.set(new TextEncoder().encode('RGNV'), ext + 0x188); v.setUint32(ext + 0x18C, 0x2400001, true);
-    for (let i = 0; i < 8; i++) if (johto >> i & 1) marca(8, 2914 + i); if (segundaLiga) marca(8, 299); for (const n of vencidos) if (n >= 1000) marca(0x190 + 0x200, n - 1000);
+  if (P.ampliado) {   // lo propio de Boundless Black 2: en sus secciones de la partida (ext) o, en memoria, donde lo tiene el juego en marcha
+    const marca = (o, n) => { b[o + (n >> 3)] |= 1 << (n & 7); }, M = P.ampliado.memoria, e = ext || Object.fromEntries(Object.entries(M).map(([k, [hay, o]]) => { v.setUint32(hay, 1, true); return [k, o]; }));
+    for (let i = 0; i < 8; i++) if (johto >> i & 1) marca(e.marcas, 2914 + i); if (segundaLiga) marca(e.marcas, 299); for (const n of vencidos) if (n >= 1000) marca(e.variables + 0x200, n - 1000); for (const n of mts) marca(e.mt, n - 1024);
   }
   const h = t + (g5 ? 0x24 : 0x22);
   v.setUint16(h, tiempo / 3600 | 0, true); b[h + 2] = (tiempo / 60 | 0) % 60; b[h + 3] = tiempo % 60;
@@ -65,13 +65,22 @@ export function partida(id, datos, { copia = 0, contador = 1, previa } = {}) {
       v.setUint32(f - 0xC, tam, true); v.setUint32(f - 8, 0x20060623, true); v.setUint16(f - 2, crc16(b, ini, f - P.pie), true);
     }
   } else {
-    const A = P.ampliado, bloque = A && A.copias[copia]; b.fill(0, 0, A ? A.copias[0] : P.ranura); if (A) { b.fill(0, bloque, bloque + 0x8000); v.setUint32(bloque + 0x14, contador, true); v.setUint32(P.sumas + P.sumasTam, contador, true); }
-    general(b, 0, id, { ...datos, ...(A && { ext: bloque + 0x4730 }) });
+    const A = P.ampliado, bloque = A && A.copias[copia]; b.fill(0, 0, A ? A.copias[0] : P.ranura); if (A) v.setUint32(P.sumas + P.sumasTam, contador, true);
+    const ext = A && bloquePropio(b, bloque, contador, datos);
+    general(b, 0, id, { ...datos, ...(A && { ext }) });
     (datos.cajas || []).forEach((m, i) => { const c = (datos.desdeCaja || 1) - 1 + (i / 30 | 0); b.set(m.subarray(0, 136), (c > 23 ? A.cajas[0] + (c - 24) * 0x1000 : P.cajasDe + c * 0x1000) + (i % 30) * 136); });
     v.setUint16(0x19336, crc16(b, 0x18E00, 0x18E00 + 0x534), true);
     v.setUint16(P.sumas + P.sumasTam + 0xE, crc16(b, P.sumas, P.sumas + P.sumasTam), true);
+    if (A) sellar(b, bloque, P);
   }
   return b;
+}
+/** El bloque que Boundless Black 2 añade a la partida (docs/js/nucleo/boundless.js). formas: cuántas entradas lleva su lista de formas vistas, que empuja lo de detrás. nuevo: aún sin nada suyo. Devuelve dónde quedan sus cosas. */
+function bloquePropio(b, o, contador, { formas = 0, nuevo = false, mts = [] }) {
+  const v = new DataView(b.buffer), texto = (t, p) => b.set(new TextEncoder().encode(t), p), r = {}; let p = o + 0x80 + 0x44E0 + formas * 20;
+  b.fill(0, o, o + 0x80 + 0x5658); texto('B2DEXEXT', o); v.setUint32(o + 0x14, contador, true); v.setUint16(o + 0x80 + 0x44DC, formas, true);
+  for (const [t, tam, k] of nuevo ? [] : [['EVNT', 384], ...(mts.length ? [['TMHM', 64, 'mt']] : []), ['RGNF', 384, 'marcas'], ['RGNV', 576, 'variables']]) { texto(t, p); v.setUint16(p + 4, 1, true); v.setUint16(p + 6, tam, true); if (k) r[k] = p + 8; p += 8 + tam; }
+  v.setUint32(o + 0x0C, p - o - 0x80, true); texto('B2DEX-COMMIT-v1!', o + 0x1FFF0); return r;
 }
 const CLAVE3 = 0x5A3C96E1;
 /** El bloque seguido de un juego de GBA (gen3.js), sin cifrar. */

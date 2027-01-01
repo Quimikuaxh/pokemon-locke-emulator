@@ -1,4 +1,4 @@
-import { MAPAS_BOUNDLESS, SALVAJES_BOUNDLESS } from '../datos-boundless.js';
+import { BOLSILLOS_BOUNDLESS, MAPAS_BOUNDLESS, SALVAJES_BOUNDLESS } from '../datos-boundless.js';
 import b2w2 from './b2w2.js';
 
 // Hack español de Negro 2 (v1.1.0). Conserva los números de Negro 2 y añade los suyos detrás: aquí solo va lo que cambia
@@ -24,11 +24,12 @@ export default {
   // Después de Iris sigue por Johto, por orden de nivel, hasta Lance; con él se acaba (Jose, 1/1/2027)
   pasos: [...TESELIA, [1059], [1061], [1070, 1086], [1108], [1141], [1153, 1213], [1237, 1238, 1239, 1242], [1243]],
   rom: b2w2.rom,
-  // El juego borra la partida si la ha cambiado otro programa: ni premios en la partida ni editor
-  mochila: null,
+  // Los bolsillos son los de Negro 2, pero las MT nuevas van aparte (boundless.js). La 1178 del juego es la MO07
+  mochila: { ...b2w2.mochila, bolsillos: BOLSILLOS_BOUNDLESS, mo: [420, 425, 1578] },
   ampliado: {
     tam: 0x100000, especies: [710, 1085], ataques: 919, objetos: { ultimo: 1178, desde: 1000, suma: 400 },
-    cajas: [0x25F00, 16], copias: [0x80000, 0xA0000],
+    cajas: [0x25F00, 16, 73], copias: [0x80000, 0xA0000], mt: 1024,
+    memoria: { marcas: [0x208910, 0x20C11C], variables: [0x208914, 0x20BEDC], mt: [0x20890C, 0x2088CC] },
     medallas: 2914, liga: 299, vencidos: [1000, 0x200], propios: [1520, 880], primeraLiga: [344, 345, 38, 39, 40, 41, 341]
   }
 };

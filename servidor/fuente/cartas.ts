@@ -6,7 +6,7 @@ import { VERSION } from '../../docs/js/nucleo/rom.js';
 import { habilidadCon } from '../../docs/js/nucleo/gen3.js';
 import { ganadosEn, importante, nombreEntrenador, premiables } from '../../docs/js/nucleo/entrenadores.js';
 import { NATURALEZAS } from '../../docs/js/nucleo/datos.js';
-import { nombreEspecie, nombreHabilidad, nombreLugar, nombreNaturaleza, nombreObjeto } from '../../docs/js/nucleo/pk.js';
+import { esEspecie, nombreEspecie, nombreHabilidad, nombreLugar, nombreNaturaleza, nombreObjeto } from '../../docs/js/nucleo/pk.js';
 import { especiesDe, fallaObjeto, porAdaptar } from '../../docs/js/nucleo/adaptar.js';
 import { PERFILES } from '../../docs/js/nucleo/partida.js';
 import { limpiarImagen } from './overlay.ts';
@@ -21,9 +21,12 @@ export function limpiarRarezas(x: any, falla: (m: string) => never) {
   if (Object.values(r).reduce((a, b) => a + b) !== 100) falla('Las cuatro probabilidades tienen que sumar 100');
   return r;
 }
-const LEGENDARIOS = new Set([144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251, ...Array.from({ length: 10 }, (_, i) => 377 + i), ...Array.from({ length: 15 }, (_, i) => 480 + i), ...Array.from({ length: 12 }, (_, i) => 638 + i)]);
+const LEGENDARIOS = new Set([144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251, ...Array.from({ length: 10 }, (_, i) => 377 + i), ...Array.from({ length: 15 }, (_, i) => 480 + i), ...Array.from({ length: 12 }, (_, i) => 638 + i),
+  // De Boundless Black 2, con los míticos y los ultraentes
+  959, 960, 961, 962, 965, 966, 967, 968, 969, 970, 971, 972, 974, 1000, 1001, 1002, 1003, 1004, 1006, 1007, 1008, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1021, 1029, 1030, 1032, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1051, 1052, 1053, 1054, 1065, 1069, 1070, 1071, 1078, 1081, 1084, 1085]);
 /** Los de portada: no son legales en el locke, así que no salen ni se pueden dar (Jose, 25/12/2026). */
-export const DE_PORTADA = new Set([150, 249, 250, 382, 383, 384, 483, 484, 487, 643, 644, 646]);
+export const DE_PORTADA = new Set([150, 249, 250, 382, 383, 384, 483, 484, 487, 643, 644, 646,
+  960, 1000, 1001, 1002, 1003, 1004, 1006, 1007, 1054]);   // Yveltal, Xerneas, Solgaleo, Lunala, Zacian, Zamazenta, Koraidon, Miraidon y Necrozma
 export const NIVEL_PREMIO = 1;       // los Pokémon de cartas y ruleta, siempre (Jose, 25/12/2026)
 export const MAX_LISTA = 24;
 const FALTAN_DATOS = 'Faltan los datos de tu ROM para esto. Avisa a un administrador.';
@@ -36,7 +39,7 @@ export function girarRuleta(premios: any[], azar = alAzar) {
 }
 /** Un Pokémon cualquiera del juego menos el que se da y los de portada. legendarios: true, false o 'solo'. */
 export function especieAlAzar(datos: any, salvo: number, legendarios: boolean | 'solo', azar = alAzar) {
-  const l = datos.especies.map((_: any, n: number) => n).filter((n: number) => n && n !== salvo && !DE_PORTADA.has(n) && (legendarios === true || LEGENDARIOS.has(n) === (legendarios === 'solo')));
+  const l = datos.especies.map((_: any, n: number) => n).filter((n: number) => datos.especies[n] && n !== salvo && !DE_PORTADA.has(n) && (legendarios === true || LEGENDARIOS.has(n) === (legendarios === 'solo')));
   return l[Math.floor(azar() * l.length)];
 }
 
@@ -99,9 +102,9 @@ export function limpiarEfecto(e: any, perfil: string, datos: any, falla: (m: str
     case 'pokemon': {
       if (!datos) falla('Antes hay que leer los datos de la ROM del locke');
       // Uno fijo, uno al azar o el que elija el jugador de una lista
-      const lista = Array.isArray(e.especies) ? [...new Set(e.especies.slice(0, MAX_LISTA + 1).map((x: any) => n(x, 1, 649, 'Pokémon')))] : null;
+      const lista = Array.isArray(e.especies) ? [...new Set(e.especies.slice(0, MAX_LISTA + 1).map((x: any) => n(x, 1, 1085, 'Pokémon')))] : null;
       if (lista && (lista.length < 2 || lista.length > MAX_LISTA)) falla(`Pon entre 2 y ${MAX_LISTA} Pokémon para elegir`);
-      const m: any = { ...(lista ? { especies: lista, ...(e.sorteo === true && { sorteo: true }) } : e.azar === true ? { azar: true, legendarios: e.legendarios === 'solo' ? 'solo' : e.legendarios !== false } : { especie: n(e.especie, 1, 649, 'Pokémon') }) };
+      const m: any = { ...(lista ? { especies: lista, ...(e.sorteo === true && { sorteo: true }) } : e.azar === true ? { azar: true, legendarios: e.legendarios === 'solo' ? 'solo' : e.legendarios !== false } : { especie: n(e.especie, 1, 1085, 'Pokémon') }) };
       const ilegal = (lista || [m.especie]).find((x: number) => DE_PORTADA.has(x)); if (ilegal) falla(`${nombreEspecie(ilegal)} es un legendario de portada y no es legal`);
       if (e.naturaleza !== undefined && e.naturaleza !== null && e.naturaleza !== '') m.naturaleza = n(e.naturaleza, 0, 24, 'Naturaleza');
       if (['m', 'h'].includes(e.sexo)) m.sexo = e.sexo;
@@ -145,7 +148,7 @@ export function enAlgunJuego<T>(juego: any, f: (perfil: string) => T): T {
 }
 export const TODOS_PREMIABLES: string[] = Object.keys(PERFILES).flatMap(p => premiables(p).map((x: any) => x.nombre));
 /** Los datos justos para comprobar un premio sin la ROM: qué especies hay. */
-const sinRom = (perfil: string) => ({ especies: [null, ...especiesDe(perfil).map(() => ({ s: 127 }))] });
+const sinRom = (perfil: string) => { const especies: any[] = [null]; for (const n of especiesDe(perfil)) especies[n] = { s: 127 }; return { especies }; };
 const efectoDeArchivo = (e: any, juego: any, falla: (m: string) => never) => enAlgunJuego(juego, p => limpiarEfecto(e, p, sinRom(p), falla));
 const juegoDe = (x: any) => (Object.hasOwn(PERFILES, String(x)) ? x : null);
 
@@ -515,8 +518,9 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
     /** Los datos que el navegador del administrador ha leído de una ROM en uso: la del locke o la randomizada de un jugador. */
     async admin_datos_rom(c) {
       const d = c.datos, sha256 = String(c.sha256); if (!/^[0-9a-f]{64}$/.test(sha256)) mal('Huella no válida');
-      if (d?.v !== VERSION || ![3, 4, 5].includes(d.gen) || !Array.isArray(d.pp) || !Array.isArray(d.especies) || d.especies.length < 380 || d.especies.length > 700 || d.especies.some((e: any, i: number) => i && !(e && Array.isArray(e.h) && Array.isArray(e.n) && Array.isArray(e.b) && Array.isArray(e.q))) || JSON.stringify(d).length > 1e6) mal('Datos de la ROM no válidos');
-      const cfg = await conf(), usa = cfg.rom_sha256 === sha256 || (await q(db.from('randomizados').select('jugador').eq('sha256', sha256).limit(1))).length; if (!usa) mal('Esa ROM no la usa nadie en este locke');
+      const cfg = await conf(), A = PERFILES[cfg.perfil]?.ampliado, existe = (i: number) => !A || esEspecie(i, 5, A);   // un juego ampliado deja números sin usar
+      if (d?.v !== VERSION || ![3, 4, 5].includes(d.gen) || !Array.isArray(d.pp) || !Array.isArray(d.especies) || d.especies.length < 380 || d.especies.length > (A ? A.especies[1] + 1 : 700) || d.especies.some((e: any, i: number) => i && existe(i) && !(e && Array.isArray(e.h) && Array.isArray(e.n) && Array.isArray(e.b) && Array.isArray(e.q))) || JSON.stringify(d).length > 1e6) mal('Datos de la ROM no válidos');
+      const usa = cfg.rom_sha256 === sha256 || (await q(db.from('randomizados').select('jugador').eq('sha256', sha256).limit(1))).length; if (!usa) mal('Esa ROM no la usa nadie en este locke');
       await q(db.from('datos_rom').delete().eq('sha256', sha256)); await q(db.from('datos_rom').insert({ sha256, datos: d }));
       const enUso = [cfg.rom_sha256, ...(await q(db.from('randomizados').select('sha256'))).map((r: any) => r.sha256)];
       const sobran = (await q(db.from('datos_rom').select('sha256'))).map((r: any) => r.sha256).filter((s: string) => !enUso.includes(s));

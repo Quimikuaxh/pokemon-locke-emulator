@@ -62,11 +62,13 @@ Cómo se añade cada uno, qué lo frena y la prueba que decide: `.claude/skills/
   - la liga y sus créditos, y seguir jugando y guardando tras un premio
   - Blanco 2 en marcha: solo se ha comprobado su ROM
   - el modo Desafío no tiene level cap propio (Jose, 31/12/2026): el juego sube los niveles en marcha y no salen en la ROM
-- **Boundless Black 2** (v1.1.0 en español, código `IMWE`): hecho para el registro y el level cap; sin premios, objetos iniciales, wondertrade ni editor, porque el juego borra la partida que se modifica desde fuera aunque sus sumas conocidas cuadren. Decidido por Jose (01/01/2027): el level cap sigue por Johto hasta Lance, y en la clasificación cuentan las 16 medallas. Con eso, las muertes dejan de contar al ganar a Lance y no a Iris. Cómo guarda lo suyo: `.claude/skills/nuevo-juego/referencias/ds.md`. Visto en el juego, con partidas preparadas: salvaje y captura, muerte, combate ganado y perdido, Aníbal y su medalla, habilidades nuevas, guardar y continuar. Falta ver:
+- **Boundless Black 2** (v1.1.0 en español, código `IMWE`): hecho, con las mismas funciones que los demás. Decidido por Jose (01/01/2027): el level cap sigue por Johto hasta Lance, y en la clasificación cuentan las 16 medallas. Con eso, las muertes dejan de contar al ganar a Lance y no a Iris. Cómo guarda lo suyo: `.claude/skills/nuevo-juego/referencias/ds.md`. Visto en el juego, con partidas preparadas: salvaje y captura, muerte, combate ganado y perdido, Aníbal y su medalla, habilidades nuevas, guardar y continuar; y con partidas escritas por la web: Pokémon nuevos recibidos en el equipo, objetos y MT nuevos en la bolsa, y volver a guardar sin que se pierda nada, tampoco en las cajas 25 y 40. Falta ver:
   - una partida seguida de verdad, y una captura que vaya a las cajas 25 a 40
   - ganar a Lance: la marca sale del guion de la sala a la que se pasa después
   - los entrenadores 814 a 870, si llevan la marca de vencido donde los de Negro 2
-  - las MT nuevas (96 a 194) no salen en la mochila y no se registran: el juego las apunta aparte
+  - recoger una MT nueva (96 a 194) y usar en combate un objeto nuevo recibido como premio
+  - abrir en el PC del juego las cajas 25 a 40 con un Pokémon puesto por la web
+  - una ROM randomizada
   - la dificultad que no es la normal: el level cap sale de los niveles de la ROM
   - cada versión nueva del hack hay que repasarla con el comprobador
 - **Esmeralda (GBA)**: hecha, con las mismas funciones que los de DS (Jose, 31/12/2026). Visto en el juego con la ROM española y partidas preparadas, en Chromium: arrancar, guardar, continuar, level cap, combate con Petra ganado y perdido, su medalla y la MT, aviso de ruta, salvaje, captura y muerte. En WebKit y con el tamaño de un móvil: guardar, el editor (nivel, ataques, mote, objetos clave y dinero) y un wondertrade, que sale en el equipo. Falta ver:

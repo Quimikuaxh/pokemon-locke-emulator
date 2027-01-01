@@ -79,7 +79,7 @@ test('comprobador: de qué plataforma es cada archivo', () => {
 });
 
 test('comprobador: qué está hecho sale del código, y los textos apretados se leen en las dos generaciones', () => {
-  const no = id => funciones(id).filter(x => !x[1]).length; assert.deepEqual(['hgss', 'pt', 'bw', 'b2w2'].map(no), [0, 0, 0, 0]); assert.ok(no('dp') > 0);
+  const no = id => funciones(id).filter(x => !x[1]).length; assert.deepEqual(['hgss', 'pt', 'bw', 'b2w2', 'bb2'].map(no), [0, 0, 0, 0, 0]); assert.ok(no('dp') > 0);
   assert.equal(leerTexto(apretado('Débora'), 4), 'Débora'); let n = 0n; [...'Iris'].forEach((c, i) => { n |= BigInt(c.charCodeAt(0)) << BigInt(9 * i); }); n |= 511n << 36n; assert.equal(leerTexto([0xF100, ...[0, 1, 2].map(i => Number(n >> BigInt(16 * i) & 0xFFFFn))], 5), 'Iris');
 });
 

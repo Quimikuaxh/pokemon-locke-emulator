@@ -82,11 +82,14 @@ export function moteDe(c, gen) {
 /** La especie de número más alto de cada generación. */
 export const ULTIMA = { 3: ULTIMA3, 4: 493, 5: 649 };
 // Boundless Black 2 firma así los Pokémon con una habilidad de más de 255, que no cabe en su sitio: detrás van la parte alta y la versión de la firma
+/** Una habilidad de un juego ampliado puede pasar de 255: su parte alta va aparte, con una firma detrás. */
 const esB2A = c => c[0x44] === 0x42 && c[0x45] === 0x32 && c[0x46] === 0x41 && c[0x47] === 1;
 /** Si ese número es de un Pokémon. ampliado: lo que añade el juego, si es un hack que pasa de los de su generación (juegos/index.js). Entre medias hay huevos y adornos. */
 export const esEspecie = (n, gen, ampliado) => n >= 1 && n <= ULTIMA[gen] || !!ampliado && n >= ampliado.especies[0] && n <= ampliado.especies[1];
 /** El número en la web de un objeto de un juego ampliado. */
 export const objetoAmpliado = (n, { objetos: o }) => (n >= o.desde ? n + o.suma : n);
+/** Al revés: el número que lleva en el juego. */
+export const objetoDelJuego = (n, ampliado) => (ampliado && n >= ampliado.objetos.desde + ampliado.objetos.suma ? n - ampliado.objetos.suma : n);
 /** Lee un Pokémon. conEquipo = lleva detrás nivel y PS (equipo o combate). */
 export function leerPokemon(b, o, gen, conEquipo, claro = false, ampliado = null) {
   const c = descifrar(b, o, claro, gen);
@@ -111,7 +114,7 @@ export function leerPokemon(b, o, gen, conEquipo, claro = false, ampliado = null
     especie, pid, id, tid: id & 0xFFFF, sid: id >>> 16,
     objeto: ampliado ? objetoAmpliado(v.getUint16(0x0A, true), ampliado) : v.getUint16(0x0A, true),
     exp, ivs: iv & 0x3FFFFFFF, evs: c[0x18] + c[0x19] + c[0x1A] + c[0x1B] + c[0x1C] + c[0x1D], ev: [...c.slice(0x18, 0x1E)], mote: moteDe(c, gen),
-    habilidad: c[0x15] | (ampliado && esB2A(c) ? c[0x43] << 8 : 0),
+    habilidad: habilidadDe(c, ampliado),
     naturaleza: gen === 5 ? Math.min(c[0x41], 24) : pid % 25,
     esHuevo: !!((iv >>> 30) & 1),
     deHuevo: huevoLugar !== 0,
@@ -147,6 +150,10 @@ function estadoEquipo(b, o, pid, claro) {
   return { nivel, ps, psMax, valores: pal.length === 10 ? pal.slice(4) : null, envenenado: !!(pal[0] & 0x88) };
 }
 
+/** La habilidad de un Pokémon en claro, y ponérsela. */
+export const habilidadDe = (c, ampliado) => c[0x15] | (ampliado && esB2A(c) ? c[0x43] << 8 : 0);
+export function ponHabilidad(c, h, ampliado) { c[0x15] = h; if (ampliado && (h > 255 || esB2A(c))) c.set(h > 255 ? [h >> 8, 0x42, 0x32, 0x41, 1] : [0, 0, 0, 0, 0], 0x43); }
+
 /** Si es un Pokémon de algún juego. Su número es también su sitio en img/pokemon.webp. */
 export const existeEspecie = n => !!(ESPECIES[n] || ESPECIES_BOUNDLESS[n]);
 export const nombreEspecie = n => ESPECIES[n] || ESPECIES_BOUNDLESS[n] || `Pokémon n.º ${n}`;
@@ -162,7 +169,7 @@ const MO4 = { 426: 'MO07', 427: 'MO08' };   // solo en 4.ª generación; en la l
 const OBJETOS3 = Object.fromEntries('121 Carta Naranja|122 Carta Puerto|123 Carta Brillo|124 Carta Imán|125 Carta Madera|126 Carta Ola|127 Carta Imagen|128 Carta Sombra|129 Carta Tropical|130 Carta Sueño|131 Carta Fabulosa|132 Carta Retro|259 Bici Carrera|260 Monedero|261 Buscaobjetos|262 Caña Vieja|263 Caña Buena|264 Supercaña|265 Ticket Barco|266 Pase Concurso|268 Cubo Wailmer|269 Piezas Devon|270 Saco Hollín|271 Llave Sótano|272 Bici Acrobática|273 Tubo Pokécubos|274 Carta|275 Ticket Eón|276 Esfera Roja|277 Esfera Azul|278 Escáner|279 Gafas Aislantes|280 Meteorito|281 Llave Cabina 1|282 Llave Cabina 2|283 Llave Cabina 4|284 Llave Cabina 6|285 Llave Almacén|288 Detector Devon|349 Correo de Oak|350 Poké Flauta|351 Llave Secreta|352 Bono Bici|353 Dientes de Oro|355 Llave Magnética|356 Llave Ascensor|359 Scope Silph|360 Bicicleta|361 Mapa|362 Buscapelea|363 Memorín|364 Tubo MT-MO|365 Saco Bayas|366 Poké Tele|367 Tri-Ticket|368 Iris-Ticket|369 Té|370 Misti-Ticket|371 Ori-Ticket|372 Bote Polvos|373 Rubí|374 Zafiro|375 Signo Magma|376 Mapa Viejo'
   .split('|').map(x => { const [n, ...t] = x.split(' '); return [PROPIOS3 + +n, t.join(' ')]; }));
 /** El objeto de número más alto de todos los juegos, para recorrerlos: los que no son de un juego no tienen bolsillo en él. */
-export const ULTIMO_OBJETO = 1376;
+export const ULTIMO_OBJETO = 1578;
 const AMPLIADOS = Object.fromEntries(Object.entries(OBJETOS_BOUNDLESS).map(([n, t]) => [objetoAmpliado(+n, JUEGOS.bb2.ampliado), t]));
 export const nombreObjeto = n => OBJETOS3[n] || MO4[n] || OBJETOS[n] || OBJETOS_BW[n] || AMPLIADOS[n] || `Objeto n.º ${n}`;
 /** Su sitio en img/objetos.webp, o null si no tiene dibujo. Los que llevan otro número en la web van detrás de los demás, sin dejar hueco. */

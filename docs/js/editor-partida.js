@@ -6,12 +6,11 @@ import { CARACT, casilla, conEfecto, navCajas } from './ficha-pokemon.js';
 import { iconoObjeto, iconoPokemon } from './iconos.js';
 import { deB64, aB64 } from './nucleo/cifrado.js';
 import { abrirPartida, bolsilloEditable, caracteristicas, enBits, maximoEditable, nombresBolsillos, seEdita, MAX_DINERO } from './nucleo/premios.js';
-import { diferencias, nombreAtaque } from './nucleo/diferencias.js';
+import { diferencias, nombreAtaque, LISTA_ATAQUES } from './nucleo/diferencias.js';
 import { analizarPartida, PERFILES } from './nucleo/partida.js';
 import { nombreEspecie, nombreHabilidad, nombreObjeto, ULTIMO_OBJETO } from './nucleo/pk.js';
 import { especiesDe } from './nucleo/adaptar.js';
 import { NATURALEZAS } from './nucleo/datos.js';
-import { ATAQUES } from './nucleo/datos-editor.js';
 import { consolaDe } from './nucleo/juegos/index.js';
 import { VERSION } from './nucleo/rom.js';
 
@@ -37,6 +36,7 @@ async function enviar(j, base, sav, resto) {
 export function panelEditar(j, actual, cfg, { abrir, hecho }) {
   const est = h('p', { class: 'suave', role: 'status' }), archivo = h('input', { type: 'file', accept: '.sav,.dsv', required: true }), motivo = campoMotivo(), boton = h('button', {}, 'Subir partida');
   if (!cfg.perfil) return null;
+  const { ampliado } = PERFILES[cfg.perfil];
   return h('section', { class: 'panel cambiar' }, h('h2', {}, 'Cambiar su partida'),
     !seEdita(cfg.perfil) ? h('p', { class: 'suave' }, `En ${PERFILES[cfg.perfil].nombre} no hay editor: descarga la partida, cámbiala con PKHeX y súbela.`)
       : actual ? [h('p', { class: 'suave' }, 'Pokémon, mochila y dinero. Queda en el registro, y al jugador le sale al volver a entrar.'), h('div', { class: 'fila' }, h('button', { class: 'principal', onclick: abrir }, 'Abrir el editor'))]
@@ -51,7 +51,7 @@ export function panelEditar(j, actual, cfg, { abrir, hecho }) {
         est.textContent = 'Guardando…'; if (await enviar(j, actual, sav, { motivo: motivo.value, archivo: true })) return await hecho(`Partida de ${j.nick} cambiada.`);
         est.textContent = `No se ha cambiado: ${j.nick} sigue jugando.`;
       } catch (x) { est.className = 'aviso mal'; est.textContent = x.message; } finally { boton.disabled = false; }
-    } }, h('h3', {}, 'Con PKHeX'), h('p', { class: 'suave' }, 'Descarga la partida actual en «Partidas guardadas», cámbiala, expórtala como .sav y súbela aquí.'),
+    } }, h('h3', {}, ampliado ? 'Con un archivo' : 'Con PKHeX'), h('p', { class: 'suave' }, ampliado ? 'Sube una partida .sav de este juego. Para cambiar algo, usa el editor: PKHeX no conoce lo que añade este hack.' : 'Descarga la partida actual en «Partidas guardadas», cámbiala, expórtala como .sav y súbela aquí.'),
       h('div', { class: 'campos' }, h('label', {}, 'Archivo .sav', archivo), h('label', {}, 'Motivo (opcional, lo ve el jugador)', motivo), boton), est));
 }
 const campoMotivo = () => h('input', { maxLength: 300, autocomplete: 'off' });
@@ -74,7 +74,7 @@ export async function abrirEditor(cuerpo, j, actual, cfg, { volver, hecho }) {
   const { perfil } = cfg, p = abrirPartida(original, perfil), antes = p.foto(datos), lugar = analizarPartida(original, perfil).lugar || 0, claves = new Map();   // clave de ahora → la que tenía
   const nCajas = PERFILES[perfil].nCajas || 24, nombres = new Set(), objetos = [];
   for (let n = 1; n <= ULTIMO_OBJETO; n++) { const t = nombreObjeto(n), b = bolsilloEditable(perfil, n); if (b !== null && !/n\.º|\(\?\)/.test(t) && !nombres.has(t)) { nombres.add(t); objetos.push({ n, t, nota: nombresBolsillos(perfil)[b] }); } }
-  const ataques = ATAQUES.map((t, n) => ({ n, t })).filter(o => o.n && datos?.pp[o.n]), especies = especiesDe(perfil).map(n => ({ n, t: nombreEspecie(n) }));
+  const ataques = LISTA_ATAQUES.filter(o => datos?.pp[o.n]), especies = especiesDe(perfil).map(n => ({ n, t: nombreEspecie(n) }));
 
   /* ── Cambios: aplicarlos, deshacerlos y guardarlos ── */
   const pila = [], cuantosCambios = h('span'), aviso = h('span', { role: 'status' }), deshacer = h('button', { onclick: atras }, 'Deshacer'), revisar = h('button', { class: 'principal', onclick: abrirResumen }, 'Revisar y guardar');

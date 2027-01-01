@@ -23,6 +23,7 @@ var SALVAJES_B2W2 = [113, 152, 154, 155, 157, 158, 160, 161, 175, 176, 178, 180,
 var OBJETOS_BW = { "537": "Escama Bella", "538": "Mineral Evol", "539": "Piedra Pómez", "540": "Cas. Dentado", "541": "Globo Helio", "542": "Tarjeta Roja", "543": "Blanco", "544": "Ban. Atadura", "545": "Tubérculo", "546": "Pila", "547": "Botón Escape", "548": "G. Fuego", "549": "G. Agua", "550": "G. Eléctrica", "551": "G. Planta", "552": "G. Hielo", "553": "G. Lucha", "554": "G. Veneno", "555": "G. Tierra", "556": "G. Voladora", "557": "G. Psíquica", "558": "G. Bicho", "559": "G. Roca", "560": "G. Fantasma", "561": "G. Dragón", "562": "G. Siniestra", "563": "G. Acero", "564": "G. Normal", "565": "P. Vigor", "566": "P. Músculo", "567": "P. Aguante", "568": "P. Intelecto", "569": "P. Mente", "570": "P. Ímpetu", "571": "P. Bella", "572": "Fósil Tapa", "573": "Fósil Pluma", "574": "T. Libertad", "575": "Regalosfera", "576": "Ensueño Ball", "577": "Pokéseñuelo", "578": "Neceser", "579": "Crán. Dragón", "580": "Seta Aroma", "581": "Maxipepita", "582": "Sarta Perlas", "583": "Frag. Cometa", "584": "Real Cobre", "585": "Real Plata", "586": "Real Oro", "587": "Ánfora", "588": "Brazal", "589": "Efi. Antigua", "590": "Cor. Antigua", "591": "Porcehelado", "592": "Directo 2", "593": "Veloc. X 2", "594": "Especial X 2", "595": "D. Esp. X 2", "596": "Defensa X 2", "597": "Ataque X 2", "598": "Prec. X 2", "599": "Veloc. X 3", "600": "Especial X 3", "601": "D. Esp. X 3", "602": "Defensa X 3", "603": "Ataque X 3", "604": "Prec. X 3", "605": "Veloc. X 6", "606": "Especial X 6", "607": "D. Esp. X 6", "608": "Defensa X 6", "609": "Ataque X 6", "610": "Prec. X 6", "611": "Habilitador", "612": "Tiraobjeto", "613": "Activaobjeto", "614": "Quitaestado", "615": "Directo 3", "616": "Orbe Claro", "617": "Orbe Oscuro", "618": "MT93", "619": "MT94", "620": "MT95", "621": "Videomisor", "623": "Envío 1", "624": "Envío 2", "625": "Envío 3", "626": "Videomisor", "627": "C. Insignias", "628": "Punta ADN", "629": "Punta ADN", "630": "Pase", "631": "Amuleto Oval", "632": "Amuleto Iris", "633": "Tarj. Plasma", "634": "Pañ. Sucio", "635": "Acromáquina", "636": "Obj. Perdido", "637": "Obj. Perdido", "638": "Espejo Veraz" };
 
 // docs/js/nucleo/datos-boundless.js
+var BOLSILLOS_BOUNDLESS = { "0": [[1, 16], [55, 133], [135, 148], [213, 327], [426, 427], [485, 500], [505, 531], [534, 535], [537, 564], [571, 573], [575, 577], [580, 590], [592, 615], [639, 748], [772, 779], [781, 798], [803, 803], [810, 810], [813, 822], [824, 824], [850, 880], [886, 886]], "1": [[17, 54], [134, 134], [504, 504], [565, 570], [591, 591], [749, 771], [811, 812], [823, 823], [887, 887], [1400, 1400]], "2": [[328, 425], [618, 620], [1424, 1522], [1578, 1578]], "3": [[149, 212]], "4": [[428, 484], [501, 503], [532, 533], [536, 536], [574, 574], [578, 579], [616, 617], [621, 638], [780, 780], [799, 802], [804, 809], [881, 885], [1401, 1404]] };
 var MAPAS_BOUNDLESS = [50, 50, 50, 50, 50, 50, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 108, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 109, 46, 8, 8, 8, 8, 148, 8, 8, 8, 8, 9, 9, 9, 9, 47, 47, 47, 47, 47, 47, 47, 47, 47, 48, 48, 49, 49, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 110, 110, 110, 9, 9, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 111, 111, 111, 13, 13, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 44, 52, 52, 52, 0, 0, 32, 32, 33, 33, 55, 34, 34, 115, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 36, 36, 36, 37, 37, 37, 37, 38, 38, 38, 38, 38, 38, 38, 39, 39, 39, 39, 39, 39, 39, 39, 39, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 73, 61, 61, 61, 61, 61, 62, 62, 62, 63, 63, 71, 116, 116, 116, 116, 116, 116, 116, 116, 64, 114, 114, 114, 65, 66, 67, 67, 67, 67, 67, 67, 67, 67, 68, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 69, 75, 75, 75, 75, 75, 75, 75, 75, 75, 76, 77, 78, 79, 80, 83, 82, 84, 85, 86, 87, 88, 89, 90, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 14, 115, 15, 106, 16, 16, 16, 53, 53, 17, 17, 17, 18, 18, 19, 19, 54, 54, 74, 19, 20, 56, 56, 56, 56, 56, 20, 20, 21, 57, 114, 22, 114, 58, 58, 59, 59, 59, 23, 172, 23, 23, 23, 23, 23, 23, 23, 23, 24, 114, 24, 25, 114, 26, 26, 107, 26, 27, 112, 70, 70, 28, 112, 114, 60, 28, 29, 114, 72, 72, 31, 31, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 41, 41, 41, 41, 41, 41, 42, 42, 114, 42, 42, 42, 43, 43, 43, 43, 0, 30, 51, 51, 51, 117, 117, 117, 117, 117, 117, 117, 117, 117, 117, 124, 146, 122, 122, 122, 122, 122, 130, 130, 125, 145, 118, 118, 118, 118, 118, 145, 118, 118, 131, 131, 123, 123, 123, 132, 133, 126, 144, 119, 119, 119, 119, 119, 119, 114, 119, 119, 127, 128, 128, 128, 139, 140, 139, 140, 139, 140, 140, 139, 140, 139, 8, 117, 121, 121, 139, 140, 8, 129, 129, 129, 129, 129, 8, 8, 118, 136, 136, 136, 137, 137, 137, 38, 133, 133, 133, 133, 133, 141, 141, 142, 143, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 132, 132, 132, 132, 132, 132, 132, 132, 132, 132, 132, 132, 10, 10, 10, 10, 10, 10, 10, 10, 17, 135, 135, 135, 135, 135, 135, 135, 135, 135, 135, 135, 135, 135, 149, 120, 120, 120, 133, 133, 133, 133, 134, 120, 135, 135, 135, 135, 135, 135, 135, 135, 135, 147, 9, 120, 134, 134, 134, 134, 134, 134, 134, 134, 134, 134, 6, 7, 42, 122, 13, 134, 10, 61, 67, 49, 37, 123, 149, 149, 150, 151, 152, 153, 50, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 67, 111, 23, 171, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 256, 256, 256, 257, 258, 258, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 290, 290, 290, 290, 290, 290, 274, 274, 256, 256, 256, 256, 256, 256, 256, 289, 291, 292, 291, 291, 291, 291, 291, 291, 291, 272, 272, 272, 272, 293, 293, 272, 272, 294, 295, 272, 296, 272, 287, 262, 262, 262, 262, 262, 297, 297, 297, 262, 262, 264, 298, 298, 298, 266, 266, 266, 266, 299, 300, 301, 301, 301, 266, 266, 300, 267, 302, 269, 303, 268, 304, 268, 268, 268, 268, 268, 268, 268, 268, 268, 268, 268, 268, 268, 268, 268, 268, 268, 279, 279, 279, 288, 281, 281, 283, 283, 279, 279, 279, 279, 279, 279, 283, 283, 283, 305, 258, 258, 258, 283, 259, 259, 259, 259, 259, 306, 307, 308, 309, 309, 309, 310, 258, 258, 260, 260, 306, 268, 268, 268, 268, 268, 268, 268, 268, 308, 308, 308, 308, 308, 308, 311, 308, 307, 296, 296, 296, 296, 296, 296, 296, 296, 296, 296, 268, 312, 313, 313, 313, 311, 311, 311, 314, 315, 314, 316, 315, 315, 317, 307, 307, 318, 277, 318, 319, 320, 320, 320, 320, 321, 321, 321, 312, 322, 323, 324, 325, 325, 325, 325, 325, 277, 277, 277, 277, 277, 277, 277, 277, 277, 277, 277, 277, 277, 277];
 var SALVAJES_BOUNDLESS = [113, 152, 154, 155, 157, 158, 160, 161, 175, 176, 178, 180, 181, 182, 195, 196, 197, 200, 201, 202, 203, 205, 206, 207, 208, 228, 230, 231, 232, 233, 234, 238, 255, 317, 319, 321, 324, 325, 326, 329, 331, 333, 334, 335, 337, 339, 340, 341, 342, 345, 346, 348, 365, 368, 370, 374, 376, 378, 383, 385, 387, 437, 445, 446, 456, 457, 461, 462, 474, 475, 495, 496, 497, 498, 499, 500, 503, 504, 505, 506, 507, 508, 510, 511, 512, 513, 514, 515, 516, 531, 532, 533, 534, 535, 536, 537, 538, 539, 540, 541, 542, 551, 565, 569, 570, 571, 572, 584, 587, 588, 589, 590, 591, 592, 593, 594, 595, 596, 609, 610, 611, 612, 613, 614, 616, 617, 619, 620, 621, 622, 623, 624, 625, 635, 636, 1027, 1032, 1033, 1036, 1037, 1039, 1041, 1042, 1043, 1045, 1046, 1048, 1049, 1050, 1052, 1054, 1092, 1093, 1108, 1109, 1113, 1114, 1115, 1120, 1123, 1124, 1129, 1168, 1178, 1179, 1204, 1207, 1208, 1209, 1210, 1211, 1212, 1213, 1214, 1215, 1218, 1219, 1220, 1221, 1222, 1223, 1224, 1225, 1227, 1228, 1234, 1238, 1239, 1240, 1241, 1246, 1247, 1249, 1250, 1251, 1252, 1257];
 var ESPECIES_BOUNDLESS = { "710": "Froakie", "711": "Frogadier", "712": "Greninja", "713": "Fletchling", "714": "Fletchindr", "715": "Talonflame", "716": "Flabébé", "717": "Floette", "718": "Florges", "719": "Pancham", "720": "Pangoro", "721": "Cutiefly", "722": "Ribombee", "723": "Rockruff", "724": "Lycanroc", "725": "Skwovet", "726": "Greedent", "727": "Obstagoon", "728": "Nymble", "729": "Lokix", "730": "Pawmi", "731": "Pawmo", "732": "Pawmot", "733": "Smoliv", "734": "Dolliv", "735": "Arboliva", "736": "Clodsire", "737": "Skrelp", "738": "Dragalge", "739": "Dewpider", "740": "Araquanid", "741": "Wimpod", "742": "Golisopod", "743": "Chewtle", "744": "Drednaw", "745": "Arrokuda", "746": "Barrskewda", "747": "Tadbulb", "748": "Bellibolt", "749": "Wiglett", "750": "Wugtrio", "751": "Skiddo", "752": "Gogoat", "753": "Mudbray", "754": "Mudsdale", "755": "Rookidee", "756": "Corvsquire", "757": "Corvknight", "758": "Nickit", "759": "Thievul", "760": "Lechonk", "761": "Oinkologne", "762": "Tarountula", "763": "Spidops", "764": "Fidough", "765": "Dachsbun", "766": "Wattrel", "767": "Kilwattrel", "768": "Dhelmise", "769": "Bunnelby", "770": "Diggersby", "771": "Wooloo", "772": "Dubwool", "773": "Yamper", "774": "Boltund", "775": "Spritzee", "776": "Aromatisse", "777": "Yungoos", "778": "Gumshoos", "779": "Pyukumuku", "780": "Varoom", "781": "Revavroom", "782": "Swirlix", "783": "Slurpuff", "784": "Rolycoly", "785": "Carkol", "786": "Coalossal", "787": "Dedenne", "788": "Pikipek", "789": "Trumbeak", "790": "Toucannon", "791": "Grubbin", "792": "Charjabug", "793": "Vikavolt", "794": "Silicobra", "795": "Sandaconda", "796": "Snom", "797": "Frosmoth", "798": "Nacli", "799": "Naclstack", "800": "Garganacl", "801": "Litleo", "802": "Pyroar", "803": "Helioptile", "804": "Heliolisk", "805": "Tandemaus", "806": "Maushold", "807": "Stufful", "808": "Bewear", "809": "Chespin", "810": "Quilladin", "811": "Chesnaught", "812": "Fennekin", "813": "Braixen", "814": "Delphox", "815": "Inkay", "816": "Malamar", "817": "Klawf", "818": "Comfey", "819": "Salandit", "820": "Salazzle", "821": "Mareanie", "822": "Toxapex", "823": "Bruxish", "824": "Perrserker", "825": "Clobbopus", "826": "Grapploct", "827": "Cufant", "828": "Copperajah", "829": "Toxel", "830": "Toxtricity", "831": "Charcadet", "832": "Armarouge", "833": "Ceruledge", "834": "Tinkatink", "835": "Tinkatuff", "836": "Tinkaton", "837": "Overqwil", "838": "Fomantis", "839": "Lurantis", "840": "Hatenna", "841": "Hattrem", "842": "Hatterene", "843": "Noibat", "844": "Noivern", "845": "Sizzlipede", "846": "Centskorch", "847": "Klefki", "848": "Togedemaru", "849": "Shroodle", "850": "Grafaiai", "851": "Glimmet", "852": "Glimmora", "853": "Sneasler", "854": "Impidimp", "855": "Morgrem", "856": "Grimmsnarl", "857": "Bombirdier", "858": "Toedscool", "859": "Toedscruel", "860": "Clauncher", "861": "Clawitzer", "862": "Gossifleur", "863": "Eldegoss", "864": "Falinks", "865": "Cramorant", "866": "Pincurchin", "867": "Espurr", "868": "Meowstic", "869": "Maschiff", "870": "Mabosstiff", "871": "Morelull", "872": "Shiinotic", "873": "Mimikyu", "874": "Goomy", "875": "Sliggoo", "876": "Goodra", "877": "Indeedee", "878": "Orthworm", "879": "Carbink", "880": "Sandygast", "881": "Bramblin", "882": "Applin", "883": "Scatterbug", "884": "Spewpa", "885": "Vivillon", "886": "Rellor", "887": "Blipbug", "888": "Dottler", "889": "Orbeetle", "890": "Morpeko", "891": "Flittle", "892": "Espathra", "893": "Cyclizar", "894": "Tyrunt", "895": "Tyrantrum", "896": "Sinistea", "897": "Poltegeist", "898": "Bounsweet", "899": "Steenee", "900": "Tsareena", "901": "Honedge", "902": "Doublade", "903": "Aegislash", "904": "Gimmighoul", "905": "Gholdengo", "906": "Rabsca", "907": "Crabrawler", "908": "Crabmnable", "909": "Passimian", "910": "Scorbunny", "911": "Raboot", "912": "Cinderace", "913": "Milcery", "914": "Alcremie", "915": "Furfrou", "916": "Pumpkaboo", "917": "Gourgeist", "918": "Phantump", "919": "Trevenant", "920": "Capsakid", "921": "Scovillain", "922": "Hawlucha", "923": "Sylveon", "924": "Farigiraf", "925": "Flamigo", "926": "Greavard", "927": "Houndstone", "928": "Minior", "929": "Oricorio", "930": "Squawkbily", "931": "Turtonator", "932": "Duraludon", "933": "Komala", "934": "Dreepy", "935": "Drakloak", "936": "Dragapult", "937": "Finizen", "938": "Palafin", "939": "Wishiwashi", "940": "Dondozo", "941": "Tatsugiri", "942": "Jangmo-o", "943": "Hakamo-o", "944": "Kommo-o", "945": "Eiscue", "946": "Drampa", "947": "Binacle", "948": "Barbaracle", "949": "Veluza", "950": "Bergmite", "951": "Avalugg", "952": "Flapple", "953": "Appletun", "954": "Kingambit", "955": "Cetitan", "956": "Arctovish", "957": "Dracovish", "958": "Basculgion", "959": "Spectrier", "960": "Yveltal", "961": "Tapu Lele", "962": "Urshifu", "963": "Amaura", "964": "Aurorus", "965": "Eternatus", "966": "Tapu Fini", "967": "Diancie", "968": "Munkidori", "969": "Tapu Bulu", "970": "Silvally", "971": "Marshadow", "972": "Glastrier", "973": "Kleavor", "974": "Pheromosa", "975": "Decidueye", "976": "Palossand", "977": "Rowlet", "978": "Dartrix", "979": "Litten", "980": "Torracat", "981": "Incineroar", "982": "Popplio", "983": "Brionne", "984": "Primarina", "985": "Grookey", "986": "Thwackey", "987": "Rillaboom", "988": "Sobble", "989": "Drizzile", "990": "Inteleon", "991": "Sprigatito", "992": "Floragato", "993": "Meowscrada", "994": "Fuecoco", "995": "Crocalor", "996": "Skeledirge", "997": "Quaxly", "998": "Quaxwell", "999": "Quaquaval", "1000": "Xerneas", "1001": "Solgaleo", "1002": "Lunala", "1003": "Zacian", "1004": "Zamazenta", "1005": "Baxcalibur", "1006": "Koraidon", "1007": "Miraidon", "1008": "Zygarde", "1009": "Wyrdeer", "1010": "Annihilape", "1011": "Ursaluna", "1012": "Tapu Koko", "1013": "Magearna", "1014": "Wo-Chien", "1015": "Ting-Lu", "1016": "Chi-Yu", "1017": "Buzzwole", "1018": "Nihilego", "1019": "Sirfetch'd", "1020": "Archaludon", "1021": "Volcanion", "1022": "Oranguru", "1023": "Cursola", "1024": "Mr. Rime", "1025": "Dracozolt", "1026": "Arctozolt", "1027": "Frigibax", "1028": "Arctibax", "1029": "Fezandipti", "1030": "Enamorus", "1031": "Dudnsparce", "1032": "Zeraora", "1033": "Cetoddle", "1034": "Dipplin", "1035": "Sinistcha", "1036": "Hydrapple", "1037": "Xurkitree", "1038": "Celesteela", "1039": "Kartana", "1040": "Guzzlord", "1041": "Poipole", "1042": "Naganadel", "1043": "Stakataka", "1044": "Blacphalon", "1045": "Meltan", "1046": "Melmetal", "1047": "Zarude", "1048": "Calyrex", "1049": "Bramblghst", "1050": "Poltchgist", "1051": "Ogerpon", "1052": "Cosmog", "1053": "Cosmoem", "1054": "Necrozma", "1055": "Colmilargo", "1056": "Colagrito", "1057": "Furioseta", "1058": "Melenalet.", "1059": "Reptalada", "1060": "Pelarena", "1061": "Bramaluna", "1062": "Ondulagua", "1063": "Flamariete", "1064": "Electrof.", "1065": "Hoopa", "1066": "Cód. Cero", "1067": "Runerigus", "1068": "Stonjorner", "1069": "Kubfu", "1070": "Regieleki", "1071": "Regidrago", "1072": "Ferrodada", "1073": "Ferrosaco", "1074": "Ferropalm.", "1075": "Ferrocu.", "1076": "Ferropol.", "1077": "Ferropúas", "1078": "Chien-Pao", "1079": "Ferropld.", "1080": "Ferroverd.", "1081": "Okidogi", "1082": "Ferromole", "1083": "Ferrotesta", "1084": "Terapagos", "1085": "Pecharunt" };
@@ -575,15 +576,17 @@ var bb2_default = {
   // Después de Iris sigue por Johto, por orden de nivel, hasta Lance; con él se acaba (Jose, 1/1/2027)
   pasos: [...TESELIA, [1059], [1061], [1070, 1086], [1108], [1141], [1153, 1213], [1237, 1238, 1239, 1242], [1243]],
   rom: b2w2_default.rom,
-  // El juego borra la partida si la ha cambiado otro programa: ni premios en la partida ni editor
-  mochila: null,
+  // Los bolsillos son los de Negro 2, pero las MT nuevas van aparte (boundless.js). La 1178 del juego es la MO07
+  mochila: { ...b2w2_default.mochila, bolsillos: BOLSILLOS_BOUNDLESS, mo: [420, 425, 1578] },
   ampliado: {
     tam: 1048576,
     especies: [710, 1085],
     ataques: 919,
     objetos: { ultimo: 1178, desde: 1e3, suma: 400 },
-    cajas: [155392, 16],
+    cajas: [155392, 16, 73],
     copias: [524288, 655360],
+    mt: 1024,
+    memoria: { marcas: [2132240, 2146588], variables: [2132244, 2146012], mt: [2132236, 2132172] },
     medallas: 2914,
     liga: 299,
     vencidos: [1e3, 512],
@@ -761,7 +764,7 @@ function juntar3(sav, P) {
   const TAM = tamanos(P);
   let mejor = null, alguna = false;
   for (const copia of [0, 14]) {
-    const secciones = Array(14).fill(-1);
+    const secciones2 = Array(14).fill(-1);
     let vez = null, bien = true;
     for (let s = copia; s < copia + 14; s++) {
       const o = s * SECTOR, id = u16(sav, o + 4084), n = u32(sav, o + 4092);
@@ -772,9 +775,9 @@ function juntar3(sav, P) {
       alguna = true;
       vez ??= n;
       if (id > 13 || n !== vez || suma3(sav, o, TAM[id]) !== u16(sav, o + 4086)) bien = false;
-      else secciones[id] = o;
+      else secciones2[id] = o;
     }
-    if (bien && !secciones.includes(-1) && (!mejor || (vez - mejor.vez | 0) > 0)) mejor = { secciones, vez };
+    if (bien && !secciones2.includes(-1) && (!mejor || (vez - mejor.vez | 0) > 0)) mejor = { secciones: secciones2, vez };
   }
   if (!mejor) return { motivo: alguna ? "a medio guardar" : "vacia" };
   const b = new Uint8Array(FIN);
@@ -783,10 +786,10 @@ function juntar3(sav, P) {
   mochila(b, P, false);
   return { b, secciones: mejor.secciones };
 }
-function repartir3(sav, bloque, secciones, P) {
+function repartir3(sav, bloque, secciones2, P) {
   const TAM = tamanos(P), r2 = sav.slice(), b = bloque.slice();
   mochila(b, P, true);
-  secciones.forEach((o, s) => {
+  secciones2.forEach((o, s) => {
     r2.set(b.subarray(sitio(s), sitio(s) + TAM[s]), o);
     p16(r2, o + 4086, suma3(r2, o, TAM[s]));
   });
@@ -894,6 +897,7 @@ var ULTIMA = { 3: ULTIMA3, 4: 493, 5: 649 };
 var esB2A = (c) => c[68] === 66 && c[69] === 50 && c[70] === 65 && c[71] === 1;
 var esEspecie = (n, gen, ampliado) => n >= 1 && n <= ULTIMA[gen] || !!ampliado && n >= ampliado.especies[0] && n <= ampliado.especies[1];
 var objetoAmpliado = (n, { objetos: o }) => n >= o.desde ? n + o.suma : n;
+var objetoDelJuego = (n, ampliado) => ampliado && n >= ampliado.objetos.desde + ampliado.objetos.suma ? n - ampliado.objetos.suma : n;
 function leerPokemon(b, o, gen, conEquipo, claro = false, ampliado = null) {
   const c = descifrar(b, o, claro, gen);
   if (!c) return null;
@@ -927,7 +931,7 @@ function leerPokemon(b, o, gen, conEquipo, claro = false, ampliado = null) {
     evs: c[24] + c[25] + c[26] + c[27] + c[28] + c[29],
     ev: [...c.slice(24, 30)],
     mote: moteDe(c, gen),
-    habilidad: c[21] | (ampliado && esB2A(c) ? c[67] << 8 : 0),
+    habilidad: habilidadDe(c, ampliado),
     naturaleza: gen === 5 ? Math.min(c[65], 24) : pid % 25,
     esHuevo: !!(iv >>> 30 & 1),
     deHuevo: huevoLugar !== 0,
@@ -966,6 +970,11 @@ function estadoEquipo(b, o, pid, claro) {
   if (nivel < 1 || nivel > 100 || psMax < 1 || psMax > 999 || ps > psMax) return null;
   return { nivel, ps, psMax, valores: pal.length === 10 ? pal.slice(4) : null, envenenado: !!(pal[0] & 136) };
 }
+var habilidadDe = (c, ampliado) => c[21] | (ampliado && esB2A(c) ? c[67] << 8 : 0);
+function ponHabilidad(c, h, ampliado) {
+  c[21] = h;
+  if (ampliado && (h > 255 || esB2A(c))) c.set(h > 255 ? [h >> 8, 66, 50, 65, 1] : [0, 0, 0, 0, 0], 67);
+}
 var nombreEspecie = (n) => ESPECIES[n] || ESPECIES_BOUNDLESS[n] || `Pokémon n.º ${n}`;
 var NUMERO = new Map([...ESPECIES.map((t, n) => [t, n]), ...Object.entries(ESPECIES_BOUNDLESS).map(([n, t]) => [t, +n])].filter(([t]) => t));
 var numeroEspecie = (nombre) => NUMERO.get(nombre);
@@ -980,6 +989,176 @@ var OBJETOS3 = Object.fromEntries("121 Carta Naranja|122 Carta Puerto|123 Carta 
 var AMPLIADOS = Object.fromEntries(Object.entries(OBJETOS_BOUNDLESS).map(([n, t]) => [objetoAmpliado(+n, JUEGOS.bb2.ampliado), t]));
 var nombreObjeto = (n) => OBJETOS3[n] || MO4[n] || OBJETOS[n] || OBJETOS_BW[n] || AMPLIADOS[n] || `Objeto n.º ${n}`;
 
+// docs/js/nucleo/boundless.js
+var u162 = (b, o) => b[o] | b[o + 1] << 8;
+var u322 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
+var p322 = (b, o, v) => {
+  b[o] = v;
+  b[o + 1] = v >>> 8;
+  b[o + 2] = v >>> 16;
+  b[o + 3] = v >>> 24;
+};
+var letras = (t) => new TextEncoder().encode(t);
+var RAIZ = [];
+var CUBICA = [];
+for (let n = 2; CUBICA.length < 64; n++) {
+  let p = true;
+  for (let d = 2; d * d <= n; d++) if (n % d === 0) {
+    p = false;
+    break;
+  }
+  if (p) {
+    const f = (x) => x % 1 * 2 ** 32 | 0;
+    if (RAIZ.length < 8) RAIZ.push(f(n ** 0.5));
+    CUBICA.push(f(n ** (1 / 3)));
+  }
+}
+function sha256(...trozos2) {
+  const largo = trozos2.reduce((n, t) => n + t.length, 0), m = new Uint8Array(largo + 9 + 63 & ~63), v = new DataView(m.buffer), H = Int32Array.from(RAIZ), w = new Int32Array(64);
+  let o = 0;
+  for (const t of trozos2) {
+    m.set(t, o);
+    o += t.length;
+  }
+  m[o] = 128;
+  v.setUint32(m.length - 4, largo * 8);
+  const gira = (x, n) => x >>> n | x << 32 - n;
+  for (o = 0; o < m.length; o += 64) {
+    for (let i = 0; i < 64; i++) {
+      if (i < 16) {
+        w[i] = v.getInt32(o + i * 4);
+        continue;
+      }
+      const a2 = w[i - 15], z = w[i - 2];
+      w[i] = w[i - 16] + w[i - 7] + (gira(a2, 7) ^ gira(a2, 18) ^ a2 >>> 3) + (gira(z, 17) ^ gira(z, 19) ^ z >>> 10);
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const x = h + (gira(e, 6) ^ gira(e, 11) ^ gira(e, 25)) + (e & f ^ ~e & g) + CUBICA[i] + w[i] | 0, y = (gira(a, 2) ^ gira(a, 13) ^ gira(a, 22)) + (a & b ^ a & c ^ b & c) | 0;
+      h = g;
+      g = f;
+      f = e;
+      e = d + x | 0;
+      d = c;
+      c = b;
+      b = a;
+      a = x + y | 0;
+    }
+    [a, b, c, d, e, f, g, h].forEach((x, i) => {
+      H[i] += x;
+    });
+  }
+  const r2 = new Uint8Array(32), s = new DataView(r2.buffer);
+  H.forEach((x, i) => s.setInt32(i * 4, x));
+  return r2;
+}
+var CABECERA = 128;
+var FORMAS = 17628;
+var MAXIMO = 22104;
+var FIN2 = 131056;
+var FIRMA2 = letras("B2DEXEXT");
+var ORDEN3 = ["ITEM", "EVNT", "FUSN", "TMHM", "RGNF", "RGNV", "HVAR"];
+function secciones(b, o) {
+  if (FIRMA2.some((x, i) => b[o + i] !== x)) return null;
+  const ini = o + CABECERA, fin = ini + u322(b, o + 12), r2 = {};
+  if (fin - ini > MAXIMO) return null;
+  let p = ini + FORMAS + 4 + u162(b, ini + FORMAS) * 20;
+  while (p < fin) {
+    r2[String.fromCharCode(...b.subarray(p, p + 4))] = p + 8;
+    p += 8 + u162(b, p + 6);
+  }
+  return p === fin ? r2 : null;
+}
+function bloqueDe(b, base, P, justo = false) {
+  const suyo = u322(b, base + P.sumas + P.sumasTam), c = P.ampliado.copias.filter((o) => secciones(b, o) && (justo ? u322(b, o + 20) === suyo : u322(b, o + 20) <= suyo));
+  return c.sort((x, y) => u322(b, y + 20) - u322(b, x + 20))[0] ?? -1;
+}
+function conSeccion(b, o, nombre, tam) {
+  const hay = secciones(b, o);
+  if (hay[nombre]) return hay[nombre];
+  const ini = o + CABECERA, fin = ini + u322(b, o + 12), sigue = ORDEN3.slice(ORDEN3.indexOf(nombre) + 1).map((s) => hay[s]).find(Boolean), p = sigue ? sigue - 8 : fin;
+  if (fin - ini + 8 + tam > MAXIMO) throw new Error("No cabe en el bloque propio");
+  b.copyWithin(p + 8 + tam, p, fin);
+  b.fill(0, p, p + 8 + tam);
+  b.set(letras(nombre), p);
+  b[p + 4] = 1;
+  b[p + 6] = tam;
+  b[p + 7] = tam >> 8;
+  p322(b, o + 12, fin - ini + 8 + tam);
+  return p + 8;
+}
+var LARGOS = [
+  992,
+  ...Array(24).fill(4080),
+  2540,
+  1332,
+  176,
+  168,
+  4920,
+  1988,
+  3412,
+  148,
+  1624,
+  2708,
+  428,
+  1004,
+  92,
+  480,
+  168,
+  1120,
+  5120,
+  676,
+  224,
+  844,
+  1248,
+  248,
+  764,
+  148,
+  860,
+  468,
+  480,
+  240,
+  436,
+  1244,
+  52,
+  60,
+  428,
+  2960,
+  172,
+  2128,
+  644,
+  16,
+  168,
+  364,
+  128,
+  252,
+  5800,
+  1176,
+  96,
+  252,
+  996,
+  240,
+  ...Array(16).fill(4080),
+  656
+];
+var MARCA = letras("B2DEX-native-v2\0");
+function sellar(b, ext, P) {
+  const fin = P.sumas + P.sumasTam + 16, trozos2 = [MARCA];
+  b.copyWithin(P.ranura, 0, fin);
+  LARGOS.reduce((o, n, i) => {
+    const c = new Uint8Array(8);
+    p322(c, 0, i);
+    p322(c, 4, n);
+    trozos2.push(c, b.subarray(o, o + n));
+    return o + n + 4 + 255 & ~255;
+  }, 0);
+  b.set(sha256(...trozos2, b.subarray(P.sumas, fin)), ext + 52);
+  const acaba = ext + CABECERA + u322(b, ext + 12);
+  b.fill(255, acaba, ext + FIN2);
+  b.fill(0, ext + 84, ext + 116);
+  b.set(sha256(b.subarray(ext, acaba)), ext + 84);
+}
+
 // docs/js/nucleo/partida.js
 var PERFILES = Object.fromEntries(Object.entries(JUEGOS).map(([id, j]) => [id, { nombre: j.nombre, gen: j.gen, ...j.partida, zonas: j.rutas, salvajes: j.salvajes && new Set(j.salvajes), vencidos: j.vencidos, rivales: j.rivales, clases: j.clases, ampliado: j.ampliado, ...j.ampliado && { nCajas: 24 + j.ampliado.cajas[1] } }]));
 var POR_CODIGO = Object.fromEntries(Object.entries(JUEGOS).flatMap(([id, j]) => j.codigos.map((c) => [c, id])));
@@ -991,8 +1170,8 @@ function crc16(b, ini, fin) {
   }
   return c;
 }
-var u162 = (b, o) => b[o] | b[o + 1] << 8;
-var u322 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
+var u163 = (b, o) => b[o] | b[o + 1] << 8;
+var u323 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
 var bits = (n) => {
   let c = 0;
   for (; n; n &= n - 1) c++;
@@ -1002,45 +1181,43 @@ var tamEquipo = (gen) => gen === 3 ? TAM_EQUIPO3 : gen === 5 ? TAM_EQUIPO5 : TAM
 var tamCaja = (gen) => gen === 3 ? TAM_CAJA3 : TAM_CAJA;
 var bit = (b, o) => b[o >> 3] >> (o & 7) & 1;
 var ULTIMO = { 3: 1376, 4: 536, 5: 638 };
-function leerMochila(b, base, P) {
+function leerMochila(b, base, P, ext = null) {
   const r2 = {}, A2 = P.ampliado, ultimo = A2 ? A2.objetos.ultimo : ULTIMO[P.gen];
   for (let i = 0, o = base + P.mochila[0]; i < P.mochila[1]; i++, o += 4) {
-    let objeto = u162(b, o);
-    const n = u162(b, o + 2);
+    let objeto = u163(b, o);
+    const n = u163(b, o + 2);
     if (!objeto) continue;
     if (objeto > ultimo || n < 1 || n > 999) return null;
     if (A2) objeto = objetoAmpliado(objeto, A2);
     r2[objeto] = (r2[objeto] || 0) + n;
   }
+  if (ext?.mt >= 0) {
+    for (let n = 0; n <= ultimo - A2.mt; n++) if (bit(b, ext.mt * 8 + n)) r2[objetoAmpliado(A2.mt + n, A2)] = 1;
+  }
   return r2;
 }
-var RGNF = 1179535186;
-var RGNV = 1447970642;
-var MARCAS22 = 8;
-var VARIABLES2 = 392 + 8;
-var esAmpliacion = (b, o) => o >= 0 && o + VARIABLES2 + 576 <= b.length && u322(b, o) === RGNF && u322(b, o + 4) === 25165825 && u322(b, o + 392) === RGNV;
 function ampliacionDe(b, base, P) {
-  const suyo = u322(b, base + P.sumas + P.sumasTam), c = P.ampliado.copias.filter((o) => esAmpliacion(b, o + 18224) && u322(b, o + 20) <= suyo).sort((x, y) => u322(b, y + 20) - u322(b, x + 20));
-  return c.length ? c[0] + 18224 : -1;
+  const o = bloqueDe(b, base, P), s = o < 0 ? {} : secciones(b, o), r2 = { marcas: s.RGNF ?? -1, variables: s.RGNV ?? -1, mt: s.TMHM ?? -1 };
+  return r2.marcas < 0 && r2.mt < 0 ? null : r2;
 }
 function leerVencidos(b, base, P, ext) {
   if (P.ampliado) {
     const { vencidos: [desde, donde], propios: [primero, cuantos] } = P.ampliado, r3 = new Uint8Array(Math.ceil(P.vencidos[1] / 8)), suma = P.vencidos[0];
-    for (let n = 0; n < P.vencidos[1]; n++) if (n < cuantos ? bit(b, base * 8 + suma + n) : n >= desde && ext >= 0 && bit(b, (ext + VARIABLES2 + donde) * 8 + n - desde)) r3[n >> 3] |= 1 << (n & 7);
+    for (let n = 0; n < P.vencidos[1]; n++) if (n < cuantos ? bit(b, base * 8 + suma + n) : n >= desde && ext?.variables >= 0 && bit(b, (ext.variables + donde) * 8 + n - desde)) r3[n >> 3] |= 1 << (n & 7);
     return r3;
   }
   const r2 = new Uint8Array(Math.ceil(P.vencidos[1] / 8)), o = base + (P.vencidos[0] >> 3), d = P.vencidos[0] & 7;
-  for (let i = 0; i < r2.length; i++) r2[i] = u162(b, o + i) >> d;
+  for (let i = 0; i < r2.length; i++) r2[i] = u163(b, o + i) >> d;
   return r2;
 }
-function leerGeneral(b, base, id, enMemoria = false, ext = -1) {
+function leerGeneral(b, base, id, enMemoria = false, ext = null) {
   const P = PERFILES[id];
   const t = base + P.ent;
   const g = { perfil: id, gen: P.gen, medallasMax: P.medallasMax };
   if (P.gen === 3) {
-    g.tid = u162(b, t + 10);
-    g.sid = u162(b, t + 12);
-    g.horas = u162(b, t + 14);
+    g.tid = u163(b, t + 10);
+    g.sid = u163(b, t + 12);
+    g.horas = u163(b, t + 14);
     g.min = b[t + 16];
     g.seg = b[t + 17];
     const suyas = Array.from({ length: P.medallasMax }, (_, i) => bit(b, base + P.medallas + i));
@@ -1051,35 +1228,35 @@ function leerGeneral(b, base, id, enMemoria = false, ext = -1) {
     g.lugar = P.zonas[g.mapa] || 0;
     g.hayPokemon = P.salvajes.has(g.mapa);
     g.liga = !!bit(b, P.liga);
-    g.dinero = u322(b, base + P.dinero);
+    g.dinero = u323(b, base + P.dinero);
     g.mochila = leerMochila(b, base, P);
-    g.pos = `${g.mapa}:${u162(b, base + P.x)}:${u162(b, base + P.y)}`;
+    g.pos = `${g.mapa}:${u163(b, base + P.x)}:${u163(b, base + P.y)}`;
   } else if (P.gen === 4) {
-    g.tid = u162(b, t + 16);
-    g.sid = u162(b, t + 18);
+    g.tid = u163(b, t + 16);
+    g.sid = u163(b, t + 18);
     g.medallas = bits(b[t + 26]) + (id === "hgss" ? bits(b[t + 31]) : 0);
     if (JUEGOS[id].medallas) g.insignias = (b[t + 26] | (id === "hgss" ? b[t + 31] << 8 : 0)) << JUEGOS[id].medallas.primera;
-    g.horas = u162(b, t + 34);
+    g.horas = u163(b, t + 34);
     g.min = b[t + 36];
     g.seg = b[t + 37];
-    g.mapa = u162(b, base + P.mapa);
+    g.mapa = u163(b, base + P.mapa);
     g.lugar = P.zonas[g.mapa] || 0;
     g.hayPokemon = !!P.salvajes?.has(g.mapa);
-    g.dinero = u322(b, t + 20);
+    g.dinero = u323(b, t + 20);
     g.liga = !!(b[t + 29] & 1);
     g.mochila = leerMochila(b, base, P);
-    g.pos = `${g.mapa}:${u162(b, base + P.x)}:${u162(b, base + P.y)}`;
+    g.pos = `${g.mapa}:${u163(b, base + P.x)}:${u163(b, base + P.y)}`;
   } else {
-    g.tid = u162(b, t + 20);
-    g.sid = u162(b, t + 22);
+    g.tid = u163(b, t + 20);
+    g.sid = u163(b, t + 22);
     g.medallas = bits(b[base + P.medallas]);
     g.liga = !!(b[base + (P.liga >> 3)] >> (P.liga & 7) & 1);
-    g.horas = u162(b, t + 36);
+    g.horas = u163(b, t + 36);
     g.min = b[t + 38];
     g.seg = b[t + 39];
     g.insignias = b[base + P.medallas] << JUEGOS[id].medallas.primera;
     if (P.ampliado) {
-      const A2 = P.ampliado, marca = (n) => ext < 0 ? 0 : bit(b, (ext + MARCAS22) * 8 + n);
+      const A2 = P.ampliado, marca = (n) => ext?.marcas >= 0 ? bit(b, ext.marcas * 8 + n) : 0;
       g.primeraLiga = g.liga;
       g.liga = !!marca(A2.liga);
       for (let i = 0; i < 8; i++) if (marca(A2.medallas + i)) {
@@ -1087,12 +1264,12 @@ function leerGeneral(b, base, id, enMemoria = false, ext = -1) {
         g.insignias |= 1 << JUEGOS[id].medallas.segunda + i;
       }
     }
-    g.mapa = u162(b, base + P.mapa);
+    g.mapa = u163(b, base + P.mapa);
     g.lugar = P.zonas[g.mapa] || 0;
     g.hayPokemon = P.salvajes.has(g.mapa);
-    g.dinero = u322(b, base + P.dinero);
-    g.mochila = leerMochila(b, base, P);
-    g.pos = `${g.mapa}:${u322(b, base + P.pasos)}`;
+    g.dinero = u323(b, base + P.dinero);
+    g.mochila = leerMochila(b, base, P, ext);
+    g.pos = `${g.mapa}:${u323(b, base + P.pasos)}`;
   }
   if (P.vencidos) g.vencidos = leerVencidos(b, base, P, ext);
   g.tiempo = g.horas * 3600 + g.min * 60 + g.seg;
@@ -1109,17 +1286,17 @@ function leerGeneral(b, base, id, enMemoria = false, ext = -1) {
 function activo(b, fin) {
   const cmp = (x, y) => x === 4294967295 && y !== 4294967294 ? 1 : y === 4294967295 && x !== 4294967294 ? 0 : x > y ? 0 : x < y ? 1 : 2;
   const o = fin - 20;
-  const r2 = cmp(u322(b, o), u322(b, o + 262144));
-  return r2 !== 2 ? r2 : cmp(u322(b, o + 4), u322(b, o + 262148)) === 1 ? 1 : 0;
+  const r2 = cmp(u323(b, o), u323(b, o + 262144));
+  return r2 !== 2 ? r2 : cmp(u323(b, o + 4), u323(b, o + 262148)) === 1 ? 1 : 0;
 }
-var bloqueOk = (b, o, tam, pie) => u322(b, o + tam - 12) === tam && crc16(b, o, o + tam - pie) === u162(b, o + tam - 2);
+var bloqueOk = (b, o, tam, pie) => u323(b, o + tam - 12) === tam && crc16(b, o, o + tam - pie) === u163(b, o + tam - 2);
 function copiaHgss(b, P) {
   const c = [0, 262144].map((d) => ({
     d,
     gen: bloqueOk(b, d, P.general, P.pie),
     alm: bloqueOk(b, d + P.alm, P.almTam, P.pie),
-    nGen: u322(b, d + P.general - 16),
-    nAlm: u322(b, d + P.alm + P.almTam - 16)
+    nGen: u323(b, d + P.general - 16),
+    nAlm: u323(b, d + P.alm + P.almTam - 16)
   }));
   const gen = c.filter((x) => x.gen), alm = c.filter((x) => x.alm);
   if (!gen.length && !alm.length) return -1;
@@ -1137,7 +1314,7 @@ function elegir(b, ini, tam, pie) {
 function copiasDp(b, P) {
   const bloques = [[0, P.general], [P.alm, P.almTam]], sanas = bloques.map(([ini, tam]) => [0, 262144].filter((d2) => bloqueOk(b, d2 + ini, tam, P.pie)).length);
   if (!sanas[0] && !sanas[1]) return "suma";
-  const d = bloques.map(([ini, tam]) => elegir(b, ini, tam, P.pie)), [g, a] = bloques.map(([ini, tam], i) => u322(b, d[i] + ini + tam - 20));
+  const d = bloques.map(([ini, tam]) => elegir(b, ini, tam, P.pie)), [g, a] = bloques.map(([ini, tam], i) => u323(b, d[i] + ini + tam - 20));
   return d.includes(-1) || sanas[0] < sanas[1] || g !== a ? "a medio guardar" : d;
 }
 function detectar(b) {
@@ -1145,7 +1322,7 @@ function detectar(b) {
   if (b.length < 524288) return null;
   for (const id of ["pt", "hgss", "dp"]) {
     const f = PERFILES[id].general - 12;
-    for (const d of [0, 262144]) if (u322(b, d + f) === PERFILES[id].general && u322(b, d + f + 4) >>> 24 === 32) return id;
+    for (const d of [0, 262144]) if (u323(b, d + f) === PERFILES[id].general && u323(b, d + f + 4) >>> 24 === 32) return id;
   }
   for (const id of ["bb2", "b2w2", "bw"]) {
     const P = PERFILES[id];
@@ -1156,10 +1333,10 @@ function detectar(b) {
   return null;
 }
 var sumas5 = (b, d, P) => {
-  const s = d + P.sumas, c = u162(b, s + P.sumasTam + 14);
+  const s = d + P.sumas, c = u163(b, s + P.sumasTam + 14);
   return c !== 0 && c !== 65535 && crc16(b, s, s + P.sumasTam) === c;
 };
-var equipo5ok = (b, d) => crc16(b, d + 101888, d + 101888 + 1332) === u162(b, d + 103222);
+var equipo5ok = (b, d) => crc16(b, d + 101888, d + 101888 + 1332) === u163(b, d + 103222);
 function ubicar(b, id) {
   const P = PERFILES[id];
   if (P.gen === 4) {
@@ -1185,16 +1362,16 @@ function analizarPartida(b, idForzado) {
     baseAlm = P.cajas;
   } else ({ base, cajas: baseAlm, motivo } = ubicar(b, id));
   if (motivo) return { valida: false, motivo, perfil: id };
-  const ext = P.ampliado ? ampliacionDe(b, base, P) : -1, g = leerGeneral(b, base, id, false, ext), cajas = [], anchoCaja = P.gen === 5 ? 4096 : P.cajaTam, hueco = tamCaja(P.gen);
+  const ext = P.ampliado ? ampliacionDe(b, base, P) : null, g = leerGeneral(b, base, id, false, ext), cajas = [], anchoCaja = P.gen === 5 ? 4096 : P.cajaTam, hueco = tamCaja(P.gen);
   if (P.gen === 5 && !g.tid && !g.sid && !g.tiempo && !g.numEquipo) return { valida: false, motivo: "vacia", perfil: id };
   for (let c = 0; c < (P.nCajas || 24); c++) for (let i = 0; i < 30; i++) {
     const o = (P.ampliado && c > 23 ? base + P.ampliado.cajas[0] + (c - 24) * anchoCaja : baseAlm + c * anchoCaja) + i * hueco;
-    if (!u322(b, o) && !u162(b, o + 6)) continue;
+    if (!u323(b, o) && !u163(b, o + 6)) continue;
     const m = leerPokemon(b, o, P.gen, false, false, P.ampliado);
     if (m) cajas.push({ ...m, caja: c + 1, hueco: i + 1 });
   }
   if (!g.coherente) return { valida: false, motivo: "incoherente", perfil: id };
-  return { valida: true, ...g, cajas, conBloque: ext >= 0 };
+  return { valida: true, ...g, cajas, conBloque: !!ext };
 }
 
 // docs/js/nucleo/comparar.js
@@ -1285,19 +1462,19 @@ async function descifrar2(llave, cifrado, sesion, sentido) {
 }
 
 // docs/js/nucleo/premios.js
-var u163 = (b, o) => b[o] | b[o + 1] << 8;
-var u323 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
+var u164 = (b, o) => b[o] | b[o + 1] << 8;
+var u324 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
 var p162 = (b, o, v) => {
   b[o] = v;
   b[o + 1] = v >> 8;
 };
-var p322 = (b, o, v) => {
+var p323 = (b, o, v) => {
   p162(b, o, v & 65535);
   p162(b, o + 2, v >>> 16);
 };
 var MOCHILA = Object.fromEntries(Object.entries(JUEGOS).filter(([, j]) => j.mochila).map(([id, { mochila: m }]) => [id, { ...m, editor: { ...m.premios, ...m.editor } }]));
 var bolsillo = (M, objeto) => Object.keys(M.bolsillos).find((k) => M.bolsillos[k].some(([a, z]) => objeto >= a && objeto <= z));
-var esMo = (M, n) => n >= M.mo[0] && n <= M.mo[1];
+var esMo = (M, n) => n >= M.mo[0] && n <= M.mo[1] || n === M.mo[2];
 var MAX_DINERO = 999999;
 var NoSePuede = class extends Error {
 };
@@ -1393,15 +1570,33 @@ function buscarPid(id, vario, vale2, azar) {
 }
 var alAzar = () => crypto.getRandomValues(new Uint32Array(1))[0];
 function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
-  const P = PERFILES[perfil], H = MOCHILA[perfil]?.premios;
+  const P = PERFILES[perfil], A2 = P.ampliado, H = MOCHILA[perfil]?.premios;
   if (!H) throw new NoSePuede("En este juego todavía no se pueden dar premios.");
   const g3 = P.gen === 3, g5 = P.gen === 5, junta = g3 && juntar3(original, P), donde = g3 ? { base: 0, cajas: P.cajas, motivo: junta.motivo } : ubicar(original, perfil);
   if (donde.motivo) throw new NoSePuede("La partida guardada no se puede leer.");
-  const b = g3 ? junta.b : original.slice(), { base, cajas } = donde, t = base + P.ent, TAM_CAJA2 = tamCaja(P.gen), ID = g3 ? 10 : g5 ? 20 : 16;
+  const b = g3 ? junta.b : original.slice();
+  if (A2 && donde.base) {
+    b.copyWithin(0, donde.base, donde.base + P.sumas + P.sumasTam + 16);
+    donde.cajas -= donde.base;
+    donde.base = 0;
+  }
+  const propio = A2 ? bloqueDe(b, 0, P, true) : -1;
+  if (A2 && propio < 0) throw new NoSePuede("La partida guardada no se puede leer.");
+  const { base, cajas } = donde, t = base + P.ent, TAM_CAJA2 = tamCaja(P.gen), ID = g3 ? 10 : g5 ? 20 : 16;
   const descifrar4 = (b2, o) => descifrar(b2, o, false, P.gen), cifrarPokemon2 = (c, detras, viejo) => cifrarPokemon(c, detras, viejo, P.gen), mezclarDetras2 = (d, pid) => g3 ? d.slice() : mezclarDetras(d, pid);
   const oDinero = P.dinero ? base + P.dinero : t + 20, mochila2 = base + P.mochila[0], tamCaja2 = g5 ? 4096 : P.cajaTam;
-  const id = u323(b, t + ID), hueco = (i) => cajas + (i / 30 | 0) * tamCaja2 + i % 30 * TAM_CAJA2, nHuecos = (P.nCajas || 24) * 30;
+  const id = u324(b, t + ID), dondeCaja = (c) => c > 23 && A2 ? base + A2.cajas[0] + (c - 24) * tamCaja2 : cajas + c * tamCaja2, hueco = (i) => dondeCaja(i / 30 | 0) + i % 30 * TAM_CAJA2, nHuecos = (P.nCajas || 24) * 30;
   const equipo = (i) => base + P.equipo + i * tamEquipo(P.gen), cuantos = () => Math.min(6, b[base + P.equipo - 4]);
+  const marcaMt = (n) => A2 && bolsilloEditable(perfil, n) === MOCHILA[perfil].mt && objetoDelJuego(n, A2) >= A2.mt ? objetoDelJuego(n, A2) - A2.mt : -1;
+  const tieneMt = (k) => {
+    const o = secciones(b, propio).TMHM;
+    return o ? b[o + (k >> 3)] >> (k & 7) & 1 : 0;
+  };
+  const ponMt = (k, si) => {
+    if (!si && !tieneMt(k)) return;
+    const o = conSeccion(b, propio, "TMHM", 64) + (k >> 3);
+    b[o] = b[o] & ~(1 << (k & 7)) | si << (k & 7);
+  };
   const antes = !g3 && anterior?.length === original.length && ubicar(anterior, perfil).base === base ? anterior : original;
   function sumas() {
     if (!g5) {
@@ -1415,13 +1610,14 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
       p162(b, base + P.sumas + i * 2, c);
     };
     for (let c = 0; c < 24; c++) pon(1 + c, P.cajasDe + c * 4096, 4080);
+    if (A2) for (let c = 0; c < A2.cajas[1]; c++) pon(A2.cajas[2] + c, A2.cajas[0] + c * 4096, 4080);
     for (const [i, o, n] of MOCHILA[perfil].sumas) pon(i, o, n);
     p162(b, base + P.sumas + P.sumasTam + 14, crc16(b, base + P.sumas, base + P.sumas + P.sumasTam));
   }
   function repetirCajas() {
-    if (!g5 && perfil !== "hgss") return;
+    if (A2 || !g5 && perfil !== "hgss") return;
     const salto = g5 ? base ? -P.ranura : P.ranura : base ? -262144 : 262144, finAlm = cajas + salto + P.almTam;
-    const sana = g5 ? sumas5(original, base + salto, P) : crc16(original, finAlm - P.almTam, finAlm - P.pie) === u163(original, finAlm - 2);
+    const sana = g5 ? sumas5(original, base + salto, P) : crc16(original, finAlm - P.almTam, finAlm - P.pie) === u164(original, finAlm - 2);
     let hubo = false;
     for (let c = 0; c < nHuecos / 30; c++) {
       const o = cajas + c * tamCaja2, fin = o + 30 * TAM_CAJA2;
@@ -1430,7 +1626,7 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
       if (k === fin) continue;
       hubo = true;
       b.copyWithin(o + salto, o, o + tamCaja2);
-      if (g5 && sana) p162(b, base + salto + P.sumas + (1 + c) * 2, u163(b, base + P.sumas + (1 + c) * 2));
+      if (g5 && sana) p162(b, base + salto + P.sumas + (1 + c) * 2, u164(b, base + P.sumas + (1 + c) * 2));
     }
     if (!hubo || !sana) return;
     if (g5) {
@@ -1456,19 +1652,19 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
     const e = datos.especies[m.especie], nat = m.naturaleza ?? azar() % 25;
     const pid = buscarPid(id, !!m.variocolor, (p) => (!m.sexo || sexoDe(e.s, p) === m.sexo) && (g5 || p % 25 === nat) && (g5 ? p >>> 16 & 1 : p & 1) === (e.h[0] ? 0 : 1), azar);
     const c = new Uint8Array(TAM_CAJA), ataques2 = primerosAtaques(datos, m.especie), sexo = sexoDe(e.s, pid);
-    p322(c, 0, pid);
+    p323(c, 0, pid);
     p162(c, 8, m.especie);
-    p162(c, 10, m.objeto || 0);
-    p322(c, 12, id);
-    p322(c, 16, experiencia(e.c, m.nivel));
+    p162(c, 10, objetoDelJuego(m.objeto || 0, A2));
+    p323(c, 12, id);
+    p323(c, 16, experiencia(e.c, m.nivel));
     c[20] = e.a;
-    c[21] = primeraHabilidad(datos, m.especie);
+    ponHabilidad(c, primeraHabilidad(datos, m.especie), A2);
     const sexoSuyo = firmar(c);
     ataques2.forEach((a, i) => {
       p162(c, 40 + i * 2, a);
       c[48 + i] = datos.pp[a];
     });
-    p322(c, 56, Array.from({ length: 6 }, (_, i) => m.ivs?.[i] ?? azar() & 31).reduce((r2, v, i) => r2 | v << i * 5, 0) >>> 0);
+    p323(c, 56, Array.from({ length: 6 }, (_, i) => m.ivs?.[i] ?? azar() & 31).reduce((r2, v, i) => r2 | v << i * 5, 0) >>> 0);
     c[64] = sexo === "h" ? 2 : sexo === null ? 4 : 0;
     if (g5) c[65] = nat;
     for (let i = 0; i < 11; i++) p162(c, 72 + i * 2, i < e.q.length && i < 10 ? e.q[i] : 65535);
@@ -1485,65 +1681,66 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
   function buscar2(clave) {
     const sitios = [...Array.from({ length: cuantos() }, (_, i) => [equipo(i), tamEquipo(P.gen)]), ...Array.from({ length: nHuecos }, (_, i) => [hueco(i), TAM_CAJA2])];
     for (const [o, tam] of sitios) {
-      if (!u323(b, o) || hex8(u323(b, o)) !== clave.slice(0, 8)) continue;
+      if (!u324(b, o) || hex8(u324(b, o)) !== clave.slice(0, 8)) continue;
       const c = descifrar4(b, o);
-      if (c && hex8(u323(c, 12)) === clave.slice(9)) return { o, tam, c };
+      if (c && hex8(u324(c, 12)) === clave.slice(9)) return { o, tam, c };
     }
     throw new NoSePuede("Ese Pokémon ya no está en la partida guardada.");
   }
   function rehacer(datos, clave, { vario, nat, cual }) {
-    const { o, tam, c } = buscar2(clave), viejo = u323(c, 0), suyo = u323(c, 12), especie = u163(c, 8), s = datos.especies[especie]?.s, bit2 = (p) => g5 ? p >>> 16 & 1 : p & 1;
-    if (u323(c, 56) >>> 30 & 1) throw new NoSePuede("Los huevos no se pueden cambiar.");
+    const { o, tam, c } = buscar2(clave), viejo = u324(c, 0), suyo = u324(c, 12), especie = u164(c, 8), s = datos.especies[especie]?.s, bit2 = (p) => g5 ? p >>> 16 & 1 : p & 1;
+    if (u324(c, 56) >>> 30 & 1) throw new NoSePuede("Los huevos no se pueden cambiar.");
     const letra = (p) => (p >>> 18 & 192 | p >>> 12 & 48 | p >>> 6 & 12 | p & 3) % 28;
     const gusano = (p) => (p >>> 16) % 10 < 5;
     const suNat = nat ?? (g5 ? c[65] : viejo % 25), suBit = cual === void 0 || cual === 2 ? bit2(viejo) : cual, color = vario ?? esVario(viejo, suyo);
     const vale2 = (p) => (g5 || p % 25 === suNat) && bit2(p) === suBit && sexoDe(s, p) === sexoDe(s, viejo) && (especie !== 265 || gusano(p) === gusano(viejo)) && (!g3 || especie !== 201 || letra(p) === letra(viejo));
-    if (color !== esVario(viejo, suyo) || !vale2(viejo)) p322(c, 0, buscarPid(suyo, color, vale2, azar));
+    if (color !== esVario(viejo, suyo) || !vale2(viejo)) p323(c, 0, buscarPid(suyo, color, vale2, azar));
     if (g5) c[65] = suNat;
     if (cual !== void 0) {
-      c[21] = datos.especies[especie].h[cual];
+      ponHabilidad(c, datos.especies[especie].h[cual], A2);
       if (g5) c[66] = c[66] & ~1 | (cual === 2 ? 1 : 0);
       if (g3) c[66] = cual;
     }
     let detras = b.slice(o + TAM_CAJA2, o + tam);
     if (nat !== void 0 && detras.length) {
       const d = mezclarDetras2(detras, viejo);
-      caracteristicas(datos.especies[especie].b, u323(c, 56), d[4], suNat, c.subarray(24, 30)).slice(1).forEach((x, i) => p162(d, 10 + i * 2, x));
+      caracteristicas(datos.especies[especie].b, u324(c, 56), d[4], suNat, c.subarray(24, 30)).slice(1).forEach((x, i) => p162(d, 10 + i * 2, x));
       detras = mezclarDetras2(d, viejo);
     }
     b.set(cifrarPokemon2(c, detras, viejo), o);
     return { clave: claveDe(c), especie, naturaleza: suNat, habilidad: suHabilidad(c, datos) };
   }
-  const claveDe = (c) => hex8(u323(c, 0)) + "-" + hex8(u323(c, 12));
+  const claveDe = (c) => hex8(u324(c, 0)) + "-" + hex8(u324(c, 12));
   const suHabilidad = (c, datos) => {
-    const h = g3 && datos?.especies[u163(c, 8)]?.h;
-    return h ? h[c[66]] || h[0] : c[21];
+    const h = g3 && datos?.especies[u164(c, 8)]?.h;
+    return h ? h[c[66]] || h[0] : habilidadDe(c, A2);
   };
+  const suObjeto = (c) => A2 ? objetoAmpliado(u164(c, 10), A2) : u164(c, 10);
   const deEditor = MOCHILA[perfil].editor;
   function ficha(o, tam, donde2, datos) {
-    const c = descifrar4(b, o), especie = c && u163(c, 8);
-    if (!especie || especie > ULTIMA[P.gen]) return null;
-    const pid = u323(c, 0), e = datos?.especies[especie], d = tam > TAM_CAJA2 ? mezclarDetras2(b.slice(o + TAM_CAJA2, o + tam), pid) : null, bits2 = u323(c, 56);
+    const c = descifrar4(b, o), especie = c && u164(c, 8);
+    if (!especie || especie > (A2?.especies[1] ?? ULTIMA[P.gen])) return null;
+    const pid = u324(c, 0), e = datos?.especies[especie], d = tam > TAM_CAJA2 ? mezclarDetras2(b.slice(o + TAM_CAJA2, o + tam), pid) : null, bits2 = u324(c, 56);
     return {
       clave: claveDe(c),
       ...donde2,
       especie,
-      id: u323(c, 12),
-      exp: u323(c, 16),
-      nivel: d ? d[4] : e ? nivelDe(e.c, u323(c, 16)) : null,
+      id: u324(c, 12),
+      exp: u324(c, 16),
+      nivel: d ? d[4] : e ? nivelDe(e.c, u324(c, 16)) : null,
       mote: moteDe(c, P.gen),
       naturaleza: g5 ? Math.min(c[65], 24) : pid % 25,
       habilidad: suHabilidad(c, datos),
-      objeto: u163(c, 10),
-      ataques: [0, 1, 2, 3].map((i) => u163(c, 40 + i * 2)),
+      objeto: suObjeto(c),
+      ataques: [0, 1, 2, 3].map((i) => u164(c, 40 + i * 2)),
       ivs: seis(bits2),
       evs: [...c.subarray(24, 30)],
       sexo: e ? sexoDe(e.s, pid) : null,
-      variocolor: esVario(pid, u323(c, 12)),
+      variocolor: esVario(pid, u324(c, 12)),
       huevo: !!(bits2 >>> 30 & 1),
-      lugar: !g5 && u163(c, 70) || u163(c, 128),
+      lugar: !g5 && u164(c, 70) || u164(c, 128),
       nivelCaptura: c[132] & 127,
-      ...d && { ps: u163(d, 6), psMax: u163(d, 8), estado: u323(d, 0) }
+      ...d && { ps: u164(d, 6), psMax: u164(d, 8), estado: u324(d, 0) }
     };
   }
   const entre = (v, min, max, que) => {
@@ -1554,12 +1751,21 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
     objeto(n, cantidad, llenar = false) {
       const bol = bolsilloDe(perfil, n);
       if (bol === null) throw new NoSePuede("Ese objeto no se puede dar.");
-      const [ini, cuantos2] = H[bol], max = maximoDe(perfil, n);
+      const [ini, cuantos2] = H[bol], max = maximoDe(perfil, n), k = marcaMt(n), suyo = objetoDelJuego(n, A2);
       let libre = -1;
+      if (k >= 0) {
+        if (tieneMt(k)) {
+          if (llenar) return;
+          throw new NoSePuede("No caben más en la mochila.");
+        }
+        if (cantidad > max) throw new NoSePuede("No caben tantos en la mochila.");
+        ponMt(k, 1);
+        return;
+      }
       for (let i = ini; i < ini + cuantos2; i++) {
-        const o = mochila2 + i * 4, x = u163(b, o);
-        if (x === n) {
-          const hay = u163(b, o + 2);
+        const o = mochila2 + i * 4, x = u164(b, o);
+        if (x === suyo) {
+          const hay = u164(b, o + 2);
           if (llenar) cantidad = Math.min(cantidad, max - hay);
           if (hay + cantidad > max) throw new NoSePuede("No caben más en la mochila.");
           p162(b, o + 2, hay + cantidad);
@@ -1569,17 +1775,17 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
       }
       if (libre < 0) throw new NoSePuede("No queda sitio en ese bolsillo de la mochila.");
       if (cantidad > max) throw new NoSePuede("No caben tantos en la mochila.");
-      p162(b, libre, n);
+      p162(b, libre, suyo);
       p162(b, libre + 2, cantidad);
     },
     dinero(n) {
-      const hay = u323(b, oDinero);
+      const hay = u324(b, oDinero);
       if (hay >= MAX_DINERO) throw new NoSePuede("Ya llevas todo el dinero que cabe.");
-      p322(b, oDinero, Math.min(MAX_DINERO, hay + n));
+      p323(b, oDinero, Math.min(MAX_DINERO, hay + n));
     },
     /** m: { especie, nivel, naturaleza?, sexo?, variocolor?, objeto?, ivs? }. Lo que no se dice sale al azar, como en uno capturado. Ataques y habilidad no se eligen: ver primerosAtaques. sitio: el hueco de las cajas, contando desde 0; sin él, el primero libre. */
     pokemon(datos, m, lugar = 0, dia = /* @__PURE__ */ new Date(), sitio2 = null) {
-      const ocupado = (i) => u323(b, hueco(i)) || u163(b, hueco(i) + 6);
+      const ocupado = (i) => u324(b, hueco(i)) || u164(b, hueco(i) + 6);
       if (sitio2 === null) {
         sitio2 = 0;
         while (sitio2 < nHuecos && ocupado(sitio2)) sitio2++;
@@ -1596,19 +1802,21 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
     tiene(n) {
       const bol = bolsilloDe(perfil, n);
       if (bol === null) return 0;
-      for (let i = H[bol][0]; i < H[bol][0] + H[bol][1]; i++) if (u163(b, mochila2 + i * 4) === n) return u163(b, mochila2 + i * 4 + 2);
+      const k = marcaMt(n), suyo = objetoDelJuego(n, A2);
+      if (k >= 0) return tieneMt(k);
+      for (let i = H[bol][0]; i < H[bol][0] + H[bol][1]; i++) if (u164(b, mochila2 + i * 4) === suyo) return u164(b, mochila2 + i * 4 + 2);
       return 0;
     },
     /** Convierte en variocolor uno del jugador. Cambia su número de personalidad, y con él su clave: devuelve la nueva. */
     variocolor(datos, clave) {
       const { c } = buscar2(clave);
-      if (esVario(u323(c, 0), u323(c, 12))) throw new NoSePuede("Ese Pokémon ya es variocolor.");
+      if (esVario(u324(c, 0), u324(c, 12))) throw new NoSePuede("Ese Pokémon ya es variocolor.");
       return rehacer(datos, clave, { vario: true });
     },
     naturaleza: (datos, clave, nat) => rehacer(datos, clave, { nat }),
     /** Le pone la otra habilidad de su especie en esa ROM. */
     habilidad(datos, clave) {
-      const { c } = buscar2(clave), cual = otraHabilidad(datos, u163(c, 8), suHabilidad(c, datos));
+      const { c } = buscar2(clave), cual = otraHabilidad(datos, u164(c, 8), suHabilidad(c, datos));
       if (cual === null) throw new NoSePuede("Ese Pokémon no tiene otra habilidad.");
       return rehacer(datos, clave, { cual });
     },
@@ -1616,19 +1824,19 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
     curar(clave) {
       const { o, tam, c } = buscar2(clave);
       if (tam === TAM_CAJA2) return;
-      const pid = u323(c, 0), d = mezclarDetras2(b.slice(o + TAM_CAJA2, o + tam), pid);
-      p322(d, 0, 0);
-      p162(d, 6, u163(d, 8));
+      const pid = u324(c, 0), d = mezclarDetras2(b.slice(o + TAM_CAJA2, o + tam), pid);
+      p323(d, 0, 0);
+      p162(d, 6, u164(d, 8));
       b.set(mezclarDetras2(d, pid), o + TAM_CAJA2);
     },
     /** Quita uno del jugador y pone en su mismo hueco otro nuevo de su nivel, con el objeto que llevaba. */
     cambiar(datos, clave, m, lugar = 0, dia = /* @__PURE__ */ new Date()) {
-      const { o, tam, c: v } = buscar2(clave), e = datos.especies[u163(v, 8)];
-      if (u323(v, 56) >>> 30 & 1) throw new NoSePuede("Los huevos no se pueden cambiar.");
-      const nivel = nivelDe(e.c, u323(v, 16)), c = crear(datos, { ...m, nivel, objeto: u163(v, 10) }, lugar, dia), pid = u323(c, 0), nat = g5 ? c[65] : pid % 25;
+      const { o, tam, c: v } = buscar2(clave), e = datos.especies[u164(v, 8)];
+      if (u324(v, 56) >>> 30 & 1) throw new NoSePuede("Los huevos no se pueden cambiar.");
+      const nivel = nivelDe(e.c, u324(v, 16)), c = crear(datos, { ...m, nivel, objeto: suObjeto(v) }, lugar, dia), pid = u324(c, 0), nat = g5 ? c[65] : pid % 25;
       if (tam > TAM_CAJA2) {
-        const d = mezclarDetras2(b.slice(o + TAM_CAJA2, o + tam), u323(v, 0)), [ps, ...resto] = caracteristicas(datos.especies[m.especie].b, u323(c, 56), nivel, nat);
-        p322(d, 0, 0);
+        const d = mezclarDetras2(b.slice(o + TAM_CAJA2, o + tam), u324(v, 0)), [ps, ...resto] = caracteristicas(datos.especies[m.especie].b, u324(c, 56), nivel, nat);
+        p323(d, 0, 0);
         d[4] = nivel;
         p162(d, 6, ps);
         p162(d, 8, ps);
@@ -1647,15 +1855,15 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
         else rotos.push(donde2);
       };
       for (let i = 0; i < cuantos(); i++) mira(equipo(i), tamEquipo(P.gen), { caja: 0, hueco: i + 1 });
-      for (let i = 0; i < nHuecos; i++) if (u323(b, hueco(i)) || u163(b, hueco(i) + 6)) mira(hueco(i), TAM_CAJA2, { caja: (i / 30 | 0) + 1, hueco: i % 30 + 1 });
+      for (let i = 0; i < nHuecos; i++) if (u324(b, hueco(i)) || u164(b, hueco(i) + 6)) mira(hueco(i), TAM_CAJA2, { caja: (i / 30 | 0) + 1, hueco: i % 30 + 1 });
       l.rotos = rotos;
       return l;
     },
     /** Cambia lo que venga en x: nivel, ataques, naturaleza, cual (qué habilidad de su especie: 0, 1 o 2, la oculta), objeto, ivs, evs, variocolor, mote ('' se lo quita) y curar. Devuelve su clave, que puede ser otra. */
     editar(datos, clave, x) {
-      const e = datos.especies[u163(buscar2(clave).c, 8)];
+      const e = datos.especies[u164(buscar2(clave).c, 8)];
       if (!e) throw new NoSePuede("Ese Pokémon no existe en este juego.");
-      if (u323(buscar2(clave).c, 56) >>> 30 & 1) throw new NoSePuede("Los huevos no se pueden cambiar.");
+      if (u324(buscar2(clave).c, 56) >>> 30 & 1) throw new NoSePuede("Los huevos no se pueden cambiar.");
       if (x.nivel !== void 0) entre(x.nivel, 1, 100, "Nivel");
       if (x.naturaleza !== void 0) entre(x.naturaleza, 0, 24, "Naturaleza");
       if (x.cual !== void 0 && !e.h[x.cual]) throw new NoSePuede("Esa habilidad no es de su especie.");
@@ -1676,19 +1884,19 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
       if (ataques2) {
         if (!ataques2.length || ataques2.length > 4) throw new NoSePuede("Tiene que saber entre 1 y 4 ataques.");
         if (new Set(ataques2).size !== ataques2.length) throw new NoSePuede("Hay un ataque repetido.");
-        const malo = ataques2.find((a) => !ATAQUES[a] || !datos.pp[a]);
+        const malo = ataques2.find((a) => !(ATAQUES[a] || A2 && ATAQUES_BOUNDLESS[a]) || !datos.pp[a]);
         if (malo !== void 0) throw new NoSePuede(`${ATAQUES[malo] || "Ese ataque"} no existe en este juego.`);
       }
-      const letras = x.mote ? codigosDe(x.mote, P.gen) : null;
-      if (x.mote && (!letras || letras.length > MAX_MOTE)) throw new NoSePuede(letras ? `El mote no puede pasar de ${MAX_MOTE} letras.` : "El mote lleva alguna letra que el juego no puede escribir.");
+      const letras2 = x.mote ? codigosDe(x.mote, P.gen) : null;
+      if (x.mote && (!letras2 || letras2.length > MAX_MOTE)) throw new NoSePuede(letras2 ? `El mote no puede pasar de ${MAX_MOTE} letras.` : "El mote lleva alguna letra que el juego no puede escribir.");
       if (x.variocolor !== void 0 || x.naturaleza !== void 0 || x.cual !== void 0) clave = rehacer(datos, clave, { vario: x.variocolor, nat: x.naturaleza, cual: x.cual }).clave;
-      const { o, tam, c } = buscar2(clave), pid = u323(c, 0);
-      if (x.nivel !== void 0 && x.nivel !== nivelDe(e.c, u323(c, 16))) p322(c, 16, experiencia(e.c, x.nivel));
-      if (x.objeto !== void 0) p162(c, 10, x.objeto);
-      if (x.ivs) p322(c, 56, (u323(c, 56) & 3221225472 | enBits(x.ivs)) >>> 0);
+      const { o, tam, c } = buscar2(clave), pid = u324(c, 0);
+      if (x.nivel !== void 0 && x.nivel !== nivelDe(e.c, u324(c, 16))) p323(c, 16, experiencia(e.c, x.nivel));
+      if (x.objeto !== void 0) p162(c, 10, objetoDelJuego(x.objeto, A2));
+      if (x.ivs) p323(c, 56, (u324(c, 56) & 3221225472 | enBits(x.ivs)) >>> 0);
       if (x.evs) c.set(x.evs, 24);
       if (ataques2) {
-        const tenia = [0, 1, 2, 3].map((i) => [u163(c, 40 + i * 2), c[48 + i], c[52 + i]]);
+        const tenia = [0, 1, 2, 3].map((i) => [u164(c, 40 + i * 2), c[48 + i], c[52 + i]]);
         for (let i = 0; i < 4; i++) {
           const a = ataques2[i] || 0, v = tenia.find((t2) => a && t2[0] === a) || [a, a ? datos.pp[a] : 0, 0];
           p162(c, 40 + i * 2, a);
@@ -1697,15 +1905,15 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
         }
       }
       if (x.mote !== void 0) {
-        const l = letras || e.q;
+        const l = letras2 || e.q;
         for (let i = 0; i < 11; i++) p162(c, 72 + i * 2, i < l.length && i < MAX_MOTE ? l[i] : 65535);
-        p322(c, 56, (u323(c, 56) & 2147483647 | (letras ? 2147483648 : 0)) >>> 0);
+        p323(c, 56, (u324(c, 56) & 2147483647 | (letras2 ? 2147483648 : 0)) >>> 0);
       }
       let detras = null;
       if (tam > TAM_CAJA2) {
         detras = mezclarDetras2(b.slice(o + TAM_CAJA2, o + tam), pid);
-        const nivel = nivelDe(e.c, u323(c, 16)), ps = u163(detras, 6), falta = u163(detras, 8) - ps;
-        const [max, ...resto] = caracteristicas(e.b, u323(c, 56), nivel, g5 ? c[65] : pid % 25, c.subarray(24, 30));
+        const nivel = nivelDe(e.c, u324(c, 16)), ps = u164(detras, 6), falta = u164(detras, 8) - ps;
+        const [max, ...resto] = caracteristicas(e.b, u324(c, 56), nivel, g5 ? c[65] : pid % 25, c.subarray(24, 30));
         if (x.nivel !== void 0 || x.ivs || x.evs || x.naturaleza !== void 0) {
           detras[4] = nivel;
           p162(detras, 8, max);
@@ -1713,8 +1921,8 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
           resto.forEach((v, i) => p162(detras, 10 + i * 2, v));
         }
         if (x.curar) {
-          p322(detras, 0, 0);
-          p162(detras, 6, u163(detras, 8));
+          p323(detras, 0, 0);
+          p162(detras, 6, u164(detras, 8));
         }
         detras = mezclarDetras2(detras, pid);
       }
@@ -1738,8 +1946,11 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
     bolsa() {
       const r2 = [];
       for (const p of Object.keys(deEditor).filter((k) => k !== "bolsillos")) for (let i = deEditor[p][0]; i < deEditor[p][0] + deEditor[p][1]; i++) {
-        const n = u163(b, mochila2 + i * 4);
-        if (n) r2.push({ n, c: u163(b, mochila2 + i * 4 + 2), bolsillo: +p });
+        const n = u164(b, mochila2 + i * 4);
+        if (n) r2.push({ n: A2 ? objetoAmpliado(n, A2) : n, c: u164(b, mochila2 + i * 4 + 2), bolsillo: +p });
+      }
+      if (A2) {
+        for (let k = 0; k <= A2.objetos.ultimo - A2.mt; k++) if (tieneMt(k)) r2.push({ n: objetoAmpliado(A2.mt + k, A2), c: 1, bolsillo: MOCHILA[perfil].mt });
       }
       return r2;
     },
@@ -1748,11 +1959,13 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
       const bol = bolsilloEditable(perfil, n);
       if (bol === null) throw new NoSePuede("Ese objeto no existe en este juego.");
       entre(c, 0, maximoEditable(perfil, n), "Cantidad");
-      const [ini, caben] = deEditor[this.bolsa().find((o) => o.n === n)?.bolsillo ?? bol], l = Array.from({ length: caben }, (_, i) => [u163(b, mochila2 + (ini + i) * 4), u163(b, mochila2 + (ini + i) * 4 + 2)]).filter((x) => x[0]), hay = l.find((x) => x[0] === n);
+      const k = marcaMt(n), suyo = objetoDelJuego(n, A2);
+      if (k >= 0) return ponMt(k, c);
+      const [ini, caben] = deEditor[this.bolsa().find((o) => o.n === n)?.bolsillo ?? bol], l = Array.from({ length: caben }, (_, i) => [u164(b, mochila2 + (ini + i) * 4), u164(b, mochila2 + (ini + i) * 4 + 2)]).filter((x) => x[0]), hay = l.find((x) => x[0] === suyo);
       if (hay) hay[1] = c;
       else if (c) {
         if (l.length === caben) throw new NoSePuede("No queda sitio en ese bolsillo de la mochila.");
-        l.push([n, c]);
+        l.push([suyo, c]);
       }
       const queda = l.filter((x) => x[1]);
       for (let i = 0; i < caben; i++) {
@@ -1767,16 +1980,17 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
     },
     ponDinero(n) {
       entre(n, 0, MAX_DINERO, "Dinero");
-      p322(b, oDinero, n);
+      p323(b, oDinero, n);
     },
     /** Lo que se compara para saber qué se ha cambiado: ver diferencias.js. */
     foto(datos = null) {
-      return { lista: this.lista(datos), bolsa: this.bolsa(), dinero: u323(b, oDinero) };
+      return { lista: this.lista(datos), bolsa: this.bolsa(), dinero: u324(b, oDinero) };
     },
     cerrar() {
       if (g3) return repartir3(original, b, junta.secciones, P);
       sumas();
       repetirCajas();
+      if (A2) sellar(b, propio, P);
       return b;
     }
   };
@@ -1801,7 +2015,7 @@ var LISTAS = {
   vitaminas: { nombre: "Vitaminas", una: "una vitamina", todas: "todas las vitaminas", icono: 46, de: [...r(45, 49), 51, 52, 53] },
   balls: { nombre: "Poké Balls (sin Master Ball)", una: "una Poké Ball", todas: "todas las Poké Balls menos la Master Ball", icono: 2, de: [2, 3, 4, ...r(6, 15), ...r(492, 498)] },
   fosiles: { nombre: "Fósiles", una: "un fósil", todas: "todos los fósiles", icono: 101, de: [...r(99, 105), 572, 573] },
-  mt: { nombre: "MT", una: "una MT", todas: "todas las MT", icono: 328, de: [...r(328, 419), 618, 619, 620] },
+  mt: { nombre: "MT", una: "una MT", todas: "todas las MT", icono: 328, de: [...r(328, 419), 618, 619, 620, ...r(1424, 1522)] },
   todos: { nombre: "Cualquier objeto", una: "el objeto que quieras", todas: "un objeto cualquiera", icono: 1, de: null },
   pocion: { nombre: "La mejor poción que se puede comprar", una: "la mejor poción que puedas comprar", todas: "la mejor poción que puedas comprar", icono: 25, segunMedallas: true, de: [17] }
 };
@@ -1962,8 +2176,102 @@ function limpiarRarezas(x, falla) {
   if (Object.values(r2).reduce((a, b) => a + b) !== 100) falla("Las cuatro probabilidades tienen que sumar 100");
   return r2;
 }
-var LEGENDARIOS = /* @__PURE__ */ new Set([144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251, ...Array.from({ length: 10 }, (_, i) => 377 + i), ...Array.from({ length: 15 }, (_, i) => 480 + i), ...Array.from({ length: 12 }, (_, i) => 638 + i)]);
-var DE_PORTADA = /* @__PURE__ */ new Set([150, 249, 250, 382, 383, 384, 483, 484, 487, 643, 644, 646]);
+var LEGENDARIOS = /* @__PURE__ */ new Set([
+  144,
+  145,
+  146,
+  150,
+  151,
+  243,
+  244,
+  245,
+  249,
+  250,
+  251,
+  ...Array.from({ length: 10 }, (_, i) => 377 + i),
+  ...Array.from({ length: 15 }, (_, i) => 480 + i),
+  ...Array.from({ length: 12 }, (_, i) => 638 + i),
+  // De Boundless Black 2, con los míticos y los ultraentes
+  959,
+  960,
+  961,
+  962,
+  965,
+  966,
+  967,
+  968,
+  969,
+  970,
+  971,
+  972,
+  974,
+  1e3,
+  1001,
+  1002,
+  1003,
+  1004,
+  1006,
+  1007,
+  1008,
+  1012,
+  1013,
+  1014,
+  1015,
+  1016,
+  1017,
+  1018,
+  1021,
+  1029,
+  1030,
+  1032,
+  1037,
+  1038,
+  1039,
+  1040,
+  1041,
+  1042,
+  1043,
+  1044,
+  1045,
+  1046,
+  1047,
+  1048,
+  1051,
+  1052,
+  1053,
+  1054,
+  1065,
+  1069,
+  1070,
+  1071,
+  1078,
+  1081,
+  1084,
+  1085
+]);
+var DE_PORTADA = /* @__PURE__ */ new Set([
+  150,
+  249,
+  250,
+  382,
+  383,
+  384,
+  483,
+  484,
+  487,
+  643,
+  644,
+  646,
+  960,
+  1e3,
+  1001,
+  1002,
+  1003,
+  1004,
+  1006,
+  1007,
+  1054
+]);
 var NIVEL_PREMIO = 1;
 var MAX_LISTA = 24;
 var FALTAN_DATOS = "Faltan los datos de tu ROM para esto. Avisa a un administrador.";
@@ -1973,7 +2281,7 @@ function girarRuleta(premios, azar = alAzar2) {
   return premios.find((p) => (x -= p.peso) < 0) || premios.at(-1);
 }
 function especieAlAzar(datos, salvo, legendarios, azar = alAzar2) {
-  const l = datos.especies.map((_, n) => n).filter((n) => n && n !== salvo && !DE_PORTADA.has(n) && (legendarios === true || LEGENDARIOS.has(n) === (legendarios === "solo")));
+  const l = datos.especies.map((_, n) => n).filter((n) => datos.especies[n] && n !== salvo && !DE_PORTADA.has(n) && (legendarios === true || LEGENDARIOS.has(n) === (legendarios === "solo")));
   return l[Math.floor(azar() * l.length)];
 }
 function sacarCartas(mazo, n, rarezas = RAREZAS, azar = alAzar2) {
@@ -2039,9 +2347,9 @@ function limpiarEfecto(e, perfil, datos, falla) {
     }
     case "pokemon": {
       if (!datos) falla("Antes hay que leer los datos de la ROM del locke");
-      const lista = Array.isArray(e.especies) ? [...new Set(e.especies.slice(0, MAX_LISTA + 1).map((x) => n(x, 1, 649, "Pokémon")))] : null;
+      const lista = Array.isArray(e.especies) ? [...new Set(e.especies.slice(0, MAX_LISTA + 1).map((x) => n(x, 1, 1085, "Pokémon")))] : null;
       if (lista && (lista.length < 2 || lista.length > MAX_LISTA)) falla(`Pon entre 2 y ${MAX_LISTA} Pokémon para elegir`);
-      const m = { ...lista ? { especies: lista, ...e.sorteo === true && { sorteo: true } } : e.azar === true ? { azar: true, legendarios: e.legendarios === "solo" ? "solo" : e.legendarios !== false } : { especie: n(e.especie, 1, 649, "Pokémon") } };
+      const m = { ...lista ? { especies: lista, ...e.sorteo === true && { sorteo: true } } : e.azar === true ? { azar: true, legendarios: e.legendarios === "solo" ? "solo" : e.legendarios !== false } : { especie: n(e.especie, 1, 1085, "Pokémon") } };
       const ilegal = (lista || [m.especie]).find((x) => DE_PORTADA.has(x));
       if (ilegal) falla(`${nombreEspecie(ilegal)} es un legendario de portada y no es legal`);
       if (e.naturaleza !== void 0 && e.naturaleza !== null && e.naturaleza !== "") m.naturaleza = n(e.naturaleza, 0, 24, "Naturaleza");
@@ -2109,7 +2417,11 @@ function enAlgunJuego(juego, f) {
   throw fallo;
 }
 var TODOS_PREMIABLES = Object.keys(PERFILES).flatMap((p) => premiables(p).map((x) => x.nombre));
-var sinRom = (perfil) => ({ especies: [null, ...especiesDe(perfil).map(() => ({ s: 127 }))] });
+var sinRom = (perfil) => {
+  const especies = [null];
+  for (const n of especiesDe(perfil)) especies[n] = { s: 127 };
+  return { especies };
+};
 var efectoDeArchivo = (e, juego, falla) => enAlgunJuego(juego, (p) => limpiarEfecto(e, p, sinRom(p), falla));
 var juegoDe = (x) => Object.hasOwn(PERFILES, String(x)) ? x : null;
 function limpiarCarta(c, falla) {
@@ -2559,13 +2871,14 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
     },
     /** Los datos que el navegador del administrador ha leído de una ROM en uso: la del locke o la randomizada de un jugador. */
     async admin_datos_rom(c) {
-      const d = c.datos, sha2562 = String(c.sha256);
-      if (!/^[0-9a-f]{64}$/.test(sha2562)) mal("Huella no válida");
-      if (d?.v !== VERSION || ![3, 4, 5].includes(d.gen) || !Array.isArray(d.pp) || !Array.isArray(d.especies) || d.especies.length < 380 || d.especies.length > 700 || d.especies.some((e, i) => i && !(e && Array.isArray(e.h) && Array.isArray(e.n) && Array.isArray(e.b) && Array.isArray(e.q))) || JSON.stringify(d).length > 1e6) mal("Datos de la ROM no válidos");
-      const cfg = await conf(), usa = cfg.rom_sha256 === sha2562 || (await q2(db2.from("randomizados").select("jugador").eq("sha256", sha2562).limit(1))).length;
+      const d = c.datos, sha2563 = String(c.sha256);
+      if (!/^[0-9a-f]{64}$/.test(sha2563)) mal("Huella no válida");
+      const cfg = await conf(), A2 = PERFILES[cfg.perfil]?.ampliado, existe = (i) => !A2 || esEspecie(i, 5, A2);
+      if (d?.v !== VERSION || ![3, 4, 5].includes(d.gen) || !Array.isArray(d.pp) || !Array.isArray(d.especies) || d.especies.length < 380 || d.especies.length > (A2 ? A2.especies[1] + 1 : 700) || d.especies.some((e, i) => i && existe(i) && !(e && Array.isArray(e.h) && Array.isArray(e.n) && Array.isArray(e.b) && Array.isArray(e.q))) || JSON.stringify(d).length > 1e6) mal("Datos de la ROM no válidos");
+      const usa = cfg.rom_sha256 === sha2563 || (await q2(db2.from("randomizados").select("jugador").eq("sha256", sha2563).limit(1))).length;
       if (!usa) mal("Esa ROM no la usa nadie en este locke");
-      await q2(db2.from("datos_rom").delete().eq("sha256", sha2562));
-      await q2(db2.from("datos_rom").insert({ sha256: sha2562, datos: d }));
+      await q2(db2.from("datos_rom").delete().eq("sha256", sha2563));
+      await q2(db2.from("datos_rom").insert({ sha256: sha2563, datos: d }));
       const enUso = [cfg.rom_sha256, ...(await q2(db2.from("randomizados").select("sha256"))).map((r2) => r2.sha256)];
       const sobran = (await q2(db2.from("datos_rom").select("sha256"))).map((r2) => r2.sha256).filter((s) => !enUso.includes(s));
       if (sobran.length) await q2(db2.from("datos_rom").delete().in("sha256", sobran));
@@ -2589,6 +2902,7 @@ function crearCartas({ db: db2, q: q2, Fallo: Fallo2, suceso: suceso2, uuid: uui
 }
 
 // docs/js/nucleo/diferencias.js
+var LISTA_ATAQUES = [...Object.entries(ATAQUES), ...Object.entries(ATAQUES_BOUNDLESS)].map(([n, t]) => ({ n: +n, t })).filter((o) => o.n && o.t);
 var nombreAtaque = (n) => ATAQUES[n] || ATAQUES_BOUNDLESS[n] || `Ataque n.º ${n}`;
 var igual = (a, b) => String(a) === String(b);
 var quien = (m) => (m.huevo ? "Huevo de " : "") + nombreEspecie(m.especie) + (m.mote ? ` «${m.mote}»` : "");
@@ -2701,7 +3015,7 @@ async function descomprimir(gz, max = 1048576) {
   return b;
 }
 var trozos = (l, n = 100) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n));
-var sha256 = async (b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
+var sha2562 = async (b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
 var entero = (v, min, max) => {
   const n = Number(v);
   if (v === "" || v === null || !Number.isInteger(n) || n < min || n > max) throw new Fallo(400, `El valor debe ser un número entre ${min} y ${max}`);
@@ -3030,7 +3344,7 @@ async function archivarPremio(jug, previa, sav, perfil, claves) {
   const gz = await comprimir(sav);
   await q(db.from("sesiones").update({ motivo: "premio" }).eq("jugador", jug.id).eq("motivo", "sin_senal"));
   if ((await ultimaPartida(jug.id))?.id !== previa.id) throw new Fallo(409, "Tu partida acaba de cambiar. Vuelve a intentarlo.");
-  await archivar(jug, null, gz, await sha256(sav), a, ["premio"], previa.avisos.includes("premio") ? previa : null);
+  await archivar(jug, null, gz, await sha2562(sav), a, ["premio"], previa.avisos.includes("premio") ? previa : null);
   try {
     await expulsar(jug, "premio");
     if (claves?.antes) await cambiarClave(jug, claves.antes, claves.ahora, claves.cambio);
@@ -3058,7 +3372,7 @@ async function editarPartida(jug, c) {
   const cfg = await q(db.from("config").select("perfil, rom_sha256").single()), previa = await ultimaPartida(jug.id), motivo = String(c.motivo || "").trim().slice(0, 300);
   const cambiada = () => mal(`${jug.nick} ha guardado mientras tanto. Vuelve a abrir su partida para no pisar lo nuevo.`, 409);
   if ((previa?.id ?? null) !== (c.base ?? null)) cambiada();
-  if (previa?.sha256 === await sha256(sav)) mal("No hay ningún cambio que guardar");
+  if (previa?.sha256 === await sha2562(sav)) mal("No hay ningún cambio que guardar");
   let a = analizarPartida(sav, cfg.perfil);
   if (!a.valida) mal("Esa partida no se puede leer con el juego del locke", 422);
   let lineas = [], claves = [], nuevos = [], quitados = [];
@@ -3083,7 +3397,7 @@ async function editarPartida(jug, c) {
     }
     if (v.valida && v.medallas !== a.medallas) lineas.push(`Medallas: ${v.medallas} → ${a.medallas}`);
   }
-  const sha = await sha256(sav);
+  const sha = await sha2562(sav);
   if (c.archivo === true) lineas.push(previa ? "Partida cambiada con un archivo" : "Partida puesta desde un archivo");
   await q(db.rpc("cerrar_caducadas"));
   if ((await q(db.from("sesiones").select("id").eq("jugador", jug.id).is("fin", null).limit(1))).length) {
@@ -3144,7 +3458,7 @@ async function guardar(jug, c) {
   const cfg = await q(db.from("config").select("perfil").single());
   const a = analizarPartida(sav, cfg.perfil);
   if (!a.valida) throw new Fallo(422, "La partida no es válida (" + a.motivo + ")", "invalida");
-  const sha = await sha256(sav), previa = await ultimaPartida(jug.id);
+  const sha = await sha2562(sav), previa = await ultimaPartida(jug.id);
   if (previa?.sha256 === sha) return { ok: true, repetida: true, ...await vidasDe(jug) };
   const avisos = [];
   if (previa && a.tiempo < previa.tiempo) avisos.push("tiempo_retrocede");

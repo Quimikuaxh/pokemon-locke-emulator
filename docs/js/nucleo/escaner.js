@@ -1,7 +1,7 @@
 // Busca en los 4 MB de RAM de la DS todas las estructuras Pokémon válidas y el bloque de la partida.
 // No depende de direcciones fijas, así que sirve para cualquier región y para hacks que respeten el formato.
 import { leerPokemon, barajado, ULTIMA, TAM_CAJA } from './pk.js';
-import { PERFILES, esAmpliacion, leerGeneral, tamEquipo } from './partida.js';
+import { PERFILES, ampliacionEn, leerGeneral, tamEquipo } from './partida.js';
 import { mirarRam3, TAM_CAJA3 } from './gen3.js';
 
 export const TAM_RAM = 0x400000;
@@ -14,13 +14,6 @@ const SALTO = [0, 1, 2, 3].map(p => {
   for (let i = 0; i <= p * 16; i++) { a = (Math.imul(a, MUL) + INC) >>> 0; m = Math.imul(m, MUL) >>> 0; }
   return [m, a];
 });
-
-/** Dónde están las marcas propias de un juego ampliado, o -1. antes: dónde estaban. */
-function ampliacionEn(ram, antes = -1) {
-  if (esAmpliacion(ram, antes)) return antes;
-  for (let o = 0; o < ram.length; o += 2) if (ram[o] === 0x52 && ram[o + 1] === 0x47 && esAmpliacion(ram, o)) return o;
-  return -1;
-}
 
 /** antes: la última partida leída. Si ahora no se puede leer porque el juego está cifrando un Pokémon del equipo, dice si sigue en su sitio (ocupada).
     conBloque: la partida guardada trae el bloque propio de un juego ampliado. */
@@ -49,7 +42,7 @@ export function escanear(ram, idPerfil, antes = null, conBloque = false) {
     i += (TAM_CAJA >> 1) - 2;
   }
   // ¿Dónde está el bloque de la partida? Donde haya un equipo cuyo entrenador cuadre.
-  let general = null; const copias = [], ext = A ? ampliacionEn(ram, antes?.ext) : -1;
+  let general = null; const copias = [], ext = A ? ampliacionEn(ram, A) : null;
   for (const dir of [...mons.filter(m => m.ps !== null).map(m => m.dir), ...claros]) {
     const base = dir - P.equipo;
     if (base < 0) continue;
@@ -59,7 +52,7 @@ export function escanear(ram, idPerfil, antes = null, conBloque = false) {
     if (n < 1 || n > 6) continue;
     const g = leerGeneral(ram, base, idPerfil, true, ext);
     if (!g.coherente || !g.equipo.some(q => q.tid === g.tid && q.sid === g.sid)) continue;
-    g.base = base; if (A) g.ext = ext; copias.push(g);
+    g.base = base; copias.push(g);
     if (!general || g.tiempo > general.tiempo) general = g;   // si hay copias, la más reciente
   }
   // Si lo que sale es otra copia (la que el juego deja al continuar), también se mira si la buena sigue en su sitio: en pausa puede quedarse a medio
@@ -68,7 +61,7 @@ export function escanear(ram, idPerfil, antes = null, conBloque = false) {
   const g = antes && (!general || otra) ? leerGeneral(ram, antes.base, idPerfil, true, ext) : null;
   // Al continuar, un juego ampliado pone su bloque unos segundos después que la partida, y hasta entonces faltarían medallas y entrenadores vencidos.
   // Solo se espera si está guardado: no existe hasta que el juego apunta algo en él, ya con la partida empezada
-  const espera = !!general && conBloque && ext < 0;
+  const espera = !!general && conBloque && !ext;
   const ocupada = espera || !!g && g.tid === antes.tid && g.sid === antes.sid && g.numEquipo >= 1 && g.numEquipo <= 6 && Math.abs(g.tiempo - antes.tiempo) < 60;
   const vaciada = !!otra && !ocupada;   // donde estaba la partida ya no está: el juego se ha reiniciado
   if (ocupada) general = null;

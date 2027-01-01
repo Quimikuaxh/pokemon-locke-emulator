@@ -1,6 +1,7 @@
 // Lectura de partidas guardadas (.sav) y del mismo bloque cuando está en la memoria de la consola.
 import { leerPokemon, objetoAmpliado, TAM_CAJA, TAM_EQUIPO4, TAM_EQUIPO5 } from './pk.js';
 import { JUEGOS, consolaDe } from './juegos/index.js';
+import { bloqueDe, secciones } from './boundless.js';
 import { juntar3, TAM_CAJA3, TAM_EQUIPO3, TAM_PARTIDA3 } from './gen3.js';
 
 /** Lo de la partida de cada juego. Qué es cada cosa, en juegos/index.js. */
@@ -26,7 +27,7 @@ export const tamCaja = gen => (gen === 3 ? TAM_CAJA3 : TAM_CAJA);
 const bit = (b, o) => b[o >> 3] >> (o & 7) & 1, ULTIMO = { 3: 1376, 4: 536, 5: 638 };   // el objeto de número más alto
 
 /** { objeto: cantidad }, o null si no parece una mochila: mejor no decir nada que inventar objetos. */
-function leerMochila(b, base, P) {
+function leerMochila(b, base, P, ext = null) {
   const r = {}, A = P.ampliado, ultimo = A ? A.objetos.ultimo : ULTIMO[P.gen];
   for (let i = 0, o = base + P.mochila[0]; i < P.mochila[1]; i++, o += 4) {
     let objeto = u16(b, o); const n = u16(b, o + 2);
@@ -35,25 +36,24 @@ function leerMochila(b, base, P) {
     if (A) objeto = objetoAmpliado(objeto, A);
     r[objeto] = (r[objeto] || 0) + n;
   }
+  if (ext?.mt >= 0) for (let n = 0; n <= ultimo - A.mt; n++) if (bit(b, ext.mt * 8 + n)) r[objetoAmpliado(A.mt + n, A)] = 1;   // las MT nuevas no van en la mochila
   return r;
 }
 
-/* Boundless Black 2 guarda lo suyo en un bloque aparte, en secciones seguidas: cuatro letras, versión, tamaño y datos. Aquí interesan las marcas de Johto, RGNF, y sus
-   variables, RGNV, que van detrás. Las posiciones son desde el principio de RGNF. */
-const RGNF = 0x464E4752, RGNV = 0x564E4752, MARCAS2 = 8, VARIABLES2 = 0x188 + 8;
-/** Si ahí empieza la sección de verdad. En memoria las letras salen también sueltas, sin versión ni tamaño. */
-export const esAmpliacion = (b, o) => o >= 0 && o + VARIABLES2 + 0x240 <= b.length && u32(b, o) === RGNF && u32(b, o + 4) === 0x1800001 && u32(b, o + 0x188) === RGNV;
-/** Dónde están las marcas en la partida guardada, o -1. Hay dos copias que se turnan: vale la del mismo guardado que la partida, o si no la anterior más cercana. */
+/* Boundless Black 2 guarda lo suyo en un bloque aparte (boundless.js): { marcas, variables, mt }, dónde está cada cosa, o null si aún no tiene ninguna. */
 function ampliacionDe(b, base, P) {
-  const suyo = u32(b, base + P.sumas + P.sumasTam), c = P.ampliado.copias.filter(o => esAmpliacion(b, o + 0x4730) && u32(b, o + 0x14) <= suyo).sort((x, y) => u32(b, y + 0x14) - u32(b, x + 0x14));
-  return c.length ? c[0] + 0x4730 : -1;
+  const o = bloqueDe(b, base, P), s = o < 0 ? {} : secciones(b, o), r = { marcas: s.RGNF ?? -1, variables: s.RGNV ?? -1, mt: s.TMHM ?? -1 }; return r.marcas < 0 && r.mt < 0 ? null : r;
+}
+/** Lo mismo en la memoria del juego en marcha, donde cada cosa tiene su sitio y otro que dice si la hay. En la copia que prepara para guardar no vale mirar: solo cambia al guardar. */
+export function ampliacionEn(ram, { memoria: M }) {
+  const r = Object.fromEntries(Object.entries(M).map(([k, [hay, o]]) => [k, hay < ram.length && u32(ram, hay) === 1 ? o : -1])); return r.marcas < 0 && r.mt < 0 ? null : r;
 }
 
-/** Un bit por entrenador, empezando en el bit 0 aunque en la partida no caiga a principio de byte. ext: dónde está el bloque propio de un juego ampliado, o -1. */
+/** Un bit por entrenador, empezando en el bit 0 aunque en la partida no caiga a principio de byte. ext: dónde está lo propio de un juego ampliado, o null. */
 function leerVencidos(b, base, P, ext) {
   if (P.ampliado) {
     const { vencidos: [desde, donde], propios: [primero, cuantos] } = P.ampliado, r = new Uint8Array(Math.ceil(P.vencidos[1] / 8)), suma = P.vencidos[0];
-    for (let n = 0; n < P.vencidos[1]; n++) if (n < cuantos ? bit(b, base * 8 + suma + n) : n >= desde && ext >= 0 && bit(b, (ext + VARIABLES2 + donde) * 8 + n - desde)) r[n >> 3] |= 1 << (n & 7);
+    for (let n = 0; n < P.vencidos[1]; n++) if (n < cuantos ? bit(b, base * 8 + suma + n) : n >= desde && ext?.variables >= 0 && bit(b, (ext.variables + donde) * 8 + n - desde)) r[n >> 3] |= 1 << (n & 7);
     return r;
   }
   const r = new Uint8Array(Math.ceil(P.vencidos[1] / 8)), o = base + (P.vencidos[0] >> 3), d = P.vencidos[0] & 7;
@@ -62,8 +62,8 @@ function leerVencidos(b, base, P, ext) {
 }
 
 /** Lee entrenador, medallas, tiempo, posición y equipo a partir del inicio del bloque general.
-    enMemoria: se lee del juego en marcha, donde un Pokémon del equipo puede estar un instante descifrado. ext: dónde está el bloque propio de un juego ampliado, o -1. */
-export function leerGeneral(b, base, id, enMemoria = false, ext = -1) {
+    enMemoria: se lee del juego en marcha, donde un Pokémon del equipo puede estar un instante descifrado. ext: dónde está lo propio de un juego ampliado, o null. */
+export function leerGeneral(b, base, id, enMemoria = false, ext = null) {
   const P = PERFILES[id];
   const t = base + P.ent;
   const g = { perfil: id, gen: P.gen, medallasMax: P.medallasMax };
@@ -92,11 +92,11 @@ export function leerGeneral(b, base, id, enMemoria = false, ext = -1) {
     g.horas = u16(b, t + 0x24); g.min = b[t + 0x26]; g.seg = b[t + 0x27];
     g.insignias = b[base + P.medallas] << JUEGOS[id].medallas.primera;
     if (P.ampliado) {
-      const A = P.ampliado, marca = n => (ext < 0 ? 0 : bit(b, (ext + MARCAS2) * 8 + n)); g.primeraLiga = g.liga; g.liga = !!marca(A.liga);
+      const A = P.ampliado, marca = n => (ext?.marcas >= 0 ? bit(b, ext.marcas * 8 + n) : 0); g.primeraLiga = g.liga; g.liga = !!marca(A.liga);
       for (let i = 0; i < 8; i++) if (marca(A.medallas + i)) { g.medallas++; g.insignias |= 1 << JUEGOS[id].medallas.segunda + i; }
     }
     g.mapa = u16(b, base + P.mapa); g.lugar = P.zonas[g.mapa] || 0; g.hayPokemon = P.salvajes.has(g.mapa);
-    g.dinero = u32(b, base + P.dinero); g.mochila = leerMochila(b, base, P);
+    g.dinero = u32(b, base + P.dinero); g.mochila = leerMochila(b, base, P, ext);
     g.pos = `${g.mapa}:${u32(b, base + P.pasos)}`;   // el juego no apunta la casilla hasta cambiar de mapa, pero sí los pasos
   }
   if (P.vencidos) g.vencidos = leerVencidos(b, base, P, ext);
@@ -194,7 +194,7 @@ export function analizarPartida(b, idForzado) {
   let base, baseAlm, motivo;
   if (P.gen === 3) { ({ b, motivo } = juntar3(b, P)); base = 0; baseAlm = P.cajas; } else ({ base, cajas: baseAlm, motivo } = ubicar(b, id));
   if (motivo) return { valida: false, motivo, perfil: id };
-  const ext = P.ampliado ? ampliacionDe(b, base, P) : -1, g = leerGeneral(b, base, id, false, ext), cajas = [], anchoCaja = P.gen === 5 ? 0x1000 : P.cajaTam, hueco = tamCaja(P.gen);
+  const ext = P.ampliado ? ampliacionDe(b, base, P) : null, g = leerGeneral(b, base, id, false, ext), cajas = [], anchoCaja = P.gen === 5 ? 0x1000 : P.cajaTam, hueco = tamCaja(P.gen);
   // Al empezar, los de 5.ª formatean la tarjeta con una partida en blanco de sumas correctas: aún no hay nada guardado
   if (P.gen === 5 && !g.tid && !g.sid && !g.tiempo && !g.numEquipo) return { valida: false, motivo: 'vacia', perfil: id };
   for (let c = 0; c < (P.nCajas || 24); c++) for (let i = 0; i < 30; i++) {
@@ -204,5 +204,5 @@ export function analizarPartida(b, idForzado) {
     if (m) cajas.push({ ...m, caja: c + 1, hueco: i + 1 });
   }
   if (!g.coherente) return { valida: false, motivo: 'incoherente', perfil: id };
-  return { valida: true, ...g, cajas, conBloque: ext >= 0 };
+  return { valida: true, ...g, cajas, conBloque: !!ext };
 }

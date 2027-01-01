@@ -13,7 +13,7 @@ DATOS.especies[16] = especie({ h: [51, 77, 145] });
 const abrir = (id, datos = {}) => { const gen = PERFILES[id].gen, s = partida(id, { equipo: [pokemon({ pid: 0x1234567A, especie: 16, gen, naturaleza: 7, ps: 12, exp: 125 }), pokemon({ pid: 0x2222, especie: 19, gen })], cajas: [pokemon({ pid: 0x3333, especie: 25, gen })], ...datos }); return [s, abrirPartida(s, id)]; };
 const ver = (p, id) => { const a = analizarPartida(p.cerrar(), id); assert.equal(a.valida, true, a.motivo); return a; };
 
-for (const id of ['hgss', 'pt', 'bw', 'b2w2', 'esm', 'rfvh']) {
+for (const id of ['hgss', 'pt', 'bw', 'b2w2', 'bb2', 'esm', 'rfvh']) {
   test(`editor ${id}: cambiar todo lo de un Pokémon del equipo`, () => {
     if (PERFILES[id].gen === 3) DATOS.especies[16] = { ...DATOS.especies[16], q: [...'PIDGEY'].map(l => LETRAS3.indexOf(l)) };   // ahí, sin mote lleva el nombre de su especie
     const [s, p] = abrir(id), copia = s.slice(), antes = p.foto(DATOS), m = antes.lista[0], evs = [252, 4, 0, 252, 0, 2], ivs = [31, 0, 15, 31, 7, 1];

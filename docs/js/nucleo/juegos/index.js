@@ -18,11 +18,12 @@
 //                juego: su número en los Pokémon capturados. clave: la que cifra dinero y mochila. pc: los objetos guardados en el PC.
 //                memoria: los tres punteros a la partida y cuánto se separan, el equipo y el combate. prestado: tipos de combate que no son del jugador.
 //                enJuego: va a cero en el título y el menú. resumen: más de 1 mientras el juego repasa la aventura al continuar
-//   mochila      huecos de cada bolsillo, [primero, cuántos]: los que se dan como premio y los que además se editan. sumas: bloques que se escriben, en 5.ª generación
+//   mochila      huecos de cada bolsillo, [primero, cuántos]: los que se dan como premio y los que además se editan. mo: de cuál a cuál, y otra suelta. sumas: bloques que se escriben, en 5.ª generación
 //   ampliado     lo que añade un hack que pasa de los límites de su generación (bb2.js). tam: lo que ocupa la partida. especies: primera y última de las suyas. ataques: el último.
 //                objetos: el último, y los que en la web llevan otro número (desde cuál, y cuánto se les suma) porque aquí ya es de otro objeto.
-//                cajas: dónde siguen a partir de la 25, y cuántas más hay. copias: las dos de su bloque propio, del que salen medallas, liga (las de la segunda región) y vencidos desde el que se dice.
+//                cajas: dónde siguen a partir de la 25, cuántas más hay y qué número de suma lleva la primera. mt: el primer objeto de las MT que van en su bloque propio. copias: las dos de su bloque propio, del que salen medallas, liga (las de la segunda región) y vencidos desde el que se dice.
 //                propios: los vencidos del bloque normal, desde qué bit de los sucesos y cuántos caben. primeraLiga: los del level cap que se dan por ganados al pasar la primera; `liga` es la segunda
+//                memoria: lo mismo en el juego en marcha, [dónde dice si lo hay, dónde está]
 // Datos de PKHeX y pret, y de la propia ROM. Los de Negro/Blanco están comprobados jugando a Negro.
 import dp from './dp.js';
 import pt from './pt.js';

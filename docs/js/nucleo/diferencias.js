@@ -3,6 +3,8 @@ import { nombreEspecie, nombreHabilidad, nombreNaturaleza, nombreObjeto } from '
 import { ATAQUES } from './datos-editor.js';
 import { ATAQUES_BOUNDLESS } from './datos-boundless.js';
 
+/** Los ataques de todos los juegos: los que no son de uno no tienen PP en los datos de su ROM. */
+export const LISTA_ATAQUES = [...Object.entries(ATAQUES), ...Object.entries(ATAQUES_BOUNDLESS)].map(([n, t]) => ({ n: +n, t })).filter(o => o.n && o.t);
 export const nombreAtaque = n => ATAQUES[n] || ATAQUES_BOUNDLESS[n] || `Ataque n.º ${n}`;
 const igual = (a, b) => String(a) === String(b), quien = m => (m.huevo ? 'Huevo de ' : '') + nombreEspecie(m.especie) + (m.mote ? ` «${m.mote}»` : '');
 const ataques = m => m.ataques.filter(Boolean).map(nombreAtaque).join(', ');

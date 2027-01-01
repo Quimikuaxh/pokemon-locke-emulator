@@ -3,6 +3,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { archivos, banco, narc } from '../docs/js/nucleo/rom.js';
 import { lineaDe } from '../docs/js/nucleo/lineas.js';
+import { JUEGOS } from '../docs/js/nucleo/juegos/index.js';
+import { objetoAmpliado } from '../docs/js/nucleo/pk.js';
 import { leerTexto } from './comprobar-juego.mjs';
 
 const ruta = process.argv[2]; if (!ruta) { console.error('Uso: node generar-datos-boundless.mjs BOUNDLESS.nds'); process.exit(2); }
@@ -23,6 +25,9 @@ for (let n = 1; n <= 1085; n++) {
   for (const e of [n, ...suyas].map(i => evoluciones[i]).filter(Boolean)) for (let o = 0; o + 6 <= e.length; o += 6) { const a = de(n), b = de(u16(e, o + 4) & 0x7FF); if (u16(e, o) && b && a !== b) linea.set(Math.max(a, b), Math.min(a, b)); }
 }
 const lineas = Object.fromEntries(Object.keys(nuevos(90, 710)).map(n => [n, lineaDe(de(+n))]).filter(([n, l]) => +n !== l));
-const datos = { LINEAS_BOUNDLESS: lineas, MAPAS_BOUNDLESS: mapas, SALVAJES_BOUNDLESS: salvajes, ESPECIES_BOUNDLESS: nuevos(90, 710), HABILIDADES_BOUNDLESS: nuevos(374, 165), ATAQUES_BOUNDLESS: nuevos(403, 560), OBJETOS_BOUNDLESS: nuevos(64, 639), LUGARES_BOUNDLESS: nuevos(109, 154) };
+// El bolsillo de cada objeto, con su número en la web. Los que no tienen nombre no se usan
+const suyos = nuevos(64, 639), deBolsillo = {}, { objetos } = JUEGOS.bb2.ampliado;
+lee('a/0/2/4').forEach((d, n) => { if (!n || d.length < 10 || n > 638 && !suyos[n]) return; const x = objetoAmpliado(n, { objetos }), l = deBolsillo[u16(d, 8) >> 7 & 15] ??= [], u = l.at(-1); if (u?.[1] === x - 1) u[1] = x; else l.push([x, x]); });
+const datos = { BOLSILLOS_BOUNDLESS: deBolsillo, LINEAS_BOUNDLESS: lineas, MAPAS_BOUNDLESS: mapas, SALVAJES_BOUNDLESS: salvajes, ESPECIES_BOUNDLESS: nuevos(90, 710), HABILIDADES_BOUNDLESS: nuevos(374, 165), ATAQUES_BOUNDLESS: nuevos(403, 560), OBJETOS_BOUNDLESS: suyos, LUGARES_BOUNDLESS: nuevos(109, 154) };
 writeFileSync(new URL('../docs/js/nucleo/datos-boundless.js', import.meta.url), '// Archivo generado por herramientas/generar-datos-boundless.mjs. No editar a mano.\n' + Object.entries(datos).map(([k, v]) => `export const ${k}=${JSON.stringify(v)};\n`).join(''));
 console.log(Object.entries(datos).map(([k, v]) => `${k}: ${Object.keys(v).length}`).join('\n'));

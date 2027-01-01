@@ -12,26 +12,27 @@ const foto = (page, n) => process.env.CAPTURAS && page.screenshot({ path: `${pro
 const graves = async page => (await new AxeBuilder({ page }).analyze()).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id);
 
 /** Un jugador con partida y la ROM ya leída (datos inventados). */
-async function preparar(page, { sesion = false } = {}) {
+async function preparar(page, { sesion = false, perfil = 'hgss', datos = DATOS } = {}) {
   await page.goto('/jugar.html'); await expect(page.getByRole('button', { name: /Elegir/ })).toBeVisible();
-  await page.evaluate(async ({ s, rom, sesion }) => {
-    const { transaccion, JUGADOR } = await import('/js/prueba/falso.js'), { sb } = await import('/js/api.js'), { flujo } = await import('/js/util.js'), momento = new Date().toISOString();
+  await page.evaluate(async ({ s, rom, sesion, perfil }) => {
+    const { transaccion, JUGADOR } = await import('/js/prueba/falso.js'), { sb } = await import('/js/api.js'), { flujo } = await import('/js/util.js'), { especiesDe } = await import('/js/nucleo/adaptar.js'), momento = new Date().toISOString();
     const especie = () => ({ c: 3, s: 127, a: 70, h: [51, 77], b: [55, 55, 50, 55, 45, 65], n: [1, 33, 1, 28, 9, 16, 13, 98, 17, 18], q: [300, 301] });
     await sb.storage.from('partidas').upload(JUGADOR + '/p.sav.gz', await flujo(Uint8Array.from(atob(s), c => c.charCodeAt(0)), new CompressionStream('gzip')));
     await transaccion(d => {
-      Object.assign(d.config[0], { rom_sha256: rom, rom_nombre: 'prueba.nds', perfil: 'hgss' });
-      d.datos_rom.push({ sha256: rom, datos: { v: 2, gen: 4, pp: Array(600).fill(35), especies: [null, ...Array.from({ length: 493 }, especie)] } });
+      Object.assign(d.config[0], { rom_sha256: rom, rom_nombre: 'prueba.nds', perfil }); const especies = [null]; for (const n of especiesDe(perfil)) especies[n] = especie();
+      if (perfil === 'bb2') especies[1085].h = [307, 51, 310];
+      d.datos_rom.push({ sha256: rom, datos: { v: 2, gen: perfil === 'bb2' ? 5 : 4, pp: Array(perfil === 'bb2' ? 920 : 600).fill(35), especies } });
       d.partidas.push({ id: crypto.randomUUID(), orden: 1, jugador: JUGADOR, sesion: null, archivo: JUGADOR + '/p.sav.gz', sha256: 'x', tiempo: 600, medallas: 0, avisos: [], momento });
       ['1234abcd', '00002222', '00003333'].forEach((k, i) => d.capturas.push({ id: i + 1, jugador: JUGADOR, clave: k + '-d4313039', especie: [155, 19, 25][i], especie_nombre: ['Cyndaquil', 'Rattata', 'Pikachu'][i], especie_actual: ['Cyndaquil', 'Rattata', 'Pikachu'][i], nivel: 5, nivel_actual: 5, naturaleza: 'Firme', habilidad: 'x', lugar: 7, ruta: 'Ruta 29', origen: 'otro', variocolor: false, momento }));
       if (sesion) d.sesiones.push({ id: crypto.randomUUID(), jugador: JUGADOR, inicio: momento, latido: momento, fin: null, motivo: null });
       d.sec = 500;
     });
-  }, { s: Buffer.from(partida('hgss', DATOS)).toString('base64'), rom: ROM, sesion });
+  }, { s: Buffer.from(partida(perfil, datos)).toString('base64'), rom: ROM, sesion, perfil });
 }
 const estado = page => page.evaluate(async () => {
   const { transaccion } = await import('/js/prueba/falso.js'), { sb } = await import('/js/api.js'), { flujo } = await import('/js/util.js'), { abrirPartida } = await import('/js/nucleo/premios.js');
   const d = await transaccion(x => structuredClone(x)), l = d.partidas.sort((a, b) => b.orden - a.orden), { data } = await sb.storage.from('partidas').download(l[0].archivo);
-  const f = abrirPartida(await flujo(new Uint8Array(await data.arrayBuffer()), new DecompressionStream('gzip')), 'hgss').foto(d.datos_rom[0].datos);
+  const f = abrirPartida(await flujo(new Uint8Array(await data.arrayBuffer()), new DecompressionStream('gzip')), d.config[0].perfil).foto(d.datos_rom[0].datos);
   return { ...f, partidas: l.map(p => p.avisos), capturas: d.capturas, sesiones: d.sesiones, muertes: d.muertes, eventos: d.eventos };
 });
 async function ficha(page) { await page.goto('/admin.html'); await page.getByRole('tab', { name: 'Jugadores' }).click(); await page.getByRole('button', { name: 'Ver ficha' }).click(); await expect(panel(page, 'Cambiar su partida')).toBeVisible(); }
@@ -105,4 +106,15 @@ test('subir un .sav cambiado fuera: se comprueba, y la anterior se puede restaur
   let e = await estado(page); expect([e.dinero, e.capturas.length, e.capturas.find(c => c.id === 3).clave]).toEqual([42, 3, '00007777-d4313039']);
   expect(e.eventos.find(x => x.tipo === 'partida_editada').datos.cambios).toEqual(expect.arrayContaining(['Dinero: 3000 → 42', 'Medallas: 0 → 1', 'Partida cambiada con un archivo']));
   await page.getByRole('button', { name: 'Restaurar' }).last().click(); await expect.poll(async () => (await estado(page)).dinero).toBe(3000);
+});
+
+test('Boundless Black 2: el editor con sus Pokémon, ataques, objetos y MT nuevos', async ({ page }) => {
+  const de = o => pokemon({ lugar: 30, exp: 125, gen: 5, ...o }); await preparar(page, { perfil: 'bb2', datos: { equipo: [de({ pid: 0x1234ABCD, especie: 1085, habilidad: 307 }), de({ pid: 0x2222, especie: 1 })], mts: [1024], mochila: { 639: 1 }, johto: 1, formas: 2 } }); await ficha(page);
+  await expect(panel(page, 'Cambiar su partida')).toContainText('PKHeX no conoce'); await foto(page, 'bb2-ficha'); await page.getByRole('button', { name: 'Abrir el editor' }).click();
+  const f = page.locator('.ficha-pk'), caja = page.getByRole('group', { name: 'Caja', exact: true }), elige = async (campo, t) => { await campo.fill(t); await campo.press('Enter'); await expect(campo).toHaveValue(t); };
+  await expect(f.getByRole('heading', { name: 'Pecharunt' })).toBeVisible(); await expect(f).toContainText('Títere Tóxico'); await elige(f.getByLabel('Ataque 2'), 'Cadena Virul.'); await elige(f.getByLabel('Objeto que lleva'), 'Galette Luminalia'); await foto(page, 'bb2-editar');
+  await page.getByLabel('Caja a la vista').selectOption('40'); await caja.getByRole('button', { name: 'Añadir un Pokémon en el hueco 30' }).click(); await f.getByLabel('Pokémon', { exact: true }).fill('Froakie'); await f.getByLabel('Pokémon', { exact: true }).press('Enter'); await f.getByLabel('Nivel').fill('9'); await f.getByRole('button', { name: 'Añadir', exact: true }).click(); await expect(caja.getByRole('button', { name: 'Froakie, nivel 9' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Mochila y dinero' }).click(); const mas = page.getByLabel('Añadir un objeto'); await mas.fill('MT194'); await mas.press('Enter'); await expect(page.getByLabel('Cantidad de MT194', { exact: true })).toHaveValue('1'); await page.getByRole('button', { name: 'Quitar MT96' }).click(); await foto(page, 'bb2-mochila'); expect(await graves(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Revisar y guardar' }).click(); await page.getByRole('button', { name: 'Guardar en su partida' }).click(); await expect(page.getByText('Partida de Nacho cambiada.')).toBeVisible();
+  const e = await estado(page); expect(e.lista.map(x => [x.especie, x.caja, x.hueco, x.habilidad, x.objeto])).toEqual([[1085, 0, 1, 307, 1400], [1, 0, 2, 1, 0], [710, 40, 30, 51, 0]]); expect(e.lista[0].ataques).toEqual([33, 919, 0, 0]); expect(e.bolsa).toEqual([{ n: 639, c: 1, bolsillo: 0 }, { n: 1522, c: 1, bolsillo: 2 }]);
 });
