@@ -13,10 +13,9 @@ import { cargarRandomizado, mandarDatos, mb } from './randomizado.js';
 import { deB64 } from './nucleo/cifrado.js';
 import { iconoPokemon, iconoObjeto, iconoMedalla, iconoEntrenador } from './iconos.js';
 import { PERFILES, perfilPorCodigo } from './nucleo/partida.js';
-import { bolsilloDe } from './nucleo/premios.js';
+import { bolsilloDe, seEdita } from './nucleo/premios.js';
 import { codigoRom, EXTENSIONES } from './nucleo/juegos/index.js';
 import { nombreObjeto } from './nucleo/pk.js';
-import { sabeLeerRom } from './nucleo/rom.js';
 
 pie();
 const app = $('#app');
@@ -299,7 +298,7 @@ function ajustes() {
     if (rom && cfg.rom_sha256 && rom.rom_sha256 !== cfg.rom_sha256 && jugadores.some(j => j.ultimo_guardado) && !confirm('Ya hay partidas empezadas con la ROM anterior y todos tendrán que usar la nueva. ¿Cambiarla?')) return;
     const r = await hacer('admin_config', { titulo: f.titulo.value, vidas_iniciales: f.vidas_iniciales.value, muertes_desde: f.muertes_desde.value, muertes_hasta_liga: f.muertes_hasta_liga.checked, ...(sel.value && { perfil: sel.value }), turbo: f.turbo.checked, ver_pokemon: f.ver_pokemon.checked, bloquear_sin_vidas: f.bloquear_sin_vidas.checked, abierto: f.abierto.checked, ...rom }, 'Ajustes guardados.'); if (r) $('#titulo').textContent = cfg.titulo;
     if (r && rom) await recordarRom({ archivo: new Blob([archivo]), nombre: archivo.name, sha: rom.rom_sha256 });
-    if (r && rom && sabeLeerRom(sel.value)) try { await mandarDatos(new Uint8Array(await archivo.arrayBuffer()), sel.value, rom.rom_sha256); } catch (x) { console.error(x); } } },   // para no volver a pedirla al cargar randomizados
+    if (r && rom && seEdita(sel.value)) try { await mandarDatos(new Uint8Array(await archivo.arrayBuffer()), sel.value, rom.rom_sha256); } catch (x) { console.error(x); } } },   // para no volver a pedirla al cargar randomizados
     h('h2', {}, 'Ajustes del locke'),
     h('div', { class: 'campos' }, h('label', {}, 'Título', h('input', { name: 'titulo', value: cfg.titulo, maxLength: 60, required: true })), h('label', {}, 'Vidas de los jugadores nuevos', h('input', { name: 'vidas_iniciales', type: 'number', min: 0, max: 999, value: cfg.vidas_iniciales, required: true }))),
     h('h3', {}, 'ROM del locke'), h('p', {}, cfg.rom_nombre ? ['Ahora se juega con ', h('strong', {}, cfg.rom_nombre), '.'] : 'Aún no hay ninguna elegida.', ' El archivo no se sube: solo se guarda su huella para comprobar que todos usan la misma.'),

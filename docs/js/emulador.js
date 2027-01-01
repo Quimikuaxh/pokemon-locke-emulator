@@ -1,5 +1,5 @@
 // Envoltorio de EmulatorJS: sin menús de estados, trucos ni importar/exportar, y sin guardar nada en el navegador.
-import { buscarRam, CABECERA, TAM_RAM } from './nucleo/escaner.js';
+import { buscarRam, programaDe, CABECERA, TAM_RAM } from './nucleo/escaner.js';
 import { buscarRam3, sigueRam3, TAM_RAM3 } from './nucleo/gen3.js';
 
 const RUTA = new URL('../emulador/', import.meta.url).href;
@@ -80,7 +80,7 @@ export async function arrancar({ contenedor, consola = 'ds', rom, partida, turbo
   for (const t of ['dragenter', 'dragover', 'drop']) contenedor.addEventListener(t, e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
 
   const altavoz = abrirAltavoz();
-  const cabecera = rom.slice(0, 0x40000);   // lo único que hace falta conservar de la ROM
+  const cabecera = rom.slice(0, 0x40000), programa = programaDe(rom);   // lo único que hace falta conservar de la ROM
   const no = false;
   const emu = new window.EmulatorJS('#' + contenedor.id, {
     gameUrl: new File([rom], 'xdeseros' + N.ext), dataPath: RUTA, system: N.nucleo, gameName: 'xdeseros', startOnLoad: true,
@@ -119,7 +119,7 @@ export async function arrancar({ contenedor, consola = 'ds', rom, partida, turbo
     ram(destino) {
       const h = gm.Module.HEAPU8;
       if (base >= 0 && !N.sigue(h, base, cabecera)) base = -1;
-      if (base < 0 && Date.now() - ultimaBusqueda > 3000) { ultimaBusqueda = Date.now(); base = N.buscar(h, cabecera); }
+      if (base < 0 && Date.now() - ultimaBusqueda > 3000) { ultimaBusqueda = Date.now(); base = N.buscar(h, cabecera, programa); }
       if (base < 0) return null;
       const d = destino && destino.byteLength === N.tamRam ? new Uint8Array(destino) : new Uint8Array(N.tamRam);
       d.set(h.subarray(base, base + N.tamRam));

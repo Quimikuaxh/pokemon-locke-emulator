@@ -7,7 +7,7 @@ import { analizarPartida, PERFILES, perfilPorCodigo } from '../docs/js/nucleo/pa
 import { escanear } from '../docs/js/nucleo/escaner.js';
 import { Rastreador } from '../docs/js/nucleo/rastreador.js';
 import { nombreLugar, nombreObjeto } from '../docs/js/nucleo/pk.js';
-import { ganadosEn, importante, medallaDe, nombreEntrenador, nombreMedalla } from '../docs/js/nucleo/entrenadores.js';
+import { ganadosEn, importante, medallaDe, numeroMedalla, nombreEntrenador, nombreMedalla } from '../docs/js/nucleo/entrenadores.js';
 import { topeDe } from '../docs/js/nucleo/tope.js';
 import { bolsilloEditable, nombresBolsillos } from '../docs/js/nucleo/premios.js';
 
@@ -31,10 +31,11 @@ test('fichas: los números cuadran entre sí', () => {
     for (const n of [...j.pasos.flat(), ...j.medallas.de.filter(Boolean), ...Object.keys(j.medallas.comparten).map(Number)]) assert.ok(importante(n, id), `${id}: ${n} no está en la lista`);
     assert.equal(j.medallas.nombres.length, j.medallas.de.length); assert.equal(j.medallas.de.length, j.partida.medallasMax);
     // Las de Kanto valen para HeartGold/SoulSilver y Rojo Fuego/Verde Hoja: un sitio solo se repite si es la misma medalla
-    j.medallas.nombres.forEach((n, i) => { const b = j.medallas.primera + i; assert.equal(medallas.get(b) ?? n, n, `${id}: medalla ${b}`); medallas.set(b, n); });
-    // `insignias` lleva solo las de un juego y JavaScript cuenta los bits de 32 en 32: caben mientras no salten de una vuelta a otra
-    assert.equal(j.medallas.primera >> 5, j.medallas.primera + j.medallas.de.length - 1 >> 5, id);
-    const bolsillos = Object.keys({ ...j.mochila.premios, ...j.mochila.editor }); for (const b of bolsillos) assert.ok(j.mochila.nombres[b] && j.mochila.bolsillos[b], `${id}: bolsillo ${b}`);
+    j.medallas.nombres.forEach((n, i) => { const b = numeroMedalla(j.medallas, i); assert.equal(medallas.get(b) ?? n, n, `${id}: medalla ${b}`); medallas.set(b, n); });
+    // `insignias` lleva solo las de un juego y JavaScript cuenta los bits de 32 en 32: caben mientras no caigan dos en el mismo ni un grupo de 8 salte de una vuelta a otra
+    assert.equal(new Set(j.medallas.nombres.map((_, i) => numeroMedalla(j.medallas, i) & 31)).size, j.medallas.nombres.length, id); for (const n of [j.medallas.primera, j.medallas.segunda]) if (n !== null) assert.equal(n >> 5, n + 7 >> 5, id);
+    assert.equal(j.medallas.segunda === null, j.medallas.nombres.length === 8, id);
+    if (j.mochila) { const bolsillos = Object.keys({ ...j.mochila.premios, ...j.mochila.editor }); for (const b of bolsillos) assert.ok(j.mochila.nombres[b] && j.mochila.bolsillos[b], `${id}: bolsillo ${b}`); }
   }
 });
 

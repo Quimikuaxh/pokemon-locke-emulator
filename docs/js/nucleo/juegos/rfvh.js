@@ -14,9 +14,10 @@ export default {
     ['Rival', 'Azul', ...tres(326, 329, 332, 426, 429, 432, 435)], ['Jefe del Team Rocket', 'Giovanni', 348, 349]
   ],
   // Las de Kanto, que en la web son las mismas que en HeartGold/SoulSilver
-  medallas: { primera: 8, de: [414, 415, 416, 417, 418, 420, 419, 350], comparten: {}, nombres: ['Roca', 'Cascada', 'Trueno', 'Arcoíris', 'Alma', 'Pantano', 'Volcán', 'Tierra'] },
+  medallas: { primera: 8, segunda: null, de: [414, 415, 416, 417, 418, 420, 419, 350], comparten: {}, nombres: ['Roca', 'Cascada', 'Trueno', 'Arcoíris', 'Alma', 'Pantano', 'Volcán', 'Tierra'] },
   pasos: [[414], [415], [416], [417], [418], [420], [419], [350], [410], [411], [412], [413], [438, 439, 440]],
   rom: { especies: null, movs: null, pp: 4, nivel: null, textos: null, entrenadores: null, equipos: null },
   mochila: { bolsillos: BOLSILLOS_RFVH, premios: { 0: [0, 42], 2: [72, 13], 3: [85, 58], 4: [143, 43] }, editor: { 7: [42, 30] },
-    nombres: { 0: 'Objetos', 2: 'Poké Balls', 3: 'MT y MO', 4: 'Bayas', 7: 'Objetos clave' }, clave: 7, mt: 3, maxMt: 999, max: 999, mo: [420, 427], sinMo: [], sumas: null }
+    nombres: { 0: 'Objetos', 2: 'Poké Balls', 3: 'MT y MO', 4: 'Bayas', 7: 'Objetos clave' }, clave: 7, mt: 3, maxMt: 999, max: 999, mo: [420, 427], sinMo: [], sumas: null },
+  ampliado: null
 };

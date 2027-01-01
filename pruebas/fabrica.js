@@ -1,13 +1,15 @@
 // Fabrica Pokémon y partidas sintéticas para las pruebas (no contiene datos de ningún juego).
 import { PERFILES, crc16, tamEquipo } from '../docs/js/nucleo/partida.js';
 import { cifrar3, objetoAlJuego, repartir3, CAJAS, TAM_PARTIDA3, TAM_RAM3 } from '../docs/js/nucleo/gen3.js';
+import { consolaDe } from '../docs/js/nucleo/juegos/index.js';
 const ORDEN = ['ABCD','ABDC','ACBD','ACDB','ADBC','ADCB','BACD','BADC','BCAD','BCDA','BDAC','BDCA','CABD','CADB','CBAD','CBDA','CDAB','CDBA','DABC','DACB','DBAC','DBCA','DCAB','DCBA'];
 const sig = s => (Math.imul(s, 0x41C64E6D) + 0x6073) >>> 0;
 /** cual: en 3.ª generación, cuál de las dos habilidades de su especie tiene. */
 export function pokemon({ pid, tid = 12345, sid = 54321, especie, lugar = 0, habilidad = 1, nivel = 5, objeto = 0, ps = 20, psMax = 20, gen = 4, naturaleza = 0, huevo = false, ivs = 0x12345678 & 0x3FFFFFFF, evs = [], nivelCaptura = nivel, exp = nivel ** 3, pp = 35, estado = 0, cual = habilidad & 1 }) {
   const c = new Uint8Array(gen === 5 ? 220 : 236), v = new DataView(c.buffer);
   v.setUint32(0, pid, true); v.setUint16(8, especie, true); v.setUint16(0x0A, objeto, true); v.setUint16(12, tid, true); v.setUint16(14, sid, true);
-  v.setUint32(0x10, exp, true); c.set(evs, 0x18); c[0x15] = habilidad; c[0x17] = 7; v.setUint16(0x28, 33, true); c[0x30] = pp;
+  v.setUint32(0x10, exp, true); c.set(evs, 0x18); c[0x15] = habilidad; c[0x17] = 7; if (habilidad > 255) c.set([habilidad >> 8, 0x42, 0x32, 0x41, 1], 0x43);   // como lo firma Boundless Black 2
+  v.setUint16(0x28, 33, true); c[0x30] = pp;
   v.setUint32(0x38, ivs | (huevo ? 1 << 30 : 0), true);
   if (gen === 5) c[0x41] = naturaleza; else v.setUint16(0x46, lugar, true);
   v.setUint16(0x80, lugar, true); c[0x84] = nivelCaptura;
@@ -24,7 +26,7 @@ export function pokemon({ pid, tid = 12345, sid = 54321, especie, lugar = 0, hab
   s = pid; for (let i = 0x88; i < c.length; i += 2) { s = sig(s); w.setUint16(i, v.getUint16(i, true) ^ (s >>> 16), true); }
   return e;
 }
-export function general(b, base, id, { equipo = [], medallas = 0, kanto = 0, tid = 12345, sid = 54321, tiempo = 3600, mapa = 0, x = 1, y = 1, dinero = 3000, mochila = {}, vencidos = [], liga = false }) {
+export function general(b, base, id, { equipo = [], medallas = 0, kanto = 0, tid = 12345, sid = 54321, tiempo = 3600, mapa = 0, x = 1, y = 1, dinero = 3000, mochila = {}, vencidos = [], liga = false, johto = 0, segundaLiga = false, ext = base + 0x40000 }) {
   if (PERFILES[id].gen === 3) return general3(b, id, { equipo, medallas, tid, sid, tiempo, mapa, x, y, dinero, mochila, vencidos, liga });
   const P = PERFILES[id], v = new DataView(b.buffer, b.byteOffset), t = base + P.ent, g5 = P.gen === 5;
   v.setUint16(t + (g5 ? 0x14 : 0x10), tid, true); v.setUint16(t + (g5 ? 0x16 : 0x12), sid, true);
@@ -32,7 +34,12 @@ export function general(b, base, id, { equipo = [], medallas = 0, kanto = 0, tid
   if (!g5) v.setUint32(t + 0x14, dinero, true);
   if (liga) { if (g5) b[base + (P.liga >> 3)] |= 1 << (P.liga & 7); else b[t + 0x1D] |= 1; }
   if (P.mochila) Object.entries(mochila).forEach(([o, n], i) => { v.setUint16(base + P.mochila[0] + i * 4, +o, true); v.setUint16(base + P.mochila[0] + i * 4 + 2, n, true); });
-  if (P.vencidos) for (const n of vencidos) { const o = P.vencidos[0] + n; b[base + (o >> 3)] |= 1 << (o & 7); }
+  if (P.vencidos) for (const n of vencidos.filter(n => !P.ampliado || n < 1000)) { const o = P.vencidos[0] + n; b[base + (o >> 3)] |= 1 << (o & 7); }
+  if (P.ampliado) {   // RGNF y RGNV, las secciones propias de Boundless Black 2
+    const marca = (o, n) => { b[ext + o + (n >> 3)] |= 1 << (n & 7); };
+    b.set(new TextEncoder().encode('RGNF'), ext); v.setUint32(ext + 4, 0x1800001, true); b.set(new TextEncoder().encode('RGNV'), ext + 0x188); v.setUint32(ext + 0x18C, 0x2400001, true);
+    for (let i = 0; i < 8; i++) if (johto >> i & 1) marca(8, 2914 + i); if (segundaLiga) marca(8, 299); for (const n of vencidos) if (n >= 1000) marca(0x190 + 0x200, n - 1000);
+  }
   const h = t + (g5 ? 0x24 : 0x22);
   v.setUint16(h, tiempo / 3600 | 0, true); b[h + 2] = (tiempo / 60 | 0) % 60; b[h + 3] = tiempo % 60;
   const e = base + P.equipo; b[e - 4] = equipo.length;
@@ -47,7 +54,7 @@ export function partida(id, datos, { copia = 0, contador = 1, previa } = {}) {
     donde.forEach((o, s) => { sav.fill(0, o, o + 0x1000); v.setUint16(o + 0xFF4, s, true); v.setUint32(o + 0xFF8, 0x08012025, true); v.setUint32(o + 0xFFC, contador, true); });
     return repartir3(sav, b, donde, P);
   }
-  const P = PERFILES[id], b = previa ? previa.slice() : new Uint8Array(0x80000).fill(0xFF), v = new DataView(b.buffer);
+  const P = PERFILES[id], b = previa ? previa.slice() : new Uint8Array(consolaDe(id).partida).fill(0xFF), v = new DataView(b.buffer);
   if (P.gen === 4) {
     const d = copia * 0x40000;
     b.fill(0, d, d + P.general); b.fill(0, d + P.alm, d + P.alm + P.almTam);
@@ -58,8 +65,9 @@ export function partida(id, datos, { copia = 0, contador = 1, previa } = {}) {
       v.setUint32(f - 0xC, tam, true); v.setUint32(f - 8, 0x20060623, true); v.setUint16(f - 2, crc16(b, ini, f - P.pie), true);
     }
   } else {
-    b.fill(0, 0, P.ranura); general(b, 0, id, datos);
-    (datos.cajas || []).forEach((m, i) => b.set(m.subarray(0, 136), P.cajasDe + (i / 30 | 0) * 0x1000 + (i % 30) * 136));
+    const A = P.ampliado, bloque = A && A.copias[copia]; b.fill(0, 0, A ? A.copias[0] : P.ranura); if (A) { b.fill(0, bloque, bloque + 0x8000); v.setUint32(bloque + 0x14, contador, true); v.setUint32(P.sumas + P.sumasTam, contador, true); }
+    general(b, 0, id, { ...datos, ...(A && { ext: bloque + 0x4730 }) });
+    (datos.cajas || []).forEach((m, i) => { const c = (datos.desdeCaja || 1) - 1 + (i / 30 | 0); b.set(m.subarray(0, 136), (c > 23 ? A.cajas[0] + (c - 24) * 0x1000 : P.cajasDe + c * 0x1000) + (i % 30) * 136); });
     v.setUint16(0x19336, crc16(b, 0x18E00, 0x18E00 + 0x534), true);
     v.setUint16(P.sumas + P.sumasTam + 0xE, crc16(b, P.sumas, P.sumas + P.sumasTam), true);
   }

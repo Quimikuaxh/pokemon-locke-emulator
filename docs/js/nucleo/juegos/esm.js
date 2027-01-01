@@ -16,9 +16,10 @@ export default {
     ['Jefe del Equipo Magma', 'Magno', 601, 602, 734], ['Magma', 'Tatiano', 514, 597, 732], ['Jefe del Equipo Aqua', 'Aquiles', 34], ['Aqua', 'Tolo', 30], ['Aqua', 'Silvina', 32, 33]
   ],
   // El 32 y siguientes caben porque `insignias` lleva solo las de un juego: ver index.js
-  medallas: { primera: 32, de: [265, 266, 267, 268, 269, 270, 271, 272], comparten: {}, nombres: ['Piedra', 'Puño', 'Dinamo', 'Calor', 'Equilibrio', 'Pluma', 'Mente', 'Lluvia'] },
+  medallas: { primera: 32, segunda: null, de: [265, 266, 267, 268, 269, 270, 271, 272], comparten: {}, nombres: ['Piedra', 'Puño', 'Dinamo', 'Calor', 'Equilibrio', 'Pluma', 'Mente', 'Lluvia'] },
   pasos: [[265], [266], [267], [268], [269], [270], [271], [272], [261], [262], [263], [264], [335]],
   rom: { especies: null, movs: null, pp: 4, nivel: null, textos: null, entrenadores: null, equipos: null },
   mochila: { bolsillos: BOLSILLOS_ESM, premios: { 0: [0, 30], 2: [60, 16], 3: [76, 64], 4: [140, 46] }, editor: { 7: [30, 30] },
-    nombres: { 0: 'Objetos', 2: 'Poké Balls', 3: 'MT y MO', 4: 'Bayas', 7: 'Objetos clave' }, clave: 7, mt: 3, maxMt: 99, max: 99, mo: [420, 427], sinMo: [], sumas: null }
+    nombres: { 0: 'Objetos', 2: 'Poké Balls', 3: 'MT y MO', 4: 'Bayas', 7: 'Objetos clave' }, clave: 7, mt: 3, maxMt: 99, max: 99, mo: [420, 427], sinMo: [], sumas: null },
+  ampliado: null
 };

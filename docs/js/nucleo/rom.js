@@ -1,7 +1,7 @@
 // Lee de la ROM lo que hace falta para que un Pokémon de premio sea válido en ese juego: habilidades, ataques por nivel, PP, crecimiento y nombre.
 // Sale de la ROM y no de una tabla fija porque un hack o un randomizado lo cambian. Sin dependencias: corre en el navegador del administrador.
 import { JUEGOS } from './juegos/index.js';
-import { ULTIMA } from './pk.js';
+import { ULTIMA, esEspecie } from './pk.js';
 import { aInterna } from './gen3.js';
 import { tablas3 } from './rom3.js';
 
@@ -9,7 +9,7 @@ const u16 = (b, o) => b[o] | b[o + 1] << 8;
 const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
 
 /** Dónde está cada tabla de cada juego que se sabe leer. */
-export const TABLAS = Object.fromEntries(Object.entries(JUEGOS).filter(([, j]) => j.rom).map(([id, j]) => [id, { gen: j.gen, ...j.rom }]));
+export const TABLAS = Object.fromEntries(Object.entries(JUEGOS).filter(([, j]) => j.rom).map(([id, j]) => [id, { gen: j.gen, ultima: j.ampliado?.especies[1] ?? ULTIMA[j.gen], ampliado: j.ampliado, ...j.rom }]));
 /** Cambia al leer más cosas: los datos guardados con otra se vuelven a leer. */
 export const VERSION = 2;
 export const sabeLeerRom = perfil => !!TABLAS[perfil];
@@ -66,11 +66,11 @@ const PIKACHU = {
 };
 const mayus = (c, gen) => (gen === 4 ? (c >= 0x145 && c < 0x15F ? c - 26 : c) : c >= 97 && c < 123 ? c - 32 : c);
 /** El primer banco donde el 25 es Pikachu, que se llama igual en todos los idiomas, y que tiene todas las especies. */
-function nombres(textos, gen) {
+function nombres(textos, { gen, ultima }) {
   const es = PIKACHU[gen].map(c => mayus(c, gen)).join();
   for (const t of textos) {
     const n = gen === 4 ? u16(t, 0) : u16(t, 2);
-    if (n <= ULTIMA[gen] || n > ULTIMA[gen] + DE_MAS) continue;
+    if (n <= ultima || n > ultima + DE_MAS) continue;
     const l = banco(t, gen); if (l[25]?.map(c => mayus(c, gen)).join() === es) return l;
   }
   throw new Error('No se han encontrado los nombres de los Pokémon en la ROM.');
@@ -80,8 +80,9 @@ function nombres(textos, gen) {
 export function leerDatosRom(b, perfil) {
   const T = TABLAS[perfil]; if (!T) throw new Error('De ese juego todavía no se pueden leer las habilidades ni los ataques.');
   if (T.gen === 3) return leerDatosGba(b, T);
-  const F = archivos(b), lee = k => narc(F.get(k)), datos = lee(T.especies), nivel = lee(T.nivel), nom = nombres(lee(T.textos), T.gen), g5 = T.gen === 5 ? 2 : 0, especies = [null];
-  for (let n = 1; n <= ULTIMA[T.gen]; n++) {
+  const F = archivos(b), lee = k => narc(F.get(k)), datos = lee(T.especies), nivel = lee(T.nivel), nom = nombres(lee(T.textos), T), g5 = T.gen === 5 ? 2 : 0, especies = [null];
+  for (let n = 1; n <= T.ultima; n++) {
+    if (!esEspecie(n, T.gen, T.ampliado)) { especies.push(null); continue; }
     const d = datos[n], l = nivel[n], porNivel = [];
     if (!g5) for (let i = 0; i + 1 < l.length; i += 2) { const x = u16(l, i); if (x === 0xFFFF) break; porNivel.push(x >> 9, x & 511); }
     else for (let i = 0; i + 3 < l.length; i += 4) { if (u16(l, i) === 0xFFFF) break; porNivel.push(u16(l, i + 2), u16(l, i)); }

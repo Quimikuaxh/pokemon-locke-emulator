@@ -1,18 +1,17 @@
 // Iconos pequeños del registro. Todas las hojas (img/*.webp) tienen 12 columnas de casillas de 40×30.
-import { ESPECIES } from './nucleo/datos.js';
+import { casillaObjeto, numeroEspecie, existeEspecie } from './nucleo/pk.js';
 import { CUANTAS_MEDALLAS, PUESTO, nombreMedalla } from './nucleo/entrenadores.js';
 import { h } from './util.js';
 
-const NUMERO = new Map(Array.from(ESPECIES, (nombre, n) => [nombre, n]));
 const icono = (hoja, n) => h('i', { class: 'icono-i ' + hoja, 'aria-hidden': 'true', style: `background-position:${n % 12 * -40}px ${Math.floor(n / 12) * -30}px` });
 
 /** Por número de especie o, en los sucesos que no lo guardan, por nombre. Sin icono conocido devuelve null. */
 export function iconoPokemon(especie, nombre) {
-  const n = especie || NUMERO.get(nombre);
-  return n > 0 && n <= 649 ? icono('poke-i', n) : null;
+  const n = especie || numeroEspecie(nombre);
+  return existeEspecie(n) ? icono('poke-i', n) : null;
 }
 /** Por su número en el juego, que es el mismo en 4.ª y 5.ª generación. Los números sin objeto (113-115, 120-133) son casillas vacías. */
-export const iconoObjeto = n => (n > 0 && n <= 638 ? icono('objeto-i', n) : null);
+export const iconoObjeto = n => { const c = casillaObjeto(n); return c === null ? null : icono('objeto-i', c); };
 /** 0-7 Johto, 8-15 Kanto, 16-23 Negro/Blanco, 24-31 Negro 2/Blanco 2. */
 export const iconoMedalla = n => (n >= 0 && n < CUANTAS_MEDALLAS ? icono('medalla-i', n) : null);
 /** Las medallas de un jugador, con su dibujo si se sabe cuáles tiene. Las de Kanto solo salen cuando ya hay alguna. */

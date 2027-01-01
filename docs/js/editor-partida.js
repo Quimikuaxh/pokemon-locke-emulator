@@ -9,8 +9,8 @@ import { abrirPartida, bolsilloEditable, caracteristicas, enBits, maximoEditable
 import { diferencias, nombreAtaque } from './nucleo/diferencias.js';
 import { analizarPartida, PERFILES } from './nucleo/partida.js';
 import { nombreEspecie, nombreHabilidad, nombreObjeto, ULTIMO_OBJETO } from './nucleo/pk.js';
-import { ultimaEspecie } from './nucleo/adaptar.js';
-import { ESPECIES, NATURALEZAS } from './nucleo/datos.js';
+import { especiesDe } from './nucleo/adaptar.js';
+import { NATURALEZAS } from './nucleo/datos.js';
 import { ATAQUES } from './nucleo/datos-editor.js';
 import { consolaDe } from './nucleo/juegos/index.js';
 import { VERSION } from './nucleo/rom.js';
@@ -74,7 +74,7 @@ export async function abrirEditor(cuerpo, j, actual, cfg, { volver, hecho }) {
   const { perfil } = cfg, p = abrirPartida(original, perfil), antes = p.foto(datos), lugar = analizarPartida(original, perfil).lugar || 0, claves = new Map();   // clave de ahora → la que tenía
   const nCajas = PERFILES[perfil].nCajas || 24, nombres = new Set(), objetos = [];
   for (let n = 1; n <= ULTIMO_OBJETO; n++) { const t = nombreObjeto(n), b = bolsilloEditable(perfil, n); if (b !== null && !/n\.º|\(\?\)/.test(t) && !nombres.has(t)) { nombres.add(t); objetos.push({ n, t, nota: nombresBolsillos(perfil)[b] }); } }
-  const ataques = ATAQUES.map((t, n) => ({ n, t })).filter(o => o.n && datos?.pp[o.n]), especies = Array.from({ length: ultimaEspecie(perfil) }, (_, i) => ({ n: i + 1, t: ESPECIES[i + 1] }));
+  const ataques = ATAQUES.map((t, n) => ({ n, t })).filter(o => o.n && datos?.pp[o.n]), especies = especiesDe(perfil).map(n => ({ n, t: nombreEspecie(n) }));
 
   /* ── Cambios: aplicarlos, deshacerlos y guardarlos ── */
   const pila = [], cuantosCambios = h('span'), aviso = h('span', { role: 'status' }), deshacer = h('button', { onclick: atras }, 'Deshacer'), revisar = h('button', { class: 'principal', onclick: abrirResumen }, 'Revisar y guardar');
@@ -123,7 +123,7 @@ export async function abrirEditor(cuerpo, j, actual, cfg, { volver, hecho }) {
     const e = buscador({ opciones: especies, etiqueta: 'Pokémon', que: 'un Pokémon', icono: iconoPokemon, hueco: 'Escribe su nombre…', alFallar: t => decir(t, true) }), nivel = h('input', { type: 'number', min: 1, max: 100, value: 5, required: true }), sexo = h('select', {}, opciones([['', 'Al azar'], ['m', 'Macho'], ['h', 'Hembra']], ''));
     ver(false, h('h3', {}, `Añadir a la caja ${caja}`), h('form', { onsubmit: x => {
       x.preventDefault(); if (!e.n) { decir('Elige qué Pokémon añadir.', true); return e.campo.focus(); }
-      let clave; if (hacer(() => { clave = p.pokemon(datos, { especie: e.n, nivel: +nivel.value, ...(sexo.value && { sexo: sexo.value }) }, lugar, undefined, (caja - 1) * 30 + sitio).clave; clave = p.editar(datos, clave, { ivs: Array(6).fill(31), ataques: ataquesA(datos, e.n, +nivel.value) }); }, `${ESPECIES[e.n]} añadido.`)) ficha(p.lista(datos).find(m => m.clave === clave));
+      let clave; if (hacer(() => { clave = p.pokemon(datos, { especie: e.n, nivel: +nivel.value, ...(sexo.value && { sexo: sexo.value }) }, lugar, undefined, (caja - 1) * 30 + sitio).clave; clave = p.editar(datos, clave, { ivs: Array(6).fill(31), ataques: ataquesA(datos, e.n, +nivel.value) }); }, `${nombreEspecie(e.n)} añadido.`)) ficha(p.lista(datos).find(m => m.clave === clave));
     } }, h('div', { class: 'campos' }, e.nodo, h('label', {}, 'Nivel', nivel), h('label', {}, 'Sexo', sexo)), h('p', { class: 'suave' }, 'Entra con los ataques de ese nivel, naturaleza al azar y los IV al máximo. Después se puede cambiar.'), h('button', { class: 'principal' }, 'Añadir')));
     e.campo.focus();
   }

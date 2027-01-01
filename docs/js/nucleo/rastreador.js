@@ -1,7 +1,7 @@
 // Convierte lecturas sucesivas de memoria en sucesos: inicial, salvajes, capturas, muertes, muertos que pelean, los que pasan del level cap, combates, objetos, medallas, reinicios.
 import { lineaDe } from './lineas.js';
 import { esBall, nombreLugar } from './pk.js';
-import { importante } from './entrenadores.js';
+import { importante, numeroMedalla } from './entrenadores.js';
 import { noCuenta } from './muertes.js';
 import { JUEGOS } from './juegos/index.js';
 import { topeDe } from './tope.js';
@@ -31,7 +31,7 @@ const retrocede = (a, g) => (a.insignias & ~g.insignias) !== 0 || (a.liga && !g.
   || g.equipo.some(m => a.equipo.some(x => x.clave === m.clave && x.exp > m.exp));
 const estadoDe = g => JSON.stringify([g.pos, g.dinero, g.mochila, g.equipo.map(m => [m.clave, m.exp, m.ps])]);
 // Cómo estaba la partida al empezar un combate: la medalla y los niveles que se ganen en él no cambian su level cap
-const puntoDe = g => ({ perfil: g.perfil, insignias: g.insignias, liga: g.liga, niveles: new Map(g.equipo.map(m => [m.clave, m.nivel])) });
+const puntoDe = g => ({ perfil: g.perfil, insignias: g.insignias, liga: g.liga, primeraLiga: g.primeraLiga, niveles: new Map(g.equipo.map(m => [m.clave, m.nivel])) });
 const experiencia = g => new Map(g.equipo.map(m => [m.clave, m.exp]));
 
 export class Rastreador {
@@ -103,7 +103,7 @@ export class Rastreador {
     this.vueltas = 0; this.vaciada = false;
     if (this.medallas === null) this.medallas = general.medallas;
     if (general.medallas > this.medallas) {
-      const mas = this.ultimo && general.insignias & ~this.ultimo.insignias, { primera } = JUEGOS[general.perfil].medallas || { primera: 0 }, nuevas = Array.from({ length: general.medallasMax }, (_, i) => primera + i).filter(i => mas >> i & 1);
+      const mas = this.ultimo && general.insignias & ~this.ultimo.insignias, suyas = JUEGOS[general.perfil].medallas || { primera: 0, segunda: 8 }, nuevas = Array.from({ length: general.medallasMax }, (_, i) => numeroMedalla(suyas, i)).filter(i => mas >> i & 1);
       this.emitir('medalla', { total: general.medallas, nuevas, lugar: general.lugar, gen: general.gen });
     }
     this.medallas = general.medallas;

@@ -92,7 +92,11 @@ for (const { id, juego, eventos, filas, donde } of [
   { id: 'pt', juego: 'Platino', eventos: [['objeto', { objeto: 17, cantidad: 1, comprado: false, lugar: 16, gen: 4 }], ['combate', { entrenadores: [850], rivales: [{ especie: 393, nivel: 5 }], lugar: 16, gen: 4 }],
     ['combate_fin', { resultado: 'ganado', entrenadores: [267], lugar: 16, gen: 4 }], ['medalla', { total: 8, nuevas: [47], lugar: 16, gen: 4 }]],
   filas: [/Objeto nuevo.*Poción.*Ruta 201/, /Combate con entrenador.*Rival Israel en Ruta 201: Piplup 5/, /Lo gana.*Campeona Cintia/, /Medalla Faro\. Ya tiene 8/],
-  donde: [[/Medalla Faro/, 'medalla-i', '-440px -90px'], [/Rival Israel en/, 'entrenador-i', '0px -270px'], [/Campeona Cintia/, 'entrenador-i', '-240px -60px']] }
+  donde: [[/Medalla Faro/, 'medalla-i', '-440px -90px'], [/Rival Israel en/, 'entrenador-i', '0px -270px'], [/Campeona Cintia/, 'entrenador-i', '-240px -60px']] },
+  { id: 'bb2', juego: 'Boundless Black 2', eventos: [['objeto', { objeto: 1400, cantidad: 1, comprado: false, lugar: 257 }], ['combate', { entrenadores: [1235], rivales: [{ especie: 1085, nivel: 95 }], lugar: 256 }],
+    ['combate_fin', { resultado: 'ganado', entrenadores: [1059], lugar: 291 }], ['medalla', { total: 9, nuevas: [4], lugar: 291 }]],
+  filas: [/Objeto nuevo.*Galette Luminalia.*Ruta 29/, /Combate con entrenador.*Jefe del Team Flare Lysson en Ciudad Olivo: Pecharunt 95/, /Combate con líder.*Lo gana.*Líder Aníbal/, /Medalla Tormenta\. Ya tiene 9/],
+  donde: [[/Galette Luminalia/, 'objeto-i', '0px -2220px'], [/Medalla Tormenta/, 'medalla-i', '-160px 0px'], [/Lysson en/, 'entrenador-i', '-40px -300px'], [/Pecharunt 95/, 'poke-i', '-200px -2700px']] }
 ]) test(`en ${juego} el registro dice la ruta, el objeto, la medalla y contra quién se lucha`, async ({ page }) => {
   await jugar(page);
   await page.evaluate(async ({ id, eventos }) => {

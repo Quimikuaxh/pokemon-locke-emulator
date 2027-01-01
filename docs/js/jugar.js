@@ -172,6 +172,7 @@ async function jugar(sitio, p, llave) {
   }
   /** La partida que hay ahora en el chip, o null. Lo que pase de su tamaño lo añade el emulador. */
   const chip = () => { const s = juego.partida(); return s?.length >= maquina.partida ? s.slice(0, maquina.partida) : null; };
+  let conBloque = !!cargada?.conBloque;   // el de la última partida guardada (escaner.js)
   let leida = cargada?.valida ? cargada : null;   // mientras el juego guarda no se puede leer: vale la anterior
   function misPokemon() {
     if (tactil) abrir(false);
@@ -192,7 +193,7 @@ async function jugar(sitio, p, llave) {
   let ocupado = false, bufer = null;
   hilo.onmessage = ({ data }) => { ocupado = false; bufer = data.ram; if (data.error) console.error(data.error); else if (!fin) { if (gba && datosRom) ponerHabilidades(datosRom, [...data.r.mons, ...(data.r.general?.equipo || [])]); rastro.leer(data.r); pintarTope(rastro.tope); } };
   hilo.onerror = e => { ocupado = false; console.error(e.message); };
-  const mirar = () => { if (ocupado || fin || juego.emu.paused) return; const r = juego.ram(bufer); if (!r) return; ocupado = true; bufer = null; hilo.postMessage({ ram: r.buffer, perfil: p.perfil }, [r.buffer]); };
+  const mirar = () => { if (ocupado || fin || juego.emu.paused) return; const r = juego.ram(bufer); if (!r) return; ocupado = true; bufer = null; hilo.postMessage({ ram: r.buffer, perfil: p.perfil, conBloque }, [r.buffer]); };
 
   /* ── Partida: se sube cuando cambia y lleva dos lecturas quieta ── */
   // Mientras el juego escribe un guardado, el chip pasa segundos quieto y válido con la partida de antes: se nota en que el tiempo jugado no
@@ -213,6 +214,7 @@ async function jugar(sitio, p, llave) {
     const a = analizarPartida(s, p.perfil); quietas = r === anterior ? quietas + 1 : 0;
     anterior = r; aMedias = escribiendo(a); pendiente = a.valida && !aMedias; pintarEstado();
     if (!pendiente || !quietas) return;
+    conBloque = a.conBloque;
     subiendo = true; pintarEstado(); rastro.guardado(a.tiempo);
     while (enviando) await new Promise(x => setTimeout(x, 100));
     const lote = cola.slice(0, 100);

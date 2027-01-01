@@ -14,11 +14,12 @@ export default {
     ['Jefe del Equipo Galaxia', 'Helio', 913, 403, 404], [COMANDANTE, 'Venus', 295, 405, 528, 926], [COMANDANTE, 'Ceres', 406, 407, 927], [COMANDANTE, 'Saturno', 408, 409]
   ],
   // En el orden en que las guarda el juego, que no es en el que se ganan
-  medallas: { primera: 40, de: [246, 315, 317, 316, 318, 250, 319, 320], comparten: {}, nombres: ['Lignito', 'Bosque', 'Adoquín', 'Ciénaga', 'Reliquia', 'Mina', 'Carámbano', 'Faro'] },
+  medallas: { primera: 40, segunda: null, de: [246, 315, 317, 316, 318, 250, 319, 320], comparten: {}, nombres: ['Lignito', 'Bosque', 'Adoquín', 'Ciénaga', 'Reliquia', 'Mina', 'Carámbano', 'Faro'] },
   pasos: [[246], [315], [318], [317], [316], [250], [319], [320], [261], [262], [263], [264], [267]],
   rom: { especies: 'poketool/personal/pl_personal.narc', movs: 'poketool/waza/pl_waza_tbl.narc', pp: 6, nivel: 'poketool/personal/wotbl.narc', textos: 'msgdata/pl_msg.narc', entrenadores: 'poketool/trainer/trdata.narc', equipos: 'poketool/trainer/trpoke.narc' },
   // Los objetos van en los mismos bolsillos que en HeartGold/SoulSilver, menos el 428, que aquí es clave, y solo hay hasta el 467
   mochila: { bolsillos: { 0: [[68, 112], [135, 136], [213, 327]], 1: [[17, 54]], 2: [[1, 16]], 3: [[328, 427]], 4: [[149, 212]], 5: [[137, 148]], 6: [[55, 67]], 7: [[428, 467]] },
     premios: { 0: [0, 165], 3: [215, 100], 1: [327, 40], 4: [367, 64], 2: [431, 15], 6: [446, 30] }, editor: { 7: [165, 50], 5: [315, 12] },
-    nombres: { 0: 'Objetos', 1: 'Medicinas', 2: 'Poké Balls', 3: 'MT y MO', 4: 'Bayas', 5: 'Cartas', 6: 'Objetos de combate', 7: 'Objetos clave' }, clave: 7, mt: 3, maxMt: 99, max: 999, mo: [420, 427], sinMo: [], sumas: null }
+    nombres: { 0: 'Objetos', 1: 'Medicinas', 2: 'Poké Balls', 3: 'MT y MO', 4: 'Bayas', 5: 'Cartas', 6: 'Objetos de combate', 7: 'Objetos clave' }, clave: 7, mt: 3, maxMt: 99, max: 999, mo: [420, 427], sinMo: [], sumas: null },
+  ampliado: null
 };

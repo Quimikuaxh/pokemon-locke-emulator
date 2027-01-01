@@ -3,7 +3,8 @@ import { sb, llamar, todo } from './api.js';
 import { huella, leerRom, recordarRom, leerParche, recordarParche, olvidarParche } from './almacen.js';
 import { nuevaClave, sellar, abrirSello, descifrar, aB64 } from './nucleo/cifrado.js';
 import { aplicarParche } from './nucleo/parche.js';
-import { leerDatosRom, sabeLeerRom, VERSION } from './nucleo/rom.js';
+import { leerDatosRom, VERSION } from './nucleo/rom.js';
+import { seEdita } from './nucleo/premios.js';
 import { codigoRom } from './nucleo/juegos/index.js';
 import { flujo } from './util.js';
 
@@ -36,13 +37,13 @@ export async function cargarRandomizado({ jugador, sha, nueva, base, perfil, pro
   const clave = nuevaClave(), { error } = await sb.storage.from('partidas').uploadToSignedUrl(s.ruta, s.token, new Blob([await sellar(clave, gz, s.id)]), { contentType: 'application/octet-stream' });
   if (error) throw new Error('No se ha podido subir el parche: ' + error.message);
   await llamar('admin_randomizado', { jugador, id: s.id, clave, base: sha, sha256, nombre: nueva.name });
-  if (sabeLeerRom(perfil)) try { await mandarDatos(new Uint8Array(await nueva.arrayBuffer()), perfil, sha256); } catch (e) { console.error(e); }   // sin ellos se juega igual; «Premios» avisa de que faltan
+  if (seEdita(perfil)) try { await mandarDatos(new Uint8Array(await nueva.arrayBuffer()), perfil, sha256); } catch (e) { console.error(e); }   // sin ellos se juega igual; «Premios» avisa de que faltan
 }
 /** Guarda en el servidor las habilidades y ataques de una ROM en uso. Hacen falta para el wondertrade y para los premios que dan un Pokémon o lo cambian. */
 export const mandarDatos = async (rom, perfil, sha256) => llamar('admin_datos_rom', { sha256, datos: leerDatosRom(rom, perfil) });
 /** Las ROM en uso de las que aún no se han leído: { locke, randomizados: [filas] }. */
 export async function faltanDatos(cfg) {
-  if (!cfg.rom_sha256 || !sabeLeerRom(cfg.perfil)) return { locke: false, randomizados: [] };
+  if (!cfg.rom_sha256 || !seEdita(cfg.perfil)) return { locke: false, randomizados: [] };
   const [d, r] = await Promise.all([todo(() => sb.from('datos_rom').select('sha256:sha256, v:datos->>v').order('sha256')), todo(() => sb.from('randomizados').select('*').order('jugador'))]), hay = new Set(d.filter(x => x.v === String(VERSION)).map(x => x.sha256));
   return { locke: !hay.has(cfg.rom_sha256), randomizados: r.filter(x => x.archivo && x.base === cfg.rom_sha256 && !hay.has(x.sha256)) };
 }

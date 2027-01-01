@@ -1,8 +1,9 @@
 // Qué ha cambiado un administrador en una partida, en frases. Lo usan el editor, para enseñarlo antes de guardar, y el servidor, para el registro y el aviso al jugador.
 import { nombreEspecie, nombreHabilidad, nombreNaturaleza, nombreObjeto } from './pk.js';
 import { ATAQUES } from './datos-editor.js';
+import { ATAQUES_BOUNDLESS } from './datos-boundless.js';
 
-export const nombreAtaque = n => ATAQUES[n] || `Ataque n.º ${n}`;
+export const nombreAtaque = n => ATAQUES[n] || ATAQUES_BOUNDLESS[n] || `Ataque n.º ${n}`;
 const igual = (a, b) => String(a) === String(b), quien = m => (m.huevo ? 'Huevo de ' : '') + nombreEspecie(m.especie) + (m.mote ? ` «${m.mote}»` : '');
 const ataques = m => m.ataques.filter(Boolean).map(nombreAtaque).join(', ');
 

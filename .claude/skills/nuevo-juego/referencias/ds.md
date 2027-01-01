@@ -1,6 +1,6 @@
 # Juegos de DS
 
-Hechos del todo: HeartGold/SoulSilver (`hgss`), Platino (`pt`, visto con la ROM inglesa), Negro/Blanco (`bw`) y Negro 2/Blanco 2 (`b2w2`). A medias: Diamante/Perla (`dp`). Lo que le falta a cada uno lo dice el comprobador.
+Hechos del todo: HeartGold/SoulSilver (`hgss`), Platino (`pt`, visto con la ROM inglesa), Negro/Blanco (`bw`) y Negro 2/Blanco 2 (`b2w2`). Sin premios ni editor, porque el juego borra la partida cambiada desde fuera: Boundless Black 2 (`bb2`). A medias, y se queda así por decisión de Jose: Diamante/Perla (`dp`). Lo que le falta a cada uno lo dice el comprobador.
 
 ## Dónde buscar
 
@@ -37,4 +37,13 @@ Hechos del todo: HeartGold/SoulSilver (`hgss`), Platino (`pt`, visto con la ROM 
   - Salvajes: en `a/1/2/7`, y el índice de cada mapa (posición 20 de su cabecera) lleva 3 bits altos que son otra cosa: `& 0x1FFF`.
   - El banco de especies tiene 687 nombres, por las formas.
   - Modo Desafío: los líderes y la liga llevan otros números, y sus niveles suben en marcha.
+- **Boundless Black 2** (hack ampliado de Negro 2, v1.1.0): conserva números, posiciones y formato de Negro 2 y añade lo suyo detrás. Todo lo que pasa de los límites de la 5.ª va en `ampliado`, en su ficha; un hack ampliado parecido entra por ahí. Lo que no se ve a primera vista:
+  - El programa va al final de la ROM: la memoria se busca comparándolo con el de su sitio real (`programaDe`, en `escaner.js`), no con los primeros bytes.
+  - La partida ocupa 1 MB, con la segunda copia en 0xC5000 y las sumas en 0x36200. Las cajas 25 a 40 no siguen a la 24: empiezan en 0x25F00.
+  - Lugar de cada mapa: 10 bits, no un byte (hay 326 lugares). Las especies nuevas son de la 710 a la 1085; entre la 650 y la 709 hay huevos y adornos.
+  - Habilidades de más de 255: la parte alta va en el byte 0x43 del Pokémon, solo si detrás está la firma `B2A` y un 1.
+  - Lo propio va en un bloque aparte, `B2DEXEXT`, con dos copias que se turnan (0x80000 y 0xA0000). Vale la que lleva el mismo número de guardado que la partida. Dentro hay secciones con nombre: `RGNF` son marcas (medallas de Johto y segunda liga) y `RGNV`, variables (desde su byte 0x200, los vencidos del 1000 en adelante).
+  - En memoria ese bloque está en otro sitio y **aparece unos 3 segundos después que la partida** al continuar: si no se espera, las medallas de Johto salen como recién ganadas. Pero no se puede exigir siempre: en una partida nueva no existe hasta que el juego apunta algo en él, y puede faltar incluso tras guardar. Se espera solo si la partida guardada lo trae (`conBloque`). Su nombre sale también suelto en otro punto: hay que exigir versión y tamaño.
+  - Líderes, Alto Mando y Lance no dejan marca de vencido. Ganar la segunda liga se sabe por la marca 0x352B, que pone el guion del Salón de la Fama de Johto.
+  - Objetos del 1000 en adelante: en la web llevan 400 más, porque esos números ya son de objetos de 3.ª.
 - **Preparar una partida de 5.ª para probar un sitio concreto**: el juego continúa donde dice el bloque 28 (0x19500, 0xA8 bytes): mapa en +0x80 y casilla x, altura y z en +0x84, +0x88 y +0x8C, en 16.16 y con medio punto (casilla 9 = 9,5). El mapa de +0x04 no lo mueve. Hay que rehacer la suma del bloque y la de la tabla. Las personas de un mapa solo se cargan al entrar en él: se pone en +0x80 un mapa vecino y, al dar un paso, el juego pasa al bueno.

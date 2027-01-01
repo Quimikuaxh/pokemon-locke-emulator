@@ -7,13 +7,13 @@ import { hacerCarta, queDa, RAREZAS } from './carta.js';
 import { leerDibujosCon, prepararDibujo } from './dibujos.js';
 import { faltanDatos, completarDatos } from './randomizado.js';
 import { leerRom } from './almacen.js';
-import { sabeLeerRom } from './nucleo/rom.js';
 import { EXTENSIONES } from './nucleo/juegos/index.js';
-import { nombreObjeto } from './nucleo/pk.js';
+import { nombreEspecie, nombreObjeto } from './nucleo/pk.js';
 import { premiables } from './nucleo/entrenadores.js';
-import { ESPECIES, NATURALEZAS } from './nucleo/datos.js';
+import { seEdita } from './nucleo/premios.js';
+import { NATURALEZAS } from './nucleo/datos.js';
 import { PERFILES } from './nucleo/partida.js';
-import { porAdaptar, ultimaEspecie } from './nucleo/adaptar.js';
+import { especiesDe, porAdaptar } from './nucleo/adaptar.js';
 import { enFrase } from './configuracion.js';
 
 leerDibujosCon(async ids => { const { data, error } = await sb.from('dibujos').select('id, datos').in('id', ids); if (error) throw error; return data; });
@@ -45,7 +45,7 @@ export async function panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }) {
 
   // Para ofrecer solo lo que existe en el juego
   const objetos = objetosDe(cfg.perfil), especies = new Map();
-  for (let n = 1; n <= ultimaEspecie(cfg.perfil); n++) especies.set(ESPECIES[n].toLowerCase(), n);
+  for (const n of especiesDe(cfg.perfil)) especies.set(nombreEspecie(n).toLowerCase(), n);
 
   const pct = cfg.cofre_rarezas || { comun: 60, rara: 25, epica: 10, legendaria: 5 }, falla = x => porAdaptar(x.efecto, cfg.perfil, x.juego), activas = cartas.filter(c => c.activa && pct[c.rareza] > 0 && !falla(c)), cuantas = k => activas.filter(c => c.rareza === k).length;
 
@@ -69,7 +69,7 @@ export async function panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }) {
   /* ── Datos de la ROM ── */
   const falta = faltan.locke || faltan.randomizados.length > 0, est = h('p', { class: 'suave', role: 'status' }), archivo = rom?.sha === cfg.rom_sha256 ? null : h('input', { type: 'file', accept: EXTENSIONES, required: true });
   const leer = h('button', { class: 'principal' }, 'Leer');
-  const datos = !cfg.rom_sha256 ? null : !sabeLeerRom(cfg.perfil) ? h('div', { class: 'aviso' }, `En ${PERFILES[cfg.perfil]?.nombre || 'este juego'} solo funcionan los premios de vidas y de rutas, y no hay wondertrade.`)
+  const datos = !cfg.rom_sha256 ? null : !seEdita(cfg.perfil) ? h('div', { class: 'aviso' }, `En ${PERFILES[cfg.perfil]?.nombre || 'este juego'} solo funcionan los premios de vidas y de rutas, y no hay wondertrade.`)
     : falta && h('form', { class: 'panel', onsubmit: async e => {
       e.preventDefault(); leer.disabled = true; est.className = 'suave';
       try { await completarDatos(cfg, archivo?.files[0], t => { est.textContent = t; }); avisar('ROM leída.'); await panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }); }
@@ -92,10 +92,10 @@ export async function panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }) {
       },
       pokemon() {
         const cual = h('select', {}, opciones({ uno: 'Uno concreto', azar: 'Uno al azar', lista: 'El jugador elige entre varios', sorteo: 'Uno al azar entre varios' }, e0.azar ? 'azar' : e0.especies ? (e0.sorteo ? 'sorteo' : 'lista') : 'uno'));
-        const quien = h('input', { list: 'lista-pokemon', value: e0.especie ? ESPECIES[e0.especie] : '', autocomplete: 'off' }), leg = h('select', {}, opciones(LEGENDARIOS, e0.legendarios ?? true));
-        const varios = h('textarea', { rows: 2, placeholder: 'Nombres separados por comas', autocomplete: 'off' }, (e0.especies || []).map(n => ESPECIES[n]).join(', '));
+        const quien = h('input', { list: 'lista-pokemon', value: e0.especie ? nombreEspecie(e0.especie) : '', autocomplete: 'off' }), leg = h('select', {}, opciones(LEGENDARIOS, e0.legendarios ?? true));
+        const varios = h('textarea', { rows: 2, placeholder: 'Nombres separados por comas', autocomplete: 'off' }, (e0.especies || []).map(n => nombreEspecie(n)).join(', '));
         const nombres = () => varios.value.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
-        const iniciales = h('div', { class: 'fila iniciales' }, INICIALES.map((l, i) => l.every(n => especies.get(ESPECIES[n].toLowerCase())) && h('button', { type: 'button', class: 'chico', onclick: () => { varios.value = [...new Set([...nombres(), ...l.map(n => ESPECIES[n])])].join(', '); pintar(); } }, `Iniciales de ${i + 1}.ª`)));
+        const iniciales = h('div', { class: 'fila iniciales' }, INICIALES.map((l, i) => l.every(n => especies.get(nombreEspecie(n).toLowerCase())) && h('button', { type: 'button', class: 'chico', onclick: () => { varios.value = [...new Set([...nombres(), ...l.map(n => nombreEspecie(n))])].join(', '); pintar(); } }, `Iniciales de ${i + 1}.ª`)));
         const enUno = h('label', {}, 'Pokémon', quien), enAzar = h('label', {}, 'Legendarios', leg), enLista = h('div', {}, h('label', {}, 'Pokémon entre los que elige', varios), iniciales), conLista = () => ['lista', 'sorteo'].includes(cual.value);
         const ver = () => { enUno.hidden = cual.value !== 'uno'; enAzar.hidden = cual.value !== 'azar'; enLista.hidden = !conLista(); enLista.querySelector('label').firstChild.data = cual.value === 'sorteo' ? 'Pokémon que pueden tocar' : 'Pokémon entre los que elige'; quien.required = !enUno.hidden; varios.required = !enLista.hidden; }; cual.onchange = () => { ver(); pintar(); }; ver();
         const nat = h('select', {}, h('option', { value: '' }, 'Al azar'), NATURALEZAS.map((n, i) => h('option', { value: i, selected: e0.naturaleza === i }, n))),
@@ -220,5 +220,5 @@ export async function panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }) {
     filasE, h('div', { class: 'fila' }, masE, h('button', { class: 'principal' }, 'Guardar premios')));
 
   const datalist = (id, l) => h('datalist', { id }, l.map(t => h('option', { value: t })));
-  cuerpo.replaceChildren(...[datos, adaptar, dar, reglas, porEntrenador, reparto, editor, mazo, girable, ...listaObjetos(objetos, cfg.perfil), datalist('lista-pokemon', [...especies.values()].map(n => ESPECIES[n]))].filter(Boolean));
+  cuerpo.replaceChildren(...[datos, adaptar, dar, reglas, porEntrenador, reparto, editor, mazo, girable, ...listaObjetos(objetos, cfg.perfil), datalist('lista-pokemon', [...especies.values()].map(n => nombreEspecie(n)))].filter(Boolean));
 }

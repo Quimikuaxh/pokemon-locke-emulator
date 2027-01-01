@@ -1,7 +1,7 @@
 // Busca en los 4 MB de RAM de la DS todas las estructuras Pokémon válidas y el bloque de la partida.
 // No depende de direcciones fijas, así que sirve para cualquier región y para hacks que respeten el formato.
-import { leerPokemon, barajado, TAM_CAJA } from './pk.js';
-import { PERFILES, leerGeneral, tamEquipo } from './partida.js';
+import { leerPokemon, barajado, ULTIMA, TAM_CAJA } from './pk.js';
+import { PERFILES, esAmpliacion, leerGeneral, tamEquipo } from './partida.js';
 import { mirarRam3, TAM_CAJA3 } from './gen3.js';
 
 export const TAM_RAM = 0x400000;
@@ -15,10 +15,18 @@ const SALTO = [0, 1, 2, 3].map(p => {
   return [m, a];
 });
 
-/** antes: la última partida leída. Si ahora no se puede leer porque el juego está cifrando un Pokémon del equipo, dice si sigue en su sitio (ocupada). */
-export function escanear(ram, idPerfil, antes = null) {
+/** Dónde están las marcas propias de un juego ampliado, o -1. antes: dónde estaban. */
+function ampliacionEn(ram, antes = -1) {
+  if (esAmpliacion(ram, antes)) return antes;
+  for (let o = 0; o < ram.length; o += 2) if (ram[o] === 0x52 && ram[o + 1] === 0x47 && esAmpliacion(ram, o)) return o;
+  return -1;
+}
+
+/** antes: la última partida leída. Si ahora no se puede leer porque el juego está cifrando un Pokémon del equipo, dice si sigue en su sitio (ocupada).
+    conBloque: la partida guardada trae el bloque propio de un juego ampliado. */
+export function escanear(ram, idPerfil, antes = null, conBloque = false) {
   if (PERFILES[idPerfil].gen === 3) return escanear3(ram, idPerfil, antes);
-  const P = PERFILES[idPerfil], gen = P.gen, max = gen === 5 ? 649 : 493, tam = tamEquipo(gen);
+  const P = PERFILES[idPerfil], gen = P.gen, A = P.ampliado, max = A ? A.especies[1] : ULTIMA[gen], tam = tamEquipo(gen);
   const w = new Uint16Array(ram.buffer, ram.byteOffset, ram.byteLength >> 1);
   const fin = (ram.length - tam) >> 1;
   const mons = [], claros = [];   // claros: dónde puede haber un primer Pokémon del equipo descifrado
@@ -32,33 +40,36 @@ export function escanear(ram, idPerfil, antes = null) {
     if (claro > 0 && claro <= max && w[i - 2] >= 1 && w[i - 2] <= 6) claros.push(i * 2);
     const x = claro ^ (((Math.imul(suma, s[0]) + s[1]) >>> 16));
     if (x < 1 || x > max) continue;
-    const m = leerPokemon(ram, i * 2, gen, false);
+    const m = leerPokemon(ram, i * 2, gen, false, false, A);
     if (!m) continue;
     m.dir = i * 2;
-    const e = leerPokemon(ram, i * 2, gen, true);
+    const e = leerPokemon(ram, i * 2, gen, true, false, A);
     if (e) { m.nivel = e.nivel; m.ps = e.ps; m.psMax = e.psMax; }
     mons.push(m);
     i += (TAM_CAJA >> 1) - 2;
   }
   // ¿Dónde está el bloque de la partida? Donde haya un equipo cuyo entrenador cuadre.
-  let general = null; const copias = [];
+  let general = null; const copias = [], ext = A ? ampliacionEn(ram, antes?.ext) : -1;
   for (const dir of [...mons.filter(m => m.ps !== null).map(m => m.dir), ...claros]) {
     const base = dir - P.equipo;
     if (base < 0) continue;
-    const lim = gen === 5 ? P.ranura : P.general;
+    const lim = gen === 5 ? P.sumas : P.general;
     if (base + lim > ram.length) continue;
     const n = ram[dir - 4];
     if (n < 1 || n > 6) continue;
-    const g = leerGeneral(ram, base, idPerfil, true);
+    const g = leerGeneral(ram, base, idPerfil, true, ext);
     if (!g.coherente || !g.equipo.some(q => q.tid === g.tid && q.sid === g.sid)) continue;
-    g.base = base; copias.push(g);
+    g.base = base; if (A) g.ext = ext; copias.push(g);
     if (!general || g.tiempo > general.tiempo) general = g;   // si hay copias, la más reciente
   }
   // Si lo que sale es otra copia (la que el juego deja al continuar), también se mira si la buena sigue en su sitio: en pausa puede quedarse a medio
   // cifrar. En Negro/Blanco el tiempo no avanza hasta guardar, así que empatan; la copia va detrás y el juego la machaca al abrir menús.
   const otra = general && antes && general.base !== antes.base && (general.tiempo < antes.tiempo || (general.tiempo === antes.tiempo && general.base > antes.base));
-  const g = antes && (!general || otra) ? leerGeneral(ram, antes.base, idPerfil, true) : null;
-  const ocupada = !!g && g.tid === antes.tid && g.sid === antes.sid && g.numEquipo >= 1 && g.numEquipo <= 6 && Math.abs(g.tiempo - antes.tiempo) < 60;
+  const g = antes && (!general || otra) ? leerGeneral(ram, antes.base, idPerfil, true, ext) : null;
+  // Al continuar, un juego ampliado pone su bloque unos segundos después que la partida, y hasta entonces faltarían medallas y entrenadores vencidos.
+  // Solo se espera si está guardado: no existe hasta que el juego apunta algo en él, ya con la partida empezada
+  const espera = !!general && conBloque && ext < 0;
+  const ocupada = espera || !!g && g.tid === antes.tid && g.sid === antes.sid && g.numEquipo >= 1 && g.numEquipo <= 6 && Math.abs(g.tiempo - antes.tiempo) < 60;
   const vaciada = !!otra && !ocupada;   // donde estaba la partida ya no está: el juego se ha reiniciado
   if (ocupada) general = null;
   // El juego deja en memoria las dos copias del cartucho, y en la anterior un Pokémon puede seguir a 0 PS después de revivirlo: lo de dentro no cuenta
@@ -120,14 +131,16 @@ const RIVALES = { gen5: rivalesGen5, hgss: rivalesGen4(0xA1C), pt: rivalesGen4(0
 /** Lo que se compara de la cabecera del juego: a partir de ahí, el emulador escribe datos suyos en la copia de la RAM. */
 export const CABECERA = 0x70;
 
+/** El principio del programa ARM9, que es lo que distingue la RAM de otras copias de la cabecera. Un hack puede llevarlo al final de la ROM. */
+export function programaDe(rom) { const c = new DataView(rom.buffer, rom.byteOffset), o = c.getUint32(0x20, true); return rom.slice(o, o + Math.min(c.getUint32(0x2C, true), 0x4000)); }
+
 /** Localiza la RAM de la consola dentro de la memoria del emulador usando la cabecera del juego. */
-export function buscarRam(monton, rom) {
+export function buscarRam(monton, rom, programa = programaDe(rom)) {
   const cab = rom.subarray(0, CABECERA);
   const u = new Uint32Array(monton.buffer, monton.byteOffset, monton.byteLength >> 2);
   const c = new Uint32Array(cab.slice().buffer);
-  const rom32 = new Uint32Array(rom.buffer, rom.byteOffset, 0x10000);
-  const arm9 = c[8], destino = c[10] - 0x02000000, largo = Math.min(c[11], 0x4000);
-  if (arm9 + largo > 0x40000 || destino < 0 || destino + largo > TAM_RAM) return -1;
+  const largo = programa.length & ~3, p32 = new Uint32Array(programa.slice(0, largo).buffer), destino = c[10] - 0x02000000;
+  if (!largo || destino < 0 || destino + largo > TAM_RAM) return -1;
   const candidatos = [];
   for (let i = 0; i < u.length - 0x60; i++) {
     if (u[i] !== c[0] || u[i + 3] !== c[3]) continue;
@@ -139,7 +152,7 @@ export function buscarRam(monton, rom) {
     // La cabecera aparece también en la ROM y en estructuras del emulador: la RAM buena es la que contiene el programa ARM9
     let iguales = 0, total = 0;
     for (let k = 0; k < largo; k += 4) {
-      const a = rom32[(arm9 + k) >> 2];
+      const a = p32[k >> 2];
       if (a === 0) continue;
       total++; if (u[(base + destino + k) >> 2] === a) iguales++;
     }

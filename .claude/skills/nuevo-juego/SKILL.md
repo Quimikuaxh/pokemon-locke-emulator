@@ -23,7 +23,7 @@ Dice la plataforma, qué funciones están hechas para ese juego, qué falta y en
 |---|---|
 | DS y todas las funciones en «sí» | **Hack de un juego hecho**: apartado 2 |
 | DS y alguna función en «NO» | **Juego a medias**: `referencias/ds.md` |
-| Código de DS sin perfil y «hack ampliado» | No es compatible: trae más especies que el juego original |
+| Código de DS sin perfil y «hack ampliado» | No entra tal cual: trae más especies que el juego original. Puede valer para el registro si conserva los números y el formato, como Boundless Black 2: su ficha (`bb2.js`, con `ampliado`) y `referencias/ds.md` |
 | Código de DS sin perfil | Hack con otro código (basta añadirlo a `codigos` en la ficha de ese juego) o juego sin soporte: `referencias/ds.md` |
 | GBA | `referencias/gba.md`. Esmeralda y Rojo Fuego/Verde Hoja están hechas: para otro, copiar la ficha más parecida |
 | 3DS | `referencias/3ds.md` |
@@ -32,7 +32,7 @@ Dice la plataforma, qué funciones están hechas para ese juego, qué falta y en
 Antes de escribir código, decirle a Jose: el caso, qué funciones tendrá y cuáles no, y qué decisiones son suyas (qué funciones hacen falta para ese locke, el orden de los líderes para el level cap y qué entrenadores dan premio).
 
 **Condiciones para que un juego entre.** Si falla una, se dice antes de empezar:
-- La partida conserva el formato original. Un hack que añade especies, ataques o cajas suele cambiarlo.
+- La partida conserva el formato original. Un hack que añade especies, ataques o cajas suele cambiarlo. Antes de prometer premios o editor, cambiar solo el dinero de una partida, rehacer las sumas y ver si el juego la acepta: Boundless Black 2 la borra, y por eso no los tiene.
 - Hay un emulador de navegador que lo mueve y deja leer su memoria.
 - Hay de dónde sacar los datos: PKHeX, una decompilación de pret o la propia ROM.
 

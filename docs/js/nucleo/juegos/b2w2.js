@@ -17,11 +17,12 @@ export default {
     ['Sabio ' + PLASMA, 'Ghechis', 345], ['Sabio ' + PLASMA, 'Menek', 347, 497, 584, 704], ['Trío', 'Sombrío', 348, 498, 499, 583, 687, 688, 689], ['Científico', 'Acromo', 344, 358, 813],
     ['Entrenador', 'N', 5, 6, 782, 783, 784, 785], ['Entrenador', 'Cheren', 371, 632, 709, 710, 711], ['Entrenadora', 'Bel', 4, 706, 707, 708], ['Entrenador', 'Mirto', 582], ['Jefe del Metro', 'Fero', 732], ['Jefe del Metro', 'Caril', 733]
   ],
-  medallas: { primera: 24, de: [156, 157, 154, 153, 158, 155, 159, 160], comparten: { 764: 0, 765: 1, 766: 2, 767: 3, 768: 4, 769: 5, 770: 6, 771: 7 }, nombres: ['Base', 'Ponzoña', 'Élitro', 'Voltio', 'Temblor', 'Jet', 'Leyenda', 'Ola'] },
+  medallas: { primera: 24, segunda: null, de: [156, 157, 154, 153, 158, 155, 159, 160], comparten: { 764: 0, 765: 1, 766: 2, 767: 3, 768: 4, 769: 5, 770: 6, 771: 7 }, nombres: ['Base', 'Ponzoña', 'Élitro', 'Voltio', 'Temblor', 'Jet', 'Leyenda', 'Ola'] },
   // Tras la 8.ª medalla cuentan Acromo y Ghechis, y su nivel se queda hasta pasar la liga; contra cada miembro del Alto Mando manda el suyo (Jose, 31/12/2026).
   // Solo el modo normal: en el Desafío el juego sube los niveles en marcha y no salen en la ROM
   pasos: [[156], [157], [154], [153], [158], [155], [159], [160], [344, 345], [38, 39, 40, 41], [341]],
   rom: { especies: 'a/0/1/6', movs: 'a/0/2/1', pp: 5, nivel: 'a/0/1/8', textos: 'a/0/0/2', entrenadores: 'a/0/9/1', equipos: 'a/0/9/2' },
   mochila: { bolsillos: BOLSILLOS5B, premios: { 0: [0, 310], 2: [393, 109], 1: [502, 48], 3: [550, 64] }, editor: { 4: [310, 83] },
-    nombres: { 0: 'Objetos', 1: 'Medicinas', 2: 'MT y MO', 3: 'Bayas', 4: 'Objetos clave' }, clave: 4, mt: 2, maxMt: 1, max: 999, mo: [420, 425], sinMo: [426, 427], sumas: [[25, 0x18400, 0x9EC], [26, 0x18E00, 0x534], [52, 0x21100, 0xF0]] }
+    nombres: { 0: 'Objetos', 1: 'Medicinas', 2: 'MT y MO', 3: 'Bayas', 4: 'Objetos clave' }, clave: 4, mt: 2, maxMt: 1, max: 999, mo: [420, 425], sinMo: [426, 427], sumas: [[25, 0x18400, 0x9EC], [26, 0x18E00, 0x534], [52, 0x21100, 0xF0]] },
+  ampliado: null
 };

@@ -14,8 +14,7 @@ import { DE_AJUSTES, DE_COFRE, DE_PREMIOS } from '../../docs/js/nucleo/configura
 import { crearOverlay } from './overlay.ts';
 import { noCuenta, reglasMuertes } from '../../docs/js/nucleo/muertes.js';
 import { insigniasDibujables, CUANTAS_MEDALLAS, nombreEntrenador, cargoEntrenador, nombreMedalla } from '../../docs/js/nucleo/entrenadores.js';
-import { ESPECIES } from '../../docs/js/nucleo/datos.js';
-import { nombreEspecie, nombreHabilidad, nombreNaturaleza, nombreLugar, nombreObjeto } from '../../docs/js/nucleo/pk.js';
+import { nombreEspecie, nombreHabilidad, nombreNaturaleza, nombreLugar, nombreObjeto, numeroEspecie } from '../../docs/js/nucleo/pk.js';
 
 declare const Deno: any;
 const secretas = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}');
@@ -170,7 +169,7 @@ async function iniciar(jug: any, c: any) {
   const llave = await llaveDeSesion(SECRETA, ses.id);
   return { sesion: ses.id, entrega: await entregarLlave(llave, c.publica, ses.id), partida: gz && await cifrar(llave, gz, ses.id, 'bajar'), perfil: cfg.perfil, turbo: cfg.turbo, ver_pokemon: cfg.ver_pokemon, medallas: previa ? jug.medallas : null, balls: balls[0]?.tipo === 'poke_balls', rutas, segundas,
     randomizado: ran && { id: ran.id, url, sha256: ran.sha256, clave: await cifrar(llave, deB64(ran.clave), ses.id, 'randomizado') },
-    especies: [...new Set([...caps.map((x: any) => x.especie), ...mue.map((x: any) => ESPECIES.indexOf(x.especie_nombre))])].filter(n => n > 0),
+    especies: [...new Set([...caps.map((x: any) => x.especie), ...mue.map((x: any) => numeroEspecie(x.especie_nombre))])].filter(n => n > 0),
     propios: caps.map((x: any) => x.clave), muertos: mue.map((x: any) => x.clave), perdonados: [...new Set(perdonados.map((x: any) => x.clave))], reglas: reglasMuertes(cfg), iniciales, ediciones, nick: jug.nick, overlay: await OVERLAY.tiene(jug.id), ...v };
 }
 
@@ -195,7 +194,7 @@ async function registrar(jug: any, ses: any, lista: any) {
       if (!/^[0-9a-f]{8}-[0-9a-f]{8}$/.test(d.clave)) continue;
       // Los nombres los pone el servidor a partir de los números, nunca el navegador
       datos = { clave: d.clave, especie: num(d.especie, 2000), pokemon: nombreEspecie(num(d.especie, 2000) ?? 0), nivel: num(d.nivel, 100),
-        naturaleza: nombreNaturaleza(num(d.naturaleza, 24) ?? 99), habilidad: nombreHabilidad(num(d.habilidad, 400) ?? 0), ruta,
+        naturaleza: nombreNaturaleza(num(d.naturaleza, 24) ?? 99), habilidad: nombreHabilidad(num(d.habilidad, 2000) ?? 0), ruta,
         ...(d.variocolor === true && { variocolor: true }) };
       if ((e.tipo === 'salvaje' || e.tipo === 'captura') && ruta) for (const k of ['primero', 'repetido', 'fuera', 'segunda']) if (d[k] === true) datos[k] = true;
       if (e.tipo === 'muerte' || e.tipo === 'muerto_pelea') {

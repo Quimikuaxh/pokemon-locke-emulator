@@ -20,10 +20,11 @@ export default {
     ['Rival', 'Plata', 1, ...Array.from({ length: 10 }, (_, i) => 263 + i), 285, 286, 287, 288, 289, 489, 490, 491],
     ['Campeón', 'Máximo', 521], ['Campeona', 'Cintia', 526], ['Entrenadora', 'Lira', 11, 532], ['Entrenador', 'Eco', 19, 531]
   ],
-  medallas: { primera: 0, de: [20, 21, 30, 31, 34, 33, 32, 35, 253, 254, 255, 256, 257, 258, 259, 261], comparten: {},
+  medallas: { primera: 0, segunda: 8, de: [20, 21, 30, 31, 34, 33, 32, 35, 253, 254, 255, 256, 257, 258, 259, 261], comparten: {},
     nombres: ['Céfiro', 'Colmena', 'Planicie', 'Niebla', 'Tormenta', 'Mineral', 'Glaciar', 'Dragón', 'Roca', 'Cascada', 'Trueno', 'Arcoíris', 'Alma', 'Pantano', 'Volcán', 'Tierra'] },
   pasos: [[20], [21], [30], [31], [32, 33, 34], [35], [245], [247], [418], [246], [244], [253, 254, 255, 256, 257, 258, 259], [261]],
   rom: { especies: 'a/0/0/2', movs: 'a/0/1/1', pp: 6, nivel: 'a/0/3/3', textos: 'a/0/2/7', entrenadores: 'a/0/5/5', equipos: 'a/0/5/6' },
   mochila: { bolsillos: BOLSILLOS4, premios: { 0: [0, 165], 3: [215, 101], 1: [328, 40], 4: [368, 64], 2: [432, 24], 6: [456, 30] }, editor: { 7: [165, 50], 5: [316, 12] },
-    nombres: { 0: 'Objetos', 1: 'Medicinas', 2: 'Poké Balls', 3: 'MT y MO', 4: 'Bayas', 5: 'Cartas', 6: 'Objetos de combate', 7: 'Objetos clave' }, clave: 7, mt: 3, maxMt: 99, max: 999, mo: [420, 427], sinMo: [], sumas: null }
+    nombres: { 0: 'Objetos', 1: 'Medicinas', 2: 'Poké Balls', 3: 'MT y MO', 4: 'Bayas', 5: 'Cartas', 6: 'Objetos de combate', 7: 'Objetos clave' }, clave: 7, mt: 3, maxMt: 99, max: 999, mo: [420, 427], sinMo: [], sumas: null },
+  ampliado: null
 };

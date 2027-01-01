@@ -7,7 +7,7 @@ import { habilidadCon } from '../../docs/js/nucleo/gen3.js';
 import { ganadosEn, importante, nombreEntrenador, premiables } from '../../docs/js/nucleo/entrenadores.js';
 import { NATURALEZAS } from '../../docs/js/nucleo/datos.js';
 import { nombreEspecie, nombreHabilidad, nombreLugar, nombreNaturaleza, nombreObjeto } from '../../docs/js/nucleo/pk.js';
-import { fallaObjeto, porAdaptar, ultimaEspecie } from '../../docs/js/nucleo/adaptar.js';
+import { especiesDe, fallaObjeto, porAdaptar } from '../../docs/js/nucleo/adaptar.js';
 import { PERFILES } from '../../docs/js/nucleo/partida.js';
 import { limpiarImagen } from './overlay.ts';
 
@@ -145,7 +145,7 @@ export function enAlgunJuego<T>(juego: any, f: (perfil: string) => T): T {
 }
 export const TODOS_PREMIABLES: string[] = Object.keys(PERFILES).flatMap(p => premiables(p).map((x: any) => x.nombre));
 /** Los datos justos para comprobar un premio sin la ROM: qué especies hay. */
-const sinRom = (perfil: string) => ({ especies: [null, ...Array(ultimaEspecie(perfil)).fill({ s: 127 })] });
+const sinRom = (perfil: string) => ({ especies: [null, ...especiesDe(perfil).map(() => ({ s: 127 }))] });
 const efectoDeArchivo = (e: any, juego: any, falla: (m: string) => never) => enAlgunJuego(juego, p => limpiarEfecto(e, p, sinRom(p), falla));
 const juegoDe = (x: any) => (Object.hasOwn(PERFILES, String(x)) ? x : null);
 

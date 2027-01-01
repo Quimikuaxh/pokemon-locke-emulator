@@ -22,7 +22,7 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
   - una revancha por teléfono: en la ROM es un combate como los demás, con un número propio que la web ya reconoce
   - la marca de entrenador vencido (`vencidos` en la ficha del juego) solo la llevan los entrenadores normales: en los guiones de la ROM no la pone ningún líder, rival, miembro del Alto Mando ni ejecutivo de los que tienen guion propio. A los líderes se les reconoce por la medalla; los demás cuentan por el combate visto, y solo se perderían si se gana sin que la web lo vea
 
-  En Diamante/Perla no se sabe a qué entrenador se ha ganado: falta buscar dónde lo guardan. No hace falta para el primer torneo.
+  Diamante/Perla se queda como está (Jose, 01/01/2027): capturas, muertes, rutas, objetos y dinero, sin entrenadores, medallas ni level cap. No se completa salvo que lo pida.
 - **Más avisos al jugador en una esquina.** Ya hay uno: al llegar a una ruta donde aún puede capturar (una vez por sesión y ruta, y solo si tiene o ha tenido Poké Balls). Se ve completo 10 segundos y se recoge hasta su icono, que lo vuelve a desplegar al pulsarlo; se puede cerrar en los dos estados, y se quita al resolverse el encuentro que cuenta o al avisar de otra ruta (`recordatorio` en `docs/js/avisos.js`). Las reglas de captura están en `README.md`. El rastreador marca ese primer encuentro (`primero` en el evento `salvaje`) y el servidor devuelve las rutas gastadas al entrar.
   - Solo avisa en los juegos completos (`README.md`, «Juegos compatibles»), y donde salen salvajes andando (`salvajes` en la ficha del juego), para no hacerlo en cada pueblo. Pescar o surfear en otro sitio también gasta su captura, sin aviso previo.
   - Un encuentro gasta la ruta aunque se reinicie sin guardar o se restaure una partida anterior: si no, bastaría con reiniciar para repetirlo.
@@ -62,7 +62,13 @@ Cómo se añade cada uno, qué lo frena y la prueba que decide: `.claude/skills/
   - la liga y sus créditos, y seguir jugando y guardando tras un premio
   - Blanco 2 en marcha: solo se ha comprobado su ROM
   - el modo Desafío no tiene level cap propio (Jose, 31/12/2026): el juego sube los niveles en marcha y no salen en la ROM
-- **Boundless Black 2**: descartado. Es un hack de Negro 2 ampliado, con más especies, ataques y objetos.
+- **Boundless Black 2** (v1.1.0 en español, código `IMWE`): hecho para el registro y el level cap; sin premios, objetos iniciales, wondertrade ni editor, porque el juego borra la partida que se modifica desde fuera aunque sus sumas conocidas cuadren. Decidido por Jose (01/01/2027): el level cap sigue por Johto hasta Lance, y en la clasificación cuentan las 16 medallas. Con eso, las muertes dejan de contar al ganar a Lance y no a Iris. Cómo guarda lo suyo: `.claude/skills/nuevo-juego/referencias/ds.md`. Visto en el juego, con partidas preparadas: salvaje y captura, muerte, combate ganado y perdido, Aníbal y su medalla, habilidades nuevas, guardar y continuar. Falta ver:
+  - una partida seguida de verdad, y una captura que vaya a las cajas 25 a 40
+  - ganar a Lance: la marca sale del guion de la sala a la que se pasa después
+  - los entrenadores 814 a 870, si llevan la marca de vencido donde los de Negro 2
+  - las MT nuevas (96 a 194) no salen en la mochila y no se registran: el juego las apunta aparte
+  - la dificultad que no es la normal: el level cap sale de los niveles de la ROM
+  - cada versión nueva del hack hay que repasarla con el comprobador
 - **Esmeralda (GBA)**: hecha, con las mismas funciones que los de DS (Jose, 31/12/2026). Visto en el juego con la ROM española y partidas preparadas, en Chromium: arrancar, guardar, continuar, level cap, combate con Petra ganado y perdido, su medalla y la MT, aviso de ruta, salvaje, captura y muerte. En WebKit y con el tamaño de un móvil: guardar, el editor (nivel, ataques, mote, objetos clave y dinero) y un wondertrade, que sale en el equipo. Falta ver:
   - una partida seguida de verdad, desde el inicial
   - un combate doble (Vito y Leti) y el de compañero con Máximo

@@ -11,10 +11,10 @@ export const conTope = perfil => (PASOS[perfil] || []).flat();
     niveles: { n.º: su Pokémon de más nivel }. punto: cómo estaba la partida al empezar el combate. quienes: contra quién es.
     Contra un líder o miembro del Alto Mando pendiente manda el suyo. En los demás combates, el más alto del paso en que va: también si a ese
     ya le ha ganado y le quedan otros del mismo paso, para que el tope no baje al ganar una medalla. */
-export function topeDe(niveles, { perfil, insignias = 0, liga }, quienes = []) {
+export function topeDe(niveles, { perfil, insignias = 0, liga, primeraLiga }, quienes = []) {
   if (!niveles) return null;
-  // La partida no dice a quién se ha ganado del Alto Mando, solo si se ha pasado la liga
-  const ganado = n => { const m = medallaDe(n, perfil); return m === null ? !!liga : !!(insignias >>> m & 1); };
+  // La partida no dice a quién se ha ganado del Alto Mando, solo si se ha pasado la liga. Donde hay dos, `liga` es la segunda
+  const ganado = n => { const m = medallaDe(n, perfil); return m === null ? !!liga || !!primeraLiga && JUEGOS[perfil].ampliado.primeraLiga.includes(n) : !!(insignias >>> m & 1); };
   const paso = (PASOS[perfil] || []).find(ns => !ns.every(ganado)); if (!paso) return null;
   const enLiga = medallaDe(paso[0], perfil) === null;   // con N se lucha también antes, por la historia: ahí es un combate más
   const suyos = quienes.filter(n => conTope(perfil).includes(n) && !ganado(n) && (enLiga || medallaDe(n, perfil) !== null));

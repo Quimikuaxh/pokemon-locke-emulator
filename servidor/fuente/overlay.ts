@@ -5,7 +5,7 @@ export const MAX_FONDO = 3.5e6;     // letras de la imagen en base64: unos 2,6 M
 const num = (v: any, max: number) => (Number.isInteger(v) && v > 0 && v <= max ? v : 0);
 /** Lo justo para dibujar el equipo. Vale para el de una partida analizada y para el que manda el navegador mientras se juega. */
 export function equipoDe(l: any, muertos = new Set<string>()) {
-  return (Array.isArray(l) ? l : []).slice(0, 6).map((m: any) => (m?.esHuevo === true ? { huevo: true } : { especie: num(m?.especie, 649), nombre: nombreEspecie(num(m?.especie, 649)), nivel: num(m?.nivel, 100), ...(m?.variocolor === true && { variocolor: true }), ...((m?.ps === 0 || muertos.has(m?.clave)) && { caido: true }) }))
+  return (Array.isArray(l) ? l : []).slice(0, 6).map((m: any) => (m?.esHuevo === true ? { huevo: true } : { especie: num(m?.especie, 2000), nombre: nombreEspecie(num(m?.especie, 2000)), nivel: num(m?.nivel, 100), ...(m?.variocolor === true && { variocolor: true }), ...((m?.ps === 0 || muertos.has(m?.clave)) && { caido: true }) }))
     .filter((m: any) => m.huevo || m.especie);
 }
 const FIRMAS: Record<string, (c: string) => boolean> = { png: c => c.startsWith('\x89PNG'), webp: c => c.startsWith('RIFF') && c.slice(8, 12) === 'WEBP', jpeg: c => c.startsWith('\xff\xd8\xff') };

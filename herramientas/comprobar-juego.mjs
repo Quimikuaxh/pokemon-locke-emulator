@@ -9,9 +9,10 @@ import { archivos, narc, banco, leerDatosRom, leerNiveles, sabeLeerRom, TABLAS }
 import { abrirPartida, bolsilloDe, bolsilloEditable, seEdita } from '../docs/js/nucleo/premios.js';
 import { PASOS, conTope } from '../docs/js/nucleo/tope.js';
 import { importante, nombreEntrenador, premiables } from '../docs/js/nucleo/entrenadores.js';
-import { nombreEspecie, nombreHabilidad, nombreLugar, nombreObjeto } from '../docs/js/nucleo/pk.js';
-import { ultimaEspecie } from '../docs/js/nucleo/adaptar.js';
-import { ATAQUES, LETRAS4 } from '../docs/js/nucleo/datos-editor.js';
+import { nombreEspecie, nombreHabilidad, nombreLugar, nombreObjeto, objetoAmpliado } from '../docs/js/nucleo/pk.js';
+import { especiesDe } from '../docs/js/nucleo/adaptar.js';
+import { nombreAtaque } from '../docs/js/nucleo/diferencias.js';
+import { LETRAS4 } from '../docs/js/nucleo/datos-editor.js';
 import { consolaDe } from '../docs/js/nucleo/juegos/index.js';
 import { LETRAS3 } from '../docs/js/nucleo/letras3.js';
 import { tablas3, texto3 } from '../docs/js/nucleo/rom3.js';
@@ -32,7 +33,7 @@ export function identificar(b) {
 
 /** Qué hay hecho para ese perfil: [[función, sí o no, dónde se hace]…]. Sale del propio código, para que no se quede viejo. */
 export function funciones(id) {
-  const P = PERFILES[id], g = leerGeneral(new Uint8Array(0x80000), 0, id, true), D = 'docs/js/nucleo/', F = `${D}juegos/${id}.js`;
+  const P = PERFILES[id], g = leerGeneral(new Uint8Array(consolaDe(id).partida), 0, id, true), D = 'docs/js/nucleo/', F = `${D}juegos/${id}.js`;
   return [
     ['Leer la partida: equipo, cajas, capturas y muertes', true, D + 'partida.js'], ['Saber si se ha pasado la liga', g.liga !== undefined, D + 'partida.js'],
     ['Rutas', !!P.zonas, F + ' (rutas)'], ['Aviso de ruta nueva', !!P.salvajes, F + ' (salvajes)'],
@@ -95,19 +96,19 @@ export function comprobarRom(b, id) {
   const { decir, objetos, entrenadores: nombres, mal } = textos;
 
   try {
-    const d = leerDatosRom(b, id), n = d.especies.length - 1, distintos = [], ultima = ultimaEspecie(id);
+    const d = leerDatosRom(b, id), hay = especiesDe(id), n = hay.length, distintos = [];
     pon('ok', 'Datos de los Pokémon', `${n} especies y ${d.pp.length} ataques`);
-    for (let i = 1; i <= n; i++) if (limpio(decir(d.especies[i].q)) !== limpio(nombreEspecie(i))) distintos.push(`${i} ${decir(d.especies[i].q)}`);
+    for (const i of hay) if (limpio(decir(d.especies[i].q)) !== limpio(nombreEspecie(i))) distintos.push(`${i} ${decir(d.especies[i].q)}`);
     if (distintos.length) pon('mirar', 'Especies con otro nombre', `${unos(distintos)}. Si son otros Pokémon, el hack no es compatible.`);
-    const vacias = d.especies.map((e, i) => [e, i]).filter(([e, i]) => i && i <= ultima && (!e.b.every(Boolean) || !e.n.length || !e.h.some(Boolean))).map(([, i]) => nombreEspecie(i));
+    const vacias = d.especies.map((e, i) => [e, i]).filter(([e, i]) => i && e && (!e.b.every(Boolean) || !e.n.length || !e.h.some(Boolean))).map(([, i]) => nombreEspecie(i));
     if (vacias.length) pon('mirar', 'Especies sin características, ataques o habilidad', unos(vacias));
     const hab = [...new Set(d.especies.flatMap(e => e?.h || []))].filter(x => x && SIN_NOMBRE.test(nombreHabilidad(x))); if (hab.length) pon('falta', 'Habilidades sin nombre', unos(hab));
-    const mov = [...new Set(d.especies.flatMap(e => (e?.n || []).filter((_, i) => i % 2)))].filter(x => !ATAQUES[x]); if (mov.length) pon('falta', 'Ataques sin nombre', unos(mov));
+    const mov = [...new Set(d.especies.flatMap(e => (e?.n || []).filter((_, i) => i % 2)))].filter(x => SIN_NOMBRE.test(nombreAtaque(x))); if (mov.length) pon('falta', 'Ataques sin nombre', unos(mov));
   } catch (e) { pon('falta', 'Datos de los Pokémon', e.message); }
 
   if (!objetos) pon('mirar', 'Objetos', 'No se encuentran sus nombres en la ROM: no se pueden comparar.');
   else {
-    const sin = [], fuera = []; objetos.forEach((suyo, n) => { if (!n || !limpio(suyo) || SIN_NOMBRE.test(suyo)) return; if (SIN_NOMBRE.test(nombreObjeto(n))) sin.push(`${n} ${suyo}`); else if (seEdita(id) && bolsilloEditable(id, n) === null && bolsilloDe(id, n) === null) fuera.push(`${n} ${suyo}`); });
+    const sin = [], fuera = [], amp = PERFILES[id].ampliado; objetos.forEach((suyo, suN) => { const n = amp ? objetoAmpliado(suN, amp) : suN; if (!n || !limpio(suyo) || SIN_NOMBRE.test(suyo)) return; if (SIN_NOMBRE.test(nombreObjeto(n))) sin.push(`${n} ${suyo}`); else if (seEdita(id) && bolsilloEditable(id, n) === null && bolsilloDe(id, n) === null) fuera.push(`${n} ${suyo}`); });
     pon(sin.length ? 'falta' : 'ok', 'Nombre de los objetos', sin.length ? 'Sin nombre en la web: ' + unos(sin) : `${objetos.length - 1} comparados`);
     if (fuera.length) pon('mirar', 'Objetos sin bolsillo', unos(fuera) + '. No se podrán dar ni editar.');
   }
