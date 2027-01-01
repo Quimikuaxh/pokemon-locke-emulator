@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, abrir, jugar, sobra, colorDeArriba } from './apoyo.js';
+import { test, expect, abrir, deGba, jugar, sobra, colorDeArriba } from './apoyo.js';
 
 for (const [nombre, width, height] of [['vertical', 360, 740], ['vertical pequeño', 375, 553], ['horizontal', 844, 390], ['horizontal pequeño', 667, 331], ['tableta', 768, 1024]]) test(`en móvil ${nombre} todo cabe sin scroll`, async ({ page }) => {
   await page.setViewportSize({ width, height });
@@ -117,4 +117,14 @@ test('al cerrar el juego se sale del emulador y vuelve la cabecera para ir al pa
   }
   await page.getByRole('link', { name: 'Ver la administración' }).tap();
   await expect(page.getByRole('cell', { name: 'Cierra el juego' })).toBeVisible();
+});
+
+test('con un juego de GBA solo salen sus botones, llegan al juego y todo cabe', async ({ page }) => {
+  await jugar(page, deGba); const tocar = await manos(page);
+  for (const n of ['A', 'B', 'L', 'R', 'Start', 'Select']) await expect(tecla(page, n)).toBeVisible();
+  for (const n of ['X', 'Y']) await expect(tecla(page, n)).toHaveCount(0);
+  const quieto = await colorDeArriba(page), [a, b] = await Promise.all(['A', 'B'].map(n => tecla(page, n).boundingBox()));
+  expect(a.x >= b.x + b.width || a.y + a.height <= b.y, 'A y B no se pisan').toBe(true);
+  await tocar('touchStart', tecla(page, 'A')); await expect.poll(() => colorDeArriba(page)).not.toBe(quieto); await tocar('touchEnd');
+  for (const [width, height] of [[360, 740], [844, 390]]) { await page.setViewportSize({ width, height }); expect(await sobra(page)).toEqual({ alto: 0, ancho: 0, panel: 0 }); }
 });

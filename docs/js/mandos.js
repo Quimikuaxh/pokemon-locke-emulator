@@ -3,8 +3,8 @@ import { h } from './util.js';
 
 const CRUCETA = { arriba: 4, abajo: 5, izquierda: 6, derecha: 7 };
 
-/** `pulsar(boton, si)` recibe cada cambio. Devuelve la pieza para la página y `soltar()`, que levanta todo lo que siga pulsado. */
-export function crearMandos(pulsar) {
+/** xy: si la consola tiene esos dos botones; la GBA, no. `pulsar(boton, si)` recibe cada cambio. Devuelve la pieza para la página y `soltar()`, que levanta todo lo que siga pulsado. */
+export function crearMandos(pulsar, xy = true) {
   const sueltas = [];
   const boton = (texto, n, clase = '') => {
     let dedo = null;
@@ -37,7 +37,7 @@ export function crearMandos(pulsar) {
   const nodo = h('div', { class: 'botones', role: 'group', 'aria-label': 'Botones de la consola', oncontextmenu: e => e.preventDefault() },
     h('div', { class: 'izq' }, boton('L', 10, 'larga'), boton('Select', 2, 'larga'), cruceta),
     h('div', { class: 'der' }, boton('Start', 3, 'larga'), boton('R', 11, 'larga'),
-      h('div', { class: 'rombo' }, boton('X', 9, 'x'), boton('Y', 1, 'y'), boton('A', 8, 'a'), boton('B', 0, 'b'))));
+      h('div', { class: 'rombo' + (xy ? '' : ' dos') }, xy && boton('X', 9, 'x'), xy && boton('Y', 1, 'y'), boton('A', 8, 'a'), boton('B', 0, 'b'))));
   // Sin esto, el móvil amplía con dos toques seguidos o selecciona texto al dejar el dedo
   nodo.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   return { nodo, soltar: () => sueltas.forEach(f => f()) };

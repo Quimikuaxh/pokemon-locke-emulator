@@ -1,8 +1,9 @@
 // Convierte lecturas sucesivas de memoria en sucesos: inicial, salvajes, capturas, muertes, muertos que pelean, los que pasan del level cap, combates, objetos, medallas, reinicios.
 import { lineaDe } from './lineas.js';
 import { esBall, nombreLugar } from './pk.js';
-import { CUANTAS_MEDALLAS, importante } from './entrenadores.js';
+import { importante } from './entrenadores.js';
 import { noCuenta } from './muertes.js';
+import { JUEGOS } from './juegos/index.js';
 import { topeDe } from './tope.js';
 const CONFIRMAR = 2;     // lecturas seguidas para dar algo por cierto
 const SUELTO = 3;        // lecturas seguidas con señales de que el combate ha terminado para darlo por acabado
@@ -24,8 +25,7 @@ const gastaPP = (a, m) => m.movs.some((v, i) => v && v === a.movs[i] && m.pps[i]
 const pierdeVida = (a, m) => m.ps < a.ps && !m.envenenado && !a.envenenado;
 /** HeartGold/SoulSilver guarda al entrar en el Salón de la Fama y, tras los créditos, se reinicia solo: el reloj vuelve a la hora de ese guardado,
     pero no se pierde nada. El dinero lo distingue de reiniciar allí antes de que guarde, que sí pierde lo ganado al Campeón. */
-const SALON = '306:';
-const trasCreditos = (antes, g) => g.perfil === 'hgss' && antes.pos.startsWith(SALON) && antes.liga && g.liga && g.dinero === antes.dinero;
+const trasCreditos = (antes, g) => JUEGOS[g.perfil].salon && antes.pos.startsWith(JUEGOS[g.perfil].salon) && antes.liga && g.liga && g.dinero === antes.dinero;
 /** En Negro/Blanco el tiempo de juego no avanza en memoria hasta guardar: un reinicio no se nota en él. Se nota en lo que nunca baja jugando. */
 const retrocede = (a, g) => (a.insignias & ~g.insignias) !== 0 || (a.liga && !g.liga) || !!a.vencidos?.some((v, i) => v & ~g.vencidos[i])
   || g.equipo.some(m => a.equipo.some(x => x.clave === m.clave && x.exp > m.exp));
@@ -52,7 +52,7 @@ export class Rastreador {
     this.lineas = new Set(especies.map(lineaDe));   // líneas evolutivas que ya ha tenido, también de los muertos: no gastan ruta salvo que las capture
     this.medallas = medallas;
     this.gen = 4;
-    this.emitir = (tipo, datos) => emitir(tipo, this.gen === 5 ? { gen: 5, ...datos } : datos);   // los números de rutas y entrenadores dependen de la generación
+    this.emitir = (tipo, datos) => emitir(tipo, this.gen !== 4 ? { gen: this.gen, ...datos } : datos);   // los números de rutas y entrenadores dependen de la generación
     this.salvajes = new Map();
     this.resueltos = new Map();
     this.posibles = new Map();
@@ -103,7 +103,7 @@ export class Rastreador {
     this.vueltas = 0; this.vaciada = false;
     if (this.medallas === null) this.medallas = general.medallas;
     if (general.medallas > this.medallas) {
-      const mas = this.ultimo && general.insignias & ~this.ultimo.insignias, nuevas = Array.from({ length: CUANTAS_MEDALLAS }, (_, i) => i).filter(i => mas >> i & 1);
+      const mas = this.ultimo && general.insignias & ~this.ultimo.insignias, { primera } = JUEGOS[general.perfil].medallas || { primera: 0 }, nuevas = Array.from({ length: general.medallasMax }, (_, i) => primera + i).filter(i => mas >> i & 1);
       this.emitir('medalla', { total: general.medallas, nuevas, lugar: general.lugar, gen: general.gen });
     }
     this.medallas = general.medallas;

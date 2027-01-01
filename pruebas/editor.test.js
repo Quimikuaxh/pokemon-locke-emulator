@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { partida, pokemon } from './fabrica.js';
 import { analizarPartida, PERFILES } from '../docs/js/nucleo/partida.js';
 import { abrirPartida, bolsilloEditable, caracteristicas, experiencia, maximoEditable, seEdita, NoSePuede } from '../docs/js/nucleo/premios.js';
+import { LETRAS3 } from '../docs/js/nucleo/letras3.js';
 import { diferencias, emparejar } from '../docs/js/nucleo/diferencias.js';
 
 const especie = (x = {}) => ({ c: 3, s: 127, a: 70, h: [51, 77, 0], b: [55, 55, 50, 55, 45, 65], n: [1, 33], q: [80, 105, 100], ...x });
@@ -12,8 +13,9 @@ DATOS.especies[16] = especie({ h: [51, 77, 145] });
 const abrir = (id, datos = {}) => { const gen = PERFILES[id].gen, s = partida(id, { equipo: [pokemon({ pid: 0x1234567A, especie: 16, gen, naturaleza: 7, ps: 12, exp: 125 }), pokemon({ pid: 0x2222, especie: 19, gen })], cajas: [pokemon({ pid: 0x3333, especie: 25, gen })], ...datos }); return [s, abrirPartida(s, id)]; };
 const ver = (p, id) => { const a = analizarPartida(p.cerrar(), id); assert.equal(a.valida, true, a.motivo); return a; };
 
-for (const id of ['hgss', 'bw', 'b2w2']) {
+for (const id of ['hgss', 'bw', 'b2w2', 'esm']) {
   test(`editor ${id}: cambiar todo lo de un Pokémon del equipo`, () => {
+    if (id === 'esm') DATOS.especies[16] = { ...DATOS.especies[16], q: [...'PIDGEY'].map(l => LETRAS3.indexOf(l)) };   // ahí, sin mote lleva el nombre de su especie
     const [s, p] = abrir(id), copia = s.slice(), antes = p.foto(DATOS), m = antes.lista[0], evs = [252, 4, 0, 252, 0, 2], ivs = [31, 0, 15, 31, 7, 1];
     const clave = p.editar(DATOS, m.clave, { nivel: 50, ataques: [33, 98, 0, 97], naturaleza: 13, objeto: 50, ivs, evs, variocolor: true, mote: 'Ñoño é.1' });
     const a = ver(p, id), l = p.foto(DATOS).lista, x = l[0];
@@ -50,12 +52,12 @@ for (const id of ['hgss', 'bw', 'b2w2']) {
   });
 
   test(`editor ${id}: mochila y dinero, también objetos clave y MO`, () => {
-    const [, p] = abrir(id, { mochila: { 17: 5, 26: 2, 28: 1 } });
-    p.ponObjeto(26, 0); p.ponObjeto(17, 9); p.ponObjeto(450, 1); p.ponObjeto(420, 1); p.ponDinero(12);
+    const CLAVE = id === 'esm' ? 1259 : 450, [, p] = abrir(id, { mochila: { 17: 5, 26: 2, 28: 1 } });
+    p.ponObjeto(26, 0); p.ponObjeto(17, 9); p.ponObjeto(CLAVE, 1); p.ponObjeto(420, 1); p.ponDinero(12);
     assert.deepEqual(p.bolsa().filter(o => o.n < 50).map(o => [o.n, o.c]), [[17, 9], [28, 1]], 'sin huecos en medio');
-    const a = ver(p, id); assert.deepEqual([a.mochila[17], a.mochila[26], a.dinero], [9, undefined, 12]); assert.ok([450, 420].every(n => p.bolsa().some(o => o.n === n && o.c === 1)));
-    assert.deepEqual([maximoEditable(id, 450), maximoEditable(id, 420), maximoEditable(id, 17)], [1, 1, 999]);
-    assert.throws(() => p.ponObjeto(450, 2), NoSePuede); assert.throws(() => p.ponObjeto(17, 1000), NoSePuede); assert.throws(() => p.ponObjeto(9999, 1), NoSePuede);
+    const a = ver(p, id); assert.deepEqual([a.mochila[17], a.mochila[26], a.dinero], [9, undefined, 12]); assert.ok([CLAVE, 420].every(n => p.bolsa().some(o => o.n === n && o.c === 1)));
+    assert.deepEqual([maximoEditable(id, CLAVE), maximoEditable(id, 420), maximoEditable(id, 17)], [1, 1, id === 'esm' ? 99 : 999]);
+    assert.throws(() => p.ponObjeto(CLAVE, 2), NoSePuede); assert.throws(() => p.ponObjeto(17, 1000), NoSePuede); assert.throws(() => p.ponObjeto(9999, 1), NoSePuede);
   });
 }
 

@@ -1,14 +1,20 @@
 // Fabrica Pokémon y partidas sintéticas para las pruebas (no contiene datos de ningún juego).
 import { PERFILES, crc16, tamEquipo } from '../docs/js/nucleo/partida.js';
+import { cifrar3, objetoAlJuego, repartir3, CAJAS, TAM_PARTIDA3, TAM_RAM3 } from '../docs/js/nucleo/gen3.js';
 const ORDEN = ['ABCD','ABDC','ACBD','ACDB','ADBC','ADCB','BACD','BADC','BCAD','BCDA','BDAC','BDCA','CABD','CADB','CBAD','CBDA','CDAB','CDBA','DABC','DACB','DBAC','DBCA','DCAB','DCBA'];
 const sig = s => (Math.imul(s, 0x41C64E6D) + 0x6073) >>> 0;
-export function pokemon({ pid, tid = 12345, sid = 54321, especie, lugar = 0, habilidad = 1, nivel = 5, objeto = 0, ps = 20, psMax = 20, gen = 4, naturaleza = 0, huevo = false, ivs = 0x12345678 & 0x3FFFFFFF, evs = [], nivelCaptura = nivel, exp = nivel ** 3, pp = 35, estado = 0 }) {
+/** cual: en 3.ª generación, cuál de las dos habilidades de su especie tiene. */
+export function pokemon({ pid, tid = 12345, sid = 54321, especie, lugar = 0, habilidad = 1, nivel = 5, objeto = 0, ps = 20, psMax = 20, gen = 4, naturaleza = 0, huevo = false, ivs = 0x12345678 & 0x3FFFFFFF, evs = [], nivelCaptura = nivel, exp = nivel ** 3, pp = 35, estado = 0, cual = habilidad & 1 }) {
   const c = new Uint8Array(gen === 5 ? 220 : 236), v = new DataView(c.buffer);
   v.setUint32(0, pid, true); v.setUint16(8, especie, true); v.setUint16(0x0A, objeto, true); v.setUint16(12, tid, true); v.setUint16(14, sid, true);
   v.setUint32(0x10, exp, true); c.set(evs, 0x18); c[0x15] = habilidad; c[0x17] = 7; v.setUint16(0x28, 33, true); c[0x30] = pp;
   v.setUint32(0x38, ivs | (huevo ? 1 << 30 : 0), true);
   if (gen === 5) c[0x41] = naturaleza; else v.setUint16(0x46, lugar, true);
   v.setUint16(0x80, lugar, true); c[0x84] = nivelCaptura;
+  if (gen === 3) {
+    const d = new Uint8Array(20), w = new DataView(d.buffer); w.setUint32(0, estado, true); d[4] = nivel; w.setUint16(6, ps, true); w.setUint16(8, psMax, true);
+    c[0x42] = cual; for (let i = 0x48; i < 0x5E; i++) c[i] = 0xFF; return cifrar3(c.slice(0, 136), d);
+  }
   let suma = 0; for (let i = 8; i < 136; i += 2) suma = (suma + v.getUint16(i, true)) & 0xFFFF;
   v.setUint16(6, suma, true);
   const e = c.slice(), w = new DataView(e.buffer), o = ORDEN[((pid >>> 13) & 31) % 24];
@@ -19,6 +25,7 @@ export function pokemon({ pid, tid = 12345, sid = 54321, especie, lugar = 0, hab
   return e;
 }
 export function general(b, base, id, { equipo = [], medallas = 0, kanto = 0, tid = 12345, sid = 54321, tiempo = 3600, mapa = 0, x = 1, y = 1, dinero = 3000, mochila = {}, vencidos = [], liga = false }) {
+  if (PERFILES[id].gen === 3) return general3(b, id, { equipo, medallas, tid, sid, tiempo, mapa, x, y, dinero, mochila, vencidos, liga });
   const P = PERFILES[id], v = new DataView(b.buffer, b.byteOffset), t = base + P.ent, g5 = P.gen === 5;
   v.setUint16(t + (g5 ? 0x14 : 0x10), tid, true); v.setUint16(t + (g5 ? 0x16 : 0x12), sid, true);
   if (g5) { b[base + P.medallas] = medallas; v.setUint16(base + P.mapa, mapa, true); v.setUint32(base + P.pasos, x, true); v.setUint32(base + P.dinero, dinero, true); } else { b[t + 0x1A] = medallas; if (id === 'hgss') b[t + 0x1F] = kanto; v.setUint16(base + P.mapa, mapa, true); v.setUint16(base + P.x, x, true); v.setUint16(base + P.y, y, true); }
@@ -32,6 +39,14 @@ export function general(b, base, id, { equipo = [], medallas = 0, kanto = 0, tid
   equipo.forEach((m, i) => b.set(m, e + i * tamEquipo(P.gen)));
 }
 export function partida(id, datos, { copia = 0, contador = 1, previa } = {}) {
+  if (PERFILES[id].gen === 3) {
+    const P = PERFILES[id], b = new Uint8Array(0xD3D0), sav = previa ? previa.slice() : new Uint8Array(TAM_PARTIDA3).fill(0xFF), v = new DataView(sav.buffer); general(b, 0, id, datos);
+    (datos.cajas || []).forEach((m, i) => b.set(m.subarray(0, 80), P.cajas + i * 80));
+    // El juego va girando las secciones: aquí, una por cada guardado
+    const donde = Array.from({ length: 14 }, (_, s) => (copia * 14 + (s + contador) % 14) * 0x1000);
+    donde.forEach((o, s) => { sav.fill(0, o, o + 0x1000); v.setUint16(o + 0xFF4, s, true); v.setUint32(o + 0xFF8, 0x08012025, true); v.setUint32(o + 0xFFC, contador, true); });
+    return repartir3(sav, b, donde);
+  }
   const P = PERFILES[id], b = previa ? previa.slice() : new Uint8Array(0x80000).fill(0xFF), v = new DataView(b.buffer);
   if (P.gen === 4) {
     const d = copia * 0x40000;
@@ -49,6 +64,32 @@ export function partida(id, datos, { copia = 0, contador = 1, previa } = {}) {
     v.setUint16(P.sumas + P.sumasTam + 0xE, crc16(b, P.sumas, P.sumas + P.sumasTam), true);
   }
   return b;
+}
+const CLAVE3 = 0x5A3C96E1;
+/** El bloque seguido de un juego de GBA (gen3.js), sin cifrar. */
+function general3(b, id, d) {
+  const P = PERFILES[id], v = new DataView(b.buffer, b.byteOffset), marca = n => { b[n >> 3] |= 1 << (n & 7); };
+  b.fill(0xFF, 0, 8); v.setUint16(0x0A, d.tid, true); v.setUint16(0x0C, d.sid, true); v.setUint32(0xAC, CLAVE3, true);
+  v.setUint16(0x0E, d.tiempo / 3600 | 0, true); b[0x10] = (d.tiempo / 60 | 0) % 60; b[0x11] = d.tiempo % 60;
+  const g = P.grupos.findLastIndex(n => n <= d.mapa); b[P.mapa] = g; b[P.mapa + 1] = d.mapa - P.grupos[g]; v.setUint16(P.x, d.x, true); v.setUint16(P.y, d.y, true); v.setUint32(P.dinero, d.dinero, true);
+  Object.entries(d.mochila).forEach(([o, n], i) => { v.setUint16(P.mochila[0] + i * 4, +o, true); v.setUint16(P.mochila[0] + i * 4 + 2, n, true); });
+  for (let i = 0; i < 8; i++) if (d.medallas >> i & 1) marca(P.medallas + i);
+  if (d.liga) marca(P.liga); for (const n of d.vencidos) marca(P.vencidos[0] + n);
+  b[P.equipo - 4] = d.equipo.length; d.equipo.forEach((m, i) => b.set(m, P.equipo + i * 100));
+}
+/** La memoria de la GBA con ese mismo juego. combate: { tipo, quienes, rival: [Pokémon] }. titulo: la partida está cargada, pero el equipo no. */
+export function ram3(id, datos, { combate = null, titulo = false, sitio = 0 } = {}) {
+  const P = PERFILES[id], ram = new Uint8Array(TAM_RAM3), v = new DataView(ram.buffer), b = new Uint8Array(0xD3D0), w = new DataView(b.buffer), { equipo = [], cajas = [] } = datos; general(b, 0, id, datos);
+  cajas.forEach((m, i) => b.set(m.subarray(0, 80), P.cajas + i * 80));
+  w.setUint32(P.dinero, (w.getUint32(P.dinero, true) ^ CLAVE3) >>> 0, true); for (let i = 0; i < P.mochila[1]; i++) { const o = P.mochila[0] + i * 4; w.setUint16(o, objetoAlJuego(w.getUint16(o, true)), true); w.setUint16(o + 2, w.getUint16(o + 2, true) ^ CLAVE3 & 0xFFFF, true); }
+  const jugador = 0x24A54 + sitio, juego = jugador + 0xFAC, almacen = juego + 0x3E08; [juego, jugador, almacen].forEach((d, i) => v.setUint32(0x45D8C + i * 4, 0x2000000 + d, true));
+  ram.set(b.subarray(0, 0xF2C), jugador); ram.set(b.subarray(0x1000, 0x1000 + 0x3D88), juego); ram.set(b.subarray(CAJAS), almacen);
+  if (!titulo) { ram[0x244E9] = equipo.length; equipo.forEach((m, i) => ram.set(m, 0x244EC + i * 100)); }
+  if (combate) {
+    const { enCombate, tipo, rivales } = P.memoria; if (!combate.acabado) ram[0x40000 + enCombate] = 2; v.setUint32(tipo, combate.tipo, true);
+    (combate.quienes || []).forEach((n, i) => v.setUint16(rivales + i * 2, n, true)); combate.rival.forEach((m, i) => ram.set(m, 0x24744 + i * 100));
+  }
+  return ram;
 }
 /** El bloque que reserva Negro/Blanco para cada entrenador rival. libre: ya acabó el combate. */
 export function rivalBW(numero, clase = 10, libre = false) {

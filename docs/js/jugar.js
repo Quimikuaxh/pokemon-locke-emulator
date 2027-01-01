@@ -10,6 +10,8 @@ import { conTope, topeDe } from './nucleo/tope.js';
 import { nombreEspecie, nombreLugar } from './nucleo/pk.js';
 import { nombreEntrenador } from './nucleo/entrenadores.js';
 import { analizarPartida, PERFILES } from './nucleo/partida.js';
+import { consolaDe, EXTENSIONES } from './nucleo/juegos/index.js';
+import { ponerHabilidades } from './nucleo/gen3.js';
 import { crearPar, recibirLlave, cifrar, descifrar } from './nucleo/cifrado.js';
 import { crearAvisos, crearTope } from './avisos.js';
 import { crearMandos } from './mandos.js';
@@ -68,14 +70,14 @@ async function elegirRom(aviso) {
     finally { botones.forEach(b => b.disabled = false); }
   } }, 'Borrar mi partida');
   botones.push(borrar);
-  const input = h('input', { type: 'file', accept: '.nds', hidden: true, onchange: () => input.files[0] && usar(input.files[0]) });
+  const input = h('input', { type: 'file', accept: EXTENSIONES, hidden: true, onchange: () => input.files[0] && usar(input.files[0]) });
   if (guardada) botones.push(h('button', { class: 'principal', onclick: () => usar(guardada.archivo, guardada.sha) }, 'Continuar con ' + guardada.nombre));
-  botones.push(h('button', { class: guardada ? '' : 'principal', onclick: () => input.click() }, guardada ? 'Elegir otro archivo' : 'Elegir archivo .nds'));
+  botones.push(h('button', { class: guardada ? '' : 'principal', onclick: () => input.click() }, guardada ? 'Elegir otro archivo' : 'Elegir archivo'));
   const alFallar = async e => { if (!caducada(e)) return false; await salir(); await empezar(e.message); return true; };
   const cofres = panelCofres(alFallar); cofres.cargar();
   app.replaceChildren(h('div', { class: 'antes' }, h('section', { class: 'panel' },
     h('h2', {}, 'Elige la ROM del locke'),
-    h('p', {}, 'Es el archivo .nds de tu copia del juego. Se queda en tu navegador: no se sube a ningún sitio. Tiene que ser exactamente la misma que han elegido los administradores.'),
+    h('p', {}, 'Es el archivo de tu copia del juego. Se queda en tu navegador: no se sube a ningún sitio. Tiene que ser exactamente la misma que han elegido los administradores.'),
     err, h('div', { class: 'fila', style: 'margin-top:1rem' }, botones.filter(b => b !== borrar), input), progreso,
     h('ul', { class: 'suave' }, h('li', {}, 'Tu partida se guarda en el servidor cuando guardas dentro del juego.'), h('li', {}, 'Se registran tus sesiones, encuentros, capturas y muertes para los administradores.')),
     h('div', { class: 'fila' }, borrar)), cofres.nodo, panelOverlay(alFallar), panelTicket(alFallar)));
@@ -86,6 +88,7 @@ const uid = () => crypto.randomUUID();
 
 async function jugar(sitio, p, llave) {
   document.body.classList.add('jugando');
+  const maquina = consolaDe(p.perfil), gba = maquina.id === 'gba';
   // En móviles y tabletas: botones en pantalla y los ajustes en un desplegable, para dejar sitio al juego
   const tactil = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('tactil', tactil);
   const caja = h('div', { id: 'juego' }), telon = h('div', { class: 'telon' }, 'Arrancando el juego…');
@@ -93,7 +96,7 @@ async function jugar(sitio, p, llave) {
   const turbo = p.turbo && h('button', { 'aria-pressed': 'false', onclick: () => {
     const si = turbo.getAttribute('aria-pressed') !== 'true'; turbo.setAttribute('aria-pressed', String(si)); turbo.textContent = si ? 'Quitar turbo' : 'Turbo'; juego.turbo(si); juego.enfocar();
   } }, 'Turbo');
-  const consola = h('div', { class: 'consola' }, caja, telon);
+  const consola = h('div', { class: 'consola' + (maquina.xy ? '' : ' apaisada') }, caja, telon);
   const avisar = crearAvisos(consola, () => juego?.enfocar());
   const verTope = crearTope(consola, () => juego?.enfocar());
   const nivel = h('output', { class: 'num', 'aria-hidden': 'true' });
@@ -103,7 +106,7 @@ async function jugar(sitio, p, llave) {
   const ajustes = h('fieldset', { class: 'ajustes', disabled: true },
     h('div', { class: 'volumen' }, h('label', { for: 'volumen' }, 'Volumen'), nivel, volumen),
     h('button', { onclick: () => juego.abrirControles() }, 'Controles'), completa, turbo, p.ver_pokemon && h('button', { onclick: () => misPokemon() }, 'Mis Pokémon'), h('button', { onclick: () => ticket() }, 'Abrir un ticket'));
-  const mandos = tactil && crearMandos((n, si) => juego?.pulsar(n, si));
+  const mandos = tactil && crearMandos((n, si) => juego?.pulsar(n, si), maquina.xy);
   const abrir = si => { mandos.soltar(); opciones.classList.toggle('abiertas', si); desplegar.setAttribute('aria-expanded', String(si)); };
   const desplegar = tactil && h('button', { class: 'desplegar', 'aria-expanded': 'false', 'aria-controls': 'opciones', onclick: () => abrir(!opciones.classList.contains('abiertas')) }, 'Ajustes');
   const opciones = h('div', { id: 'opciones', class: 'opciones' }, ajustes, h('button', { class: 'cerrar', onclick: () => terminar() }, 'Cerrar el juego'));
@@ -127,9 +130,9 @@ async function jugar(sitio, p, llave) {
   const cargada = inicial && analizarPartida(inicial, p.perfil);
   let topes = null, datosRom = null;
   try { topes = leerNiveles(sitio[0], p.perfil, conTope(p.perfil)); } catch (e) { console.error(e); }   // sin ellos se juega igual, sin level cap
-  if (p.ver_pokemon && sabeLeerRom(p.perfil)) try { datosRom = leerDatosRom(sitio[0], p.perfil); } catch (e) { console.error(e); }   // sin ellos no se ve el nivel de los de las cajas
+  if ((p.ver_pokemon || gba) && sabeLeerRom(p.perfil)) try { datosRom = leerDatosRom(sitio[0], p.perfil); if (gba && cargada?.valida) ponerHabilidades(datosRom, [...cargada.equipo, ...cargada.cajas]); } catch (e) { console.error(e); }   // sin ellos no se ve el nivel de los de las cajas
   let juego;
-  try { juego = await arrancar({ contenedor: caja, rom: sitio.pop(), partida: inicial, turbo: p.turbo }); }
+  try { juego = await arrancar({ contenedor: caja, consola: maquina.id, rom: sitio.pop(), partida: inicial, turbo: p.turbo }); }
   catch (e) { telon.replaceChildren(h('div', {}, 'No se ha podido arrancar el juego: ' + e.message)); despedir('cerrar', { sesion: p.sesion }); throw e; }
   telon.remove();
   volumen.value = Math.round(juego.volumen() * 20) * 5; pintarVolumen(); ajustes.disabled = false;
@@ -167,10 +170,12 @@ async function jugar(sitio, p, llave) {
       alFallar: async e => { if (e.codigo !== 'sesion' && e.codigo !== 'entrar') return false; fallo(e); return true; }, alCerrar: () => juego.enfocar(),
       alEnviar: () => avisar({ titulo: 'Ticket enviado', texto: 'Los administradores ya pueden verlo.', tipo: 'bien' }) });
   }
+  /** La partida que hay ahora en el chip, o null. Lo que pase de su tamaño lo añade el emulador. */
+  const chip = () => { const s = juego.partida(); return s?.length >= maquina.partida ? s.slice(0, maquina.partida) : null; };
   let leida = cargada?.valida ? cargada : null;   // mientras el juego guarda no se puede leer: vale la anterior
   function misPokemon() {
     if (tactil) abrir(false);
-    const s = juego.partida(), a = s?.length >= 0x80000 && analizarPartida(s.slice(0, 0x80000), p.perfil); if (a?.valida) leida = a;
+    const s = chip(), a = s && analizarPartida(s, p.perfil); if (a?.valida) { leida = a; if (gba && datosRom) ponerHabilidades(datosRom, [...a.equipo, ...a.cajas]); }
     abrirMisPokemon(mesa, { equipo: rastro.ultimo?.equipo ?? null, guardada: leida, datos: datosRom, nCajas: PERFILES[p.perfil].nCajas || 24, alCerrar: () => juego.enfocar() });
   }
   async function latir() {
@@ -185,7 +190,7 @@ async function jugar(sitio, p, llave) {
   /* ── Memoria de la consola ── */
   const hilo = new Worker(import.meta.resolve('./generado/trabajador.js'), { type: 'module' });
   let ocupado = false, bufer = null;
-  hilo.onmessage = ({ data }) => { ocupado = false; bufer = data.ram; if (data.error) console.error(data.error); else if (!fin) { rastro.leer(data.r); pintarTope(rastro.tope); } };
+  hilo.onmessage = ({ data }) => { ocupado = false; bufer = data.ram; if (data.error) console.error(data.error); else if (!fin) { if (gba && datosRom) ponerHabilidades(datosRom, [...data.r.mons, ...(data.r.general?.equipo || [])]); rastro.leer(data.r); pintarTope(rastro.tope); } };
   hilo.onerror = e => { ocupado = false; console.error(e.message); };
   const mirar = () => { if (ocupado || fin || juego.emu.paused) return; const r = juego.ram(bufer); if (!r) return; ocupado = true; bufer = null; hilo.postMessage({ ram: r.buffer, perfil: p.perfil }, [r.buffer]); };
 
@@ -197,22 +202,22 @@ async function jugar(sitio, p, llave) {
   const escribiendo = a => a.motivo === 'a medio guardar' || (a.valida && a.tiempo === tiempoServidor && quietas < LARGO);
   function mirarChip() {
     if (subiendo || fin) return;
-    const s = juego.partida(); if (!s || s.length < 0x80000 || resumen(s) === enServidor) return;
-    const a = analizarPartida(s.slice(0, 0x80000), p.perfil); aMedias = escribiendo(a); pendiente = a.valida && !aMedias; pintarEstado();
+    const s = chip(); if (!s || resumen(s) === enServidor) return;
+    const a = analizarPartida(s, p.perfil); aMedias = escribiendo(a); pendiente = a.valida && !aMedias; pintarEstado();
   }
   async function revisar() {
     if (subiendo || fin) return;
-    const s = juego.partida(); if (!s || s.length < 0x80000) return;
+    const s = chip(); if (!s) return;
     const r = resumen(s);
     if (r === enServidor) { quietas = 0; pendiente = aMedias = false; return pintarEstado(); }
-    const datos = s.slice(0, 0x80000), a = analizarPartida(datos, p.perfil); quietas = r === anterior ? quietas + 1 : 0;
+    const a = analizarPartida(s, p.perfil); quietas = r === anterior ? quietas + 1 : 0;
     anterior = r; aMedias = escribiendo(a); pendiente = a.valida && !aMedias; pintarEstado();
     if (!pendiente || !quietas) return;
     subiendo = true; pintarEstado(); rastro.guardado(a.tiempo);
     while (enviando) await new Promise(x => setTimeout(x, 100));
     const lote = cola.slice(0, 100);
     try {
-      const v = await llamar('guardar', { sesion: p.sesion, tiempo: jugado(), eventos: lote, datos: await cifrar(llave, await flujo(datos, new CompressionStream('gzip')), p.sesion, 'subir') });
+      const v = await llamar('guardar', { sesion: p.sesion, tiempo: jugado(), eventos: lote, datos: await cifrar(llave, await flujo(s, new CompressionStream('gzip')), p.sesion, 'subir') });
       cola.splice(0, lote.length); enServidor = r; tiempoServidor = a.tiempo; pendiente = false; guardado = Date.now(); ultimoEnvio = Date.now(); red.hidden = true; ponerVidas(v); recordarIniciales();
     } catch (e) { fallo(e); } finally { subiendo = false; pintarEstado(); }
   }

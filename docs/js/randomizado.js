@@ -4,6 +4,7 @@ import { huella, leerRom, recordarRom, leerParche, recordarParche, olvidarParche
 import { nuevaClave, sellar, abrirSello, descifrar, aB64 } from './nucleo/cifrado.js';
 import { aplicarParche } from './nucleo/parche.js';
 import { leerDatosRom, sabeLeerRom, VERSION } from './nucleo/rom.js';
+import { codigoRom } from './nucleo/juegos/index.js';
 import { flujo } from './util.js';
 
 /** Hilo que trabaja sobre una ROM base. `pedir({ nueva })` saca su parche y `pedir({ parche })` lo pasa a .bps. */
@@ -17,7 +18,6 @@ export function abrirHilo(base) {
   }) };
 }
 async function sacarParche(base, nueva) { const hilo = abrirHilo(base); try { return await hilo.pedir({ nueva }); } finally { hilo.cerrar(); } }
-const codigo = b => new TextDecoder().decode(new Uint8Array(b, 12, 4));
 
 /** Administración: saca el parche de `nueva` y lo sube. `base`: archivo de la ROM del locke, o nada si este navegador ya la recuerda. */
 export async function cargarRandomizado({ jugador, sha, nueva, base, perfil, progreso }) {
@@ -27,7 +27,7 @@ export async function cargarRandomizado({ jugador, sha, nueva, base, perfil, pro
   if (base) await recordarRom({ archivo: new Blob([b]), nombre: base.name, sha });
   const sha256 = await huella(n);
   if (sha256 === sha) throw new Error('Esa es la ROM del locke sin randomizar.');
-  if (n.byteLength < 0x200 || codigo(n) !== codigo(b)) throw new Error('Esa ROM no sale de la del locke: es de otro juego.');
+  if (n.byteLength < 0x200 || codigoRom(new Uint8Array(n)) !== codigoRom(new Uint8Array(b))) throw new Error('Esa ROM no sale de la del locke: es de otro juego.');
   progreso('Comparando las dos ROM. Tarda unos segundos…');
   const gz = await flujo(await sacarParche(b, n), new CompressionStream('gzip'));
   progreso('Subiendo el parche…');

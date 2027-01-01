@@ -1,6 +1,7 @@
 // Lectura de partidas guardadas (.sav) y del mismo bloque cuando está en la memoria de la consola.
 import { leerPokemon, TAM_CAJA, TAM_EQUIPO4, TAM_EQUIPO5 } from './pk.js';
 import { JUEGOS } from './juegos/index.js';
+import { juntar3, TAM_CAJA3, TAM_EQUIPO3, TAM_PARTIDA3 } from './gen3.js';
 
 /** Lo de la partida de cada juego. Qué es cada cosa, en juegos/index.js. */
 export const PERFILES = Object.fromEntries(Object.entries(JUEGOS).map(([id, j]) => [id, { nombre: j.nombre, gen: j.gen, ...j.partida, zonas: j.rutas, salvajes: j.salvajes && new Set(j.salvajes), vencidos: j.vencidos, rivales: j.rivales, clases: j.clases }]));
@@ -20,7 +21,9 @@ const u16 = (b, o) => b[o] | b[o + 1] << 8;
 const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
 const bits = n => { let c = 0; for (; n; n &= n - 1) c++; return c; };
 
-export const tamEquipo = gen => (gen === 5 ? TAM_EQUIPO5 : TAM_EQUIPO4);
+export const tamEquipo = gen => (gen === 3 ? TAM_EQUIPO3 : gen === 5 ? TAM_EQUIPO5 : TAM_EQUIPO4);
+export const tamCaja = gen => (gen === 3 ? TAM_CAJA3 : TAM_CAJA);
+const bit = (b, o) => b[o >> 3] >> (o & 7) & 1, ULTIMO = { 3: 1376, 4: 536, 5: 638 };   // el objeto de número más alto
 
 /** { objeto: cantidad }, o null si no parece una mochila: mejor no decir nada que inventar objetos. */
 function leerMochila(b, base, P) {
@@ -28,7 +31,7 @@ function leerMochila(b, base, P) {
   for (let i = 0, o = base + P.mochila[0]; i < P.mochila[1]; i++, o += 4) {
     const objeto = u16(b, o), n = u16(b, o + 2);
     if (!objeto) continue;
-    if (objeto > (P.gen === 5 ? 638 : 536) || n < 1 || n > 999) return null;
+    if (objeto > ULTIMO[P.gen] || n < 1 || n > 999) return null;
     r[objeto] = (r[objeto] || 0) + n;
   }
   return r;
@@ -47,7 +50,13 @@ export function leerGeneral(b, base, id, enMemoria = false) {
   const P = PERFILES[id];
   const t = base + P.ent;
   const g = { perfil: id, gen: P.gen, medallasMax: P.medallasMax };
-  if (P.gen === 4) {
+  if (P.gen === 3) {
+    g.tid = u16(b, t + 0x0A); g.sid = u16(b, t + 0x0C); g.horas = u16(b, t + 0x0E); g.min = b[t + 0x10]; g.seg = b[t + 0x11];
+    const suyas = Array.from({ length: P.medallasMax }, (_, i) => bit(b, base + P.medallas + i)); g.medallas = suyas.reduce((n, v) => n + v, 0); g.insignias = suyas.reduce((n, v, i) => n | v << i, 0);
+    const grupo = b[base + P.mapa]; g.mapa = P.grupos[grupo] + b[base + P.mapa + 1]; g.lugar = P.zonas[g.mapa] || 0; g.hayPokemon = P.salvajes.has(g.mapa);
+    g.liga = !!bit(b, P.liga); g.dinero = u32(b, base + P.dinero); g.mochila = leerMochila(b, base, P);
+    g.pos = `${g.mapa}:${u16(b, base + P.x)}:${u16(b, base + P.y)}`;
+  } else if (P.gen === 4) {
     g.tid = u16(b, t + 0x10); g.sid = u16(b, t + 0x12);
     g.medallas = bits(b[t + 0x1A]) + (id === 'hgss' ? bits(b[t + 0x1F]) : 0);
     if (id === 'hgss') g.insignias = b[t + 0x1A] | b[t + 0x1F] << 8;   // cuáles son, no solo cuántas
@@ -115,6 +124,7 @@ function elegir(b, ini, tam, pie) {
 
 /** Detecta de qué juego es una partida. */
 export function detectar(b) {
+  if (b.length >= TAM_PARTIDA3 && b.length < 0x80000) return juntar3(b).b ? 'esm' : null;
   if (b.length < 0x80000) return null;
   for (const id of ['pt', 'hgss', 'dp']) {
     const f = PERFILES[id].general - 0xC;
@@ -148,17 +158,18 @@ export function ubicar(b, id) {
 
 /** Analiza un .sav completo. {valida:false, motivo} si está vacío, a medias o manipulado sin recalcular sumas. */
 export function analizarPartida(b, idForzado) {
-  if (!b || b.length < 0x80000) return { valida: false, motivo: 'tamaño' };
+  if (!b || b.length < (PERFILES[idForzado]?.gen === 3 ? TAM_PARTIDA3 : 0x80000) && !(b.length >= TAM_PARTIDA3 && !idForzado)) return { valida: false, motivo: 'tamaño' };
   const id = (idForzado && PERFILES[idForzado]) ? idForzado : detectar(b);
   if (!id) return { valida: false, motivo: 'vacia' };
   const P = PERFILES[id];
-  const { base, cajas: baseAlm, motivo } = ubicar(b, id);
+  let base, baseAlm, motivo;
+  if (P.gen === 3) { ({ b, motivo } = juntar3(b)); base = 0; baseAlm = P.cajas; } else ({ base, cajas: baseAlm, motivo } = ubicar(b, id));
   if (motivo) return { valida: false, motivo, perfil: id };
-  const g = leerGeneral(b, base, id), cajas = [], tamCaja = P.gen === 5 ? 0x1000 : P.cajaTam;
+  const g = leerGeneral(b, base, id), cajas = [], anchoCaja = P.gen === 5 ? 0x1000 : P.cajaTam, hueco = tamCaja(P.gen);
   // Al empezar, los de 5.ª formatean la tarjeta con una partida en blanco de sumas correctas: aún no hay nada guardado
   if (P.gen === 5 && !g.tid && !g.sid && !g.tiempo && !g.numEquipo) return { valida: false, motivo: 'vacia', perfil: id };
   for (let c = 0; c < (P.nCajas || 24); c++) for (let i = 0; i < 30; i++) {
-    const o = baseAlm + c * tamCaja + i * TAM_CAJA;
+    const o = baseAlm + c * anchoCaja + i * hueco;
     if (!u32(b, o) && !u16(b, o + 6)) continue;
     const m = leerPokemon(b, o, P.gen, false);
     if (m) cajas.push({ ...m, caja: c + 1, hueco: i + 1 });

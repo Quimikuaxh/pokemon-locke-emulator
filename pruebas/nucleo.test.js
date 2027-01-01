@@ -7,13 +7,14 @@ import { nombreLugar, nombreEspecie } from '../docs/js/nucleo/pk.js';
 
 for (const id of Object.keys(PERFILES)) test('partida ' + id, () => {
   const gen = PERFILES[id].gen;
-  const eq = [pokemon({ pid: 0x1234ABCD, especie: 387, lugar: 16, gen, naturaleza: 3, habilidad: 65 })];
+  const especie = gen === 3 ? 280 : 387, habilidad = gen === 3 ? 36 : 65;   // en 3.ª generación solo se guarda cuál de las dos de su especie es: la segunda de Ralts es Calco
+  const eq = [pokemon({ pid: 0x1234ABCD, especie, lugar: 16, gen, naturaleza: 3, habilidad: 65, cual: 1 })];
   const cajas = Array.from({ length: 35 }, (_, i) => pokemon({ pid: 0x5000 + i * 0x2345, especie: 10 + i, lugar: 17, gen }));
   let s = partida(id, { equipo: eq, cajas, medallas: 0b111, kanto: 1, tiempo: 7322 });
   assert.equal(detectar(s), id);
   const a = analizarPartida(s);
   assert.ok(a.valida, a.motivo); assert.equal(a.medallas, id === 'hgss' ? 4 : 3);
-  assert.equal(a.tiempo, 7322); assert.equal(a.equipo[0].especie, 387); assert.equal(a.equipo[0].habilidad, 65);
+  assert.equal(a.tiempo, 7322); assert.equal(a.equipo[0].especie, especie); assert.equal(a.equipo[0].habilidad, habilidad);
   assert.equal(a.equipo[0].naturaleza, gen === 5 ? 3 : 0x1234ABCD % 25);
   assert.equal(a.cajas.length, 35); assert.equal(a.cajas[34].especie, 44);
   if (gen === 4) { // la copia más nueva manda; si está rota se usa la otra, salvo en hgss, donde el juego la da por corrupta

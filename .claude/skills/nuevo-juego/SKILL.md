@@ -24,8 +24,8 @@ Dice la plataforma, qué funciones están hechas para ese juego, qué falta y en
 | DS y todas las funciones en «sí» | **Hack de un juego hecho**: apartado 2 |
 | DS y alguna función en «NO» | **Juego a medias**: `referencias/ds.md` |
 | Código de DS sin perfil y «hack ampliado» | No es compatible: trae más especies que el juego original |
-| Código de DS sin perfil | Hack con otro código (basta `POR_CODIGO`) o juego sin soporte: `referencias/ds.md` |
-| GBA | `referencias/gba.md` |
+| Código de DS sin perfil | Hack con otro código (basta añadirlo a `codigos` en la ficha de ese juego) o juego sin soporte: `referencias/ds.md` |
+| GBA | `referencias/gba.md`. Esmeralda está hecha: para otro, copiar su ficha |
 | 3DS | `referencias/3ds.md` |
 | RPG Maker | `referencias/fangames.md` |
 
@@ -84,7 +84,7 @@ Dónde va cada cosa. Repasar la tabla entera, también lo que parezca que no cam
 Buscar además los tratos especiales, que no salen en la tabla:
 
 ```bash
-grep -rnE "gen === |gen ===|perfil === |perfil !== |0x80000|\.nds" docs/js servidor/fuente --include=*.js --include=*.ts --exclude-dir=generado --exclude-dir=prueba
+grep -rnE "gen === |gen ===|perfil === |perfil !== |0x80000|\.nds|consolaDe" docs/js servidor/fuente --include=*.js --include=*.ts --exclude-dir=generado --exclude-dir=prueba
 ```
 
 `pruebas/juegos.test.js` comprueba que la ficha esté completa y que sus números cuadren entre sí. No sabe si son los del juego: eso solo se ve en el paso 4.

@@ -2,17 +2,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { partida, pokemon } from './fabrica.js';
-import { analizarPartida, PERFILES } from '../docs/js/nucleo/partida.js';
+import { analizarPartida as analizar, PERFILES } from '../docs/js/nucleo/partida.js';
 import { abrirPartida, experiencia, nivelDe, caracteristicas, primerosAtaques, bolsilloDe, NoSePuede, MAX_DINERO } from '../docs/js/nucleo/premios.js';
+import { ponerHabilidades } from '../docs/js/nucleo/gen3.js';
 import { comparar } from '../docs/js/nucleo/comparar.js';
 
 const especie = (x = {}) => ({ c: 3, s: 127, a: 70, h: [51, 77], b: [55, 55, 50, 55, 45, 65], n: [1, 33, 1, 28, 9, 16, 9, 33, 13, 98, 17, 18], q: [80, 105, 100], ...x });
 const DATOS = { v: 2, gen: 4, pp: Array(600).fill(35), especies: [null, ...Array(649).fill(0).map(() => especie())] };
 DATOS.especies[17] = especie({ n: [1, 33, 20, 97] }); DATOS.especies[100] = especie({ s: 255, h: [43, 9] });
+// En 3.ª generación la habilidad de cada uno depende de su ROM
+const analizarPartida = (s, id) => { const a = analizar(s, id); if (a.valida) ponerHabilidades(DATOS, [...a.equipo, ...a.cajas]); return a; };
 const abrir = (id, datos = {}) => { const s = partida(id, { equipo: [pokemon({ pid: 0x1234567A, especie: 16, gen: PERFILES[id].gen, naturaleza: 7 })], ...datos }); return [s, abrirPartida(s, id)]; };
 const ver = (p, id) => { const a = analizarPartida(p.cerrar(), id); assert.equal(a.valida, true, a.motivo); return a; };
 
-for (const id of ['hgss', 'bw', 'b2w2']) {
+for (const id of ['hgss', 'bw', 'b2w2', 'esm']) {
   test(`${id}: objetos y dinero`, () => {
     const [s, p] = abrir(id, { mochila: { 17: 5 }, dinero: 3000 }), copia = s.slice();
     p.objeto(17, 3); p.objeto(4, 10); p.objeto(50, 1); p.dinero(500);
@@ -21,7 +24,7 @@ for (const id of ['hgss', 'bw', 'b2w2']) {
     assert.deepEqual(s, copia, 'la original no se toca');
     const q = abrirPartida(s, id); q.dinero(5e6); assert.equal(ver(q, id).dinero, MAX_DINERO);
     // Cada objeto en su bolsillo; los clave, las cartas y las MO no se pueden dar
-    assert.deepEqual([bolsilloDe(id, 17), bolsilloDe(id, 450), bolsilloDe(id, 420), bolsilloDe(id, 0), bolsilloDe(id, 9999)], [1, null, null, null, null]);
+    assert.deepEqual([bolsilloDe(id, 17), bolsilloDe(id, 450), bolsilloDe(id, 420), bolsilloDe(id, 0), bolsilloDe(id, 9999)], [id === 'esm' ? 0 : 1, null, null, null, null]);
     assert.throws(() => abrirPartida(s, id).objeto(450, 1), NoSePuede); assert.throws(() => p.objeto(17, 997), NoSePuede); assert.throws(() => abrirPartida(s, id).objeto(17, 1000), NoSePuede);
   });
 
@@ -33,7 +36,7 @@ for (const id of ['hgss', 'bw', 'b2w2']) {
     assert.equal(a.cajas.length, 2);
     assert.deepEqual([m.especie, m.habilidad, m.naturaleza, m.variocolor, m.objeto, m.nivelCaptura, m.lugar, m.esHuevo, m.deHuevo, m.tid, m.sid], [17, 51, 13, true, 50, 22, 126, false, false, a.tid, a.sid]);
     assert.deepEqual([m.movs, m.pps, m.ivs, m.exp], [[33, 97, 0, 0], [35, 35, 0, 0], 0x3FFFFFFF, experiencia(3, 22)]);
-    assert.ok((m.pid & 0xFF) < 127); assert.equal(id === 'hgss' ? m.pid & 1 : m.pid >>> 16 & 1, 0);   // el juego vuelve a sacar de aquí la primera habilidad
+    assert.ok((m.pid & 0xFF) < 127); assert.equal(PERFILES[id].gen === 5 ? m.pid >>> 16 & 1 : m.pid & 1, 0);   // el juego vuelve a sacar de aquí la primera habilidad
     // Sin decir nada sale uno normal, y nunca variocolor por casualidad
     const [, q] = abrir(id), n = q.pokemon(DATOS, { especie: 100, nivel: 10 }), b = ver(q, id).cajas.find(x => x.clave === n.clave);
     assert.equal(b.variocolor, false); assert.deepEqual([b.movs, b.habilidad], [[33, 28, 16, 98], 43]);
@@ -52,8 +55,8 @@ for (const id of ['hgss', 'bw', 'b2w2']) {
   });
 
   test(`${id}: cambiar la naturaleza o la habilidad conserva lo demás, y curar levanta al caído`, () => {
-    const gen = PERFILES[id].gen, evs = [4, 252, 0, 100, 0, 8], [s, p] = abrir(id, { equipo: [pokemon({ pid: 0x1234567B, especie: 16, gen, naturaleza: 7, nivel: 50, evs, habilidad: 77, ps: 0, psMax: 120, estado: 8 })], cajas: [pokemon({ pid: 0x00C0FF01, especie: 19, gen, naturaleza: 3, habilidad: 51 })] });
-    const antes = analizarPartida(s, id), limpio = m => ({ ...m, pid: 0, clave: '', naturaleza: 0, habilidad: 0, valores: 0 });
+    const gen = PERFILES[id].gen, evs = [4, 252, 0, 100, 0, 8], [s, p] = abrir(id, { equipo: [pokemon({ pid: 0x1234567B, especie: 16, gen, naturaleza: 7, nivel: 50, evs, habilidad: 77, ps: 0, psMax: 120, estado: 8 })], cajas: [pokemon({ pid: 0x00C0FF01, especie: 19, gen, naturaleza: 3, habilidad: 51, cual: 0 })] });
+    const antes = analizarPartida(s, id), limpio = m => ({ ...m, pid: 0, clave: '', naturaleza: 0, habilidad: 0, cual: 0, valores: 0 });
     for (const [i, m] of [antes.equipo[0], antes.cajas[0]].entries()) {
       const r = p.naturaleza(DATOS, m.clave, 13), a = ver(p, id), d = [...a.equipo, ...a.cajas].find(x => x.clave === r.clave);
       assert.equal(d.naturaleza, 13); assert.deepEqual(limpio(d), limpio(m)); assert.equal(d.habilidad, m.habilidad); assert.equal(d.variocolor, m.variocolor); if (gen === 5) assert.equal(r.clave, m.clave);
@@ -114,9 +117,9 @@ test('después de un premio, la siguiente partida no parece manipulada', () => {
   assert.notDeepEqual(comparar(analizarPartida(s, 'hgss'), a, { objetos: {}, medallas: 0 }), {});
 });
 
-// Al guardar, el juego escribe en la otra copia solo las cajas que ha tocado él, pero suma todas: las que cambia la web tienen que estar en las dos
+// Al guardar, el juego escribe en la otra copia solo las cajas que ha tocado él, pero suma todas: las que cambia la web tienen que estar en las dos. Los de GBA escriben la partida entera
 const CAJAS = { hgss: [0xF700, 0x40000], bw: [0x400, 0x24000], b2w2: [0x400, 0x26000] };
-for (const id of ['hgss', 'bw', 'b2w2']) for (const segunda of [true, false]) {
+for (const id of Object.keys(CAJAS)) for (const segunda of [true, false]) {
   test(`${id}: las cajas cambiadas quedan ${segunda ? 'en las dos copias' : 'puestas aunque la otra copia esté vacía'}`, () => {
     const gen = PERFILES[id].gen, [ini, salto] = CAJAS[id], yo = pokemon({ pid: 0x00C0FF01, especie: 19, gen }), datos = { equipo: [pokemon({ pid: 0x1234567A, especie: 16, gen })], cajas: [yo] };
     let s = partida(id, datos);

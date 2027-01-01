@@ -2,6 +2,9 @@
 import { ESPECIES, HABILIDADES, NATURALEZAS, OBJETOS, LUGARES4, LUGARES5 } from './datos.js';
 import { OBJETOS_BW } from './datos-bw.js';
 import { LETRAS4 } from './datos-editor.js';
+import { LETRAS3 } from './letras3.js';
+import { LUGARES3 } from './datos-esm.js';
+import { descifrar3, cifrar3, PROPIOS3, ULTIMA3 } from './gen3.js';
 import { JUEGOS } from './juegos/index.js';
 
 // ORDEN[s] = qué bloque (A=0…D=3) hay en cada posición
@@ -20,7 +23,8 @@ export const hex8 = n => (n >>> 0).toString(16).padStart(8, '0');
 
 /** Descifra los 128 bytes centrales. Devuelve 136 bytes en claro o null si no cuadra la suma.
     claro: ya está descifrado y solo falta ordenarlo, como lo deja el juego en memoria mientras lo usa. */
-export function descifrar(b, o, claro = false) {
+export function descifrar(b, o, claro = false, gen = 4) {
+  if (gen === 3) return claro ? null : descifrar3(b, o);
   if (o + TAM_CAJA > b.length) return null;
   const v = new DataView(b.buffer, b.byteOffset + o, TAM_CAJA);
   const pid = v.getUint32(0, true), suma = v.getUint16(6, true);
@@ -49,7 +53,8 @@ export function mezclarDetras(b, pid) {
 
 /** Lo contrario de descifrar: de 136 bytes en claro y ordenados a como van en la partida, con su suma. detras: lo que lleva además uno del equipo
     (nivel, PS…), que va cifrado con el número de personalidad, y pidViejo, con cuál lo está ahora. */
-export function cifrarPokemon(claro, detras = null, pidViejo = 0) {
+export function cifrarPokemon(claro, detras = null, pidViejo = 0, gen = 4) {
+  if (gen === 3) return cifrar3(claro, detras);
   const v = new DataView(claro.buffer, claro.byteOffset, TAM_CAJA), pid = v.getUint32(0, true), orden = ORDEN[barajado(pid)];
   const sal = new Uint8Array(TAM_CAJA + (detras ? detras.length : 0)), w = new DataView(sal.buffer);
   let suma = 0; for (let i = 8; i < TAM_CAJA; i += 2) suma = (suma + v.getUint16(i, true)) & 0xFFFF;
@@ -62,17 +67,26 @@ export function cifrarPokemon(claro, detras = null, pidViejo = 0) {
 
 export const MAX_MOTE = 10;
 /** c: los bytes de uno ya descifrados. */
-export function leerMote(c, g5) {
-  let r = ''; for (let i = 0; i < MAX_MOTE; i++) { const x = c[0x48 + i * 2] | c[0x49 + i * 2] << 8; if (x === 0xFFFF || !x) break; r += g5 ? String.fromCharCode(x) : LETRAS4[x - 0x121] || '\uFFFD'; } return r;
+export function leerMote(c, gen) {
+  let r = ''; for (let i = 0; i < MAX_MOTE; i++) { const x = c[0x48 + i * 2] | c[0x49 + i * 2] << 8; if (x === 0xFFFF || !x && gen !== 3) break; r += gen === 5 ? String.fromCharCode(x) : (gen === 3 ? LETRAS3[x] : LETRAS4[x - 0x121]) || '\uFFFD'; } return r;
 }
 
+const llano = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9♀♂]/g, '');
+/** El mote de uno ya descifrado, o '' si no tiene. En 3.ª generación no hay marca: lo tiene si no se llama como su especie. */
+export function moteDe(c, gen) {
+  const v = new DataView(c.buffer, c.byteOffset); if (gen !== 3) return v.getUint32(0x38, true) >>> 31 ? leerMote(c, gen) : '';
+  const m = leerMote(c, 3); return llano(m) === llano(ESPECIES[v.getUint16(8, true)] || '') ? '' : m;
+}
+
+/** La especie de número más alto de cada generación. */
+export const ULTIMA = { 3: ULTIMA3, 4: 493, 5: 649 };
 /** Lee un Pokémon. conEquipo = lleva detrás nivel y PS (equipo o combate). */
 export function leerPokemon(b, o, gen, conEquipo, claro = false) {
-  const c = descifrar(b, o, claro);
+  const c = descifrar(b, o, claro, gen);
   if (!c) return null;
   const v = new DataView(c.buffer);
   const especie = v.getUint16(8, true);
-  if (especie < 1 || especie > (gen === 5 ? 649 : 493)) return null;
+  if (especie < 1 || especie > ULTIMA[gen]) return null;
   const pid = v.getUint32(0, true), id = v.getUint32(0x0C, true);
   const exp = v.getUint32(0x10, true), idioma = c[0x17];
   if (exp > 1640000 || idioma > 8) return null;
@@ -80,7 +94,8 @@ export function leerPokemon(b, o, gen, conEquipo, claro = false) {
   if (mov < 1 || mov > 700) return null;
   const iv = v.getUint32(0x38, true);
   let lugar = v.getUint16(0x80, true), huevoLugar = v.getUint16(0x7E, true);
-  if (gen === 4) {
+  if (gen === 3) { lugar = v.getUint16(0x46, true); huevoLugar = c[0x84] & 0x7F ? 0 : lugar; }   // los que salen de un huevo tienen 0 como nivel de captura
+  else if (gen === 4) {
     lugar = v.getUint16(0x46, true) || lugar;
     huevoLugar = v.getUint16(0x44, true) || huevoLugar;
   }
@@ -88,7 +103,7 @@ export function leerPokemon(b, o, gen, conEquipo, claro = false) {
     clave: hex8(pid) + '-' + hex8(id),
     especie, pid, id, tid: id & 0xFFFF, sid: id >>> 16,
     objeto: v.getUint16(0x0A, true),
-    exp, ivs: iv & 0x3FFFFFFF, evs: c[0x18] + c[0x19] + c[0x1A] + c[0x1B] + c[0x1C] + c[0x1D], ev: [...c.slice(0x18, 0x1E)], mote: iv >>> 31 ? leerMote(c, gen === 5) : '',
+    exp, ivs: iv & 0x3FFFFFFF, evs: c[0x18] + c[0x19] + c[0x1A] + c[0x1B] + c[0x1C] + c[0x1D], ev: [...c.slice(0x18, 0x1E)], mote: moteDe(c, gen),
     habilidad: c[0x15],
     naturaleza: gen === 5 ? Math.min(c[0x41], 24) : pid % 25,
     esHuevo: !!((iv >>> 30) & 1),
@@ -96,16 +111,22 @@ export function leerPokemon(b, o, gen, conEquipo, claro = false) {
     lugar, nivelCaptura: c[0x84] & 0x7F, gen,
     variocolor: (((pid >>> 16) ^ (pid & 0xFFFF) ^ (id >>> 16) ^ (id & 0xFFFF)) & 0xFFFF) < 8,
     movs: [0, 1, 2, 3].map(i => v.getUint16(0x28 + i * 2, true)), pps: [...c.slice(0x30, 0x34)],
-    nivel: null, ps: null, psMax: null
+    nivel: null, ps: null, psMax: null, ...(gen === 3 && { cual: c[0x42] })
   };
   if (conEquipo) {
-    const f = estadoEquipo(b, o, pid, claro);
+    const f = gen === 3 ? estado3(b, o) : estadoEquipo(b, o, pid, claro);
     if (!f) return null;
     Object.assign(p, f);
   }
   return p;
 }
 
+/** En 3.ª generación va sin cifrar y, después de las marcas de estado, en el mismo orden. */
+function estado3(b, o) {
+  if (o + 100 > b.length) return null;
+  const pal = Array.from({ length: 10 }, (_, i) => b[o + 80 + i * 2] | b[o + 81 + i * 2] << 8), nivel = pal[2] & 0xFF, ps = pal[3], psMax = pal[4];
+  return nivel < 1 || nivel > 100 || psMax < 1 || psMax > 999 || ps > psMax ? null : { nivel, ps, psMax, valores: pal.slice(4), envenenado: !!(pal[0] & 0x88) };
+}
 function estadoEquipo(b, o, pid, claro) {
   if (o + 0x92 > b.length) return null;
   let s = pid;
@@ -123,7 +144,12 @@ export const nombreEspecie = n => ESPECIES[n] || `Pokémon n.º ${n}`;
 export const nombreHabilidad = n => HABILIDADES[n] || `Habilidad n.º ${n}`;
 export const nombreNaturaleza = n => NATURALEZAS[n] || '—';
 /** perfil: el juego, por si alguno llama de otra forma a un lugar. */
-export const nombreLugar = (n, gen, perfil) => (n ? (gen === 5 ? LUGARES5 : LUGARES4)[JUEGOS[perfil]?.lugares?.[n] ?? n] || `Lugar n.º ${n}` : null);
+export const nombreLugar = (n, gen, perfil) => (n ? (gen === 3 ? LUGARES3 : gen === 5 ? LUGARES5 : LUGARES4)[JUEGOS[perfil]?.lugares?.[n] ?? n] || `Lugar n.º ${n}` : null);
 const MO4 = { 426: 'MO07', 427: 'MO08' };   // solo en 4.ª generación; en la lista de nombres vienen vacías
-export const nombreObjeto = n => MO4[n] || OBJETOS[n] || OBJETOS_BW[n] || `Objeto n.º ${n}`;
+// Los de 3.ª generación que no pasaron a la 4.ª, por su número en el juego (gen3.js)
+const OBJETOS3 = Object.fromEntries('121 Carta Naranja|122 Carta Puerto|123 Carta Brillo|124 Carta Imán|125 Carta Madera|126 Carta Ola|127 Carta Imagen|128 Carta Sombra|129 Carta Tropical|130 Carta Sueño|131 Carta Fabulosa|132 Carta Retro|259 Bici Carrera|260 Monedero|261 Buscaobjetos|262 Caña Vieja|263 Caña Buena|264 Supercaña|265 Ticket Barco|266 Pase Concurso|268 Cubo Wailmer|269 Piezas Devon|270 Saco Hollín|271 Llave Sótano|272 Bici Acrobática|273 Tubo Pokécubos|274 Carta|275 Ticket Eón|276 Esfera Roja|277 Esfera Azul|278 Escáner|279 Gafas Aislantes|280 Meteorito|281 Llave Cabina 1|282 Llave Cabina 2|283 Llave Cabina 4|284 Llave Cabina 6|285 Llave Almacén|288 Detector Devon|349 Correo de Oak|350 Poké Flauta|351 Llave Secreta|352 Bono Bici|353 Dientes de Oro|355 Llave Magnética|356 Llave Ascensor|359 Scope Silph|360 Bicicleta|361 Mapa|362 Buscapelea|363 Memorín|364 Tubo MT-MO|365 Saco Bayas|366 Poké Tele|367 Tri-Ticket|368 Iris-Ticket|369 Té|370 Misti-Ticket|371 Ori-Ticket|372 Bote Polvos|373 Rubí|374 Zafiro|375 Signo Magma|376 Mapa Viejo'
+  .split('|').map(x => { const [n, ...t] = x.split(' '); return [PROPIOS3 + +n, t.join(' ')]; }));
+/** El objeto de número más alto de todos los juegos, para recorrerlos: los que no son de un juego no tienen bolsillo en él. */
+export const ULTIMO_OBJETO = 1376;
+export const nombreObjeto = n => OBJETOS3[n] || MO4[n] || OBJETOS[n] || OBJETOS_BW[n] || `Objeto n.º ${n}`;
 export const esBall = n => (n >= 1 && n <= 16) || (n >= 492 && n <= 500) || n === 576;

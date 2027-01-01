@@ -14,6 +14,7 @@ import { deB64 } from './nucleo/cifrado.js';
 import { iconoPokemon, iconoObjeto, iconoMedalla, iconoEntrenador } from './iconos.js';
 import { PERFILES, perfilPorCodigo } from './nucleo/partida.js';
 import { bolsilloDe } from './nucleo/premios.js';
+import { codigoRom, EXTENSIONES } from './nucleo/juegos/index.js';
 import { nombreObjeto } from './nucleo/pk.js';
 import { sabeLeerRom } from './nucleo/rom.js';
 
@@ -218,7 +219,7 @@ function panelRandomizado(j, ran, empezada, recordada) {
       await cargar(); marco(); avisar(`${j.nick} ya tiene su ROM randomizada.`);
     } catch (x) { est.className = 'aviso mal'; est.textContent = x.message; boton.disabled = false; }
   };
-  const archivo = (t, name) => h('label', {}, t, h('input', { type: 'file', name, accept: '.nds', required: true }));
+  const archivo = (t, name) => h('label', {}, t, h('input', { type: 'file', name, accept: EXTENSIONES, required: true }));
   const falta = ran && !ran.archivo;
   return h('section', { class: 'panel' }, h('h2', {}, 'ROM randomizada'),
     ran ? [h('p', { class: 'correo' }, ran.nombre, h('span', { class: 'eti ' + (falta ? 'rojo' : 'verde') }, falta ? 'Falta cargarla otra vez' : 'Cargada')), h('p', { class: 'suave' }, `Parche de ${mb(ran.bytes)}, del ${fecha(ran.momento)}.`)]
@@ -291,7 +292,7 @@ function ajustes() {
   const est = h('p', { class: 'suave', role: 'status' }), sel = h('select', { name: 'perfil' }, h('option', { value: '' }, 'Elige el juego'), Object.entries(PERFILES).map(([k, p]) => h('option', { value: k, selected: cfg.perfil === k }, p.nombre)));
   let rom = null, archivo;
   const elegir = async e => { const f = e.target.files[0]; if (!f) return; est.textContent = 'Calculando la huella de la ROM…';
-    try { const b = await f.arrayBuffer(), c = new TextDecoder().decode(new Uint8Array(b, 12, 4)); rom = { rom_sha256: await huella(b), rom_nombre: f.name }; archivo = f; const p = perfilPorCodigo(c); if (p) sel.value = p;
+    try { const b = await f.arrayBuffer(), c = codigoRom(new Uint8Array(b)); rom = { rom_sha256: await huella(b), rom_nombre: f.name }; archivo = f; const p = perfilPorCodigo(c); if (p) sel.value = p;
       est.textContent = p ? `ROM leída (código ${c}, ${PERFILES[p].nombre}). Pulsa «Guardar ajustes» para usarla.` : `No reconozco el código «${c}». Elige a mano en qué juego está basada.`; } catch (x) { est.textContent = 'No se ha podido leer: ' + x.message; } };
   cuerpo.replaceChildren(h('form', { class: 'panel', onsubmit: async e => { e.preventDefault(); const f = e.target;
     if (rom && !sel.value) return avisar('Elige en qué juego está basada la ROM.', true);
@@ -302,7 +303,7 @@ function ajustes() {
     h('h2', {}, 'Ajustes del locke'),
     h('div', { class: 'campos' }, h('label', {}, 'Título', h('input', { name: 'titulo', value: cfg.titulo, maxLength: 60, required: true })), h('label', {}, 'Vidas de los jugadores nuevos', h('input', { name: 'vidas_iniciales', type: 'number', min: 0, max: 999, value: cfg.vidas_iniciales, required: true }))),
     h('h3', {}, 'ROM del locke'), h('p', {}, cfg.rom_nombre ? ['Ahora se juega con ', h('strong', {}, cfg.rom_nombre), '.'] : 'Aún no hay ninguna elegida.', ' El archivo no se sube: solo se guarda su huella para comprobar que todos usan la misma.'),
-    h('div', { class: 'campos' }, h('label', {}, 'Archivo .nds', h('input', { type: 'file', accept: '.nds', onchange: elegir })), h('label', {}, 'Juego en el que está basada', sel)), est,
+    h('div', { class: 'campos' }, h('label', {}, 'Archivo de la ROM', h('input', { type: 'file', accept: EXTENSIONES, onchange: elegir })), h('label', {}, 'Juego en el que está basada', sel)), est,
     h('h3', {}, 'Reglas'),
     h('div', { class: 'campos' }, h('label', {}, 'Las muertes quitan vida', h('select', { name: 'muertes_desde' }, Array.from({ length: 9 }, (_, n) => h('option', { value: n, selected: (cfg.muertes_desde ?? 1) === n }, n ? `Desde que tienen ${plural(n, 'medalla', 'medallas')}` : 'Desde el principio'))))),
     [['abierto', 'Los jugadores pueden entrar a jugar'], ['turbo', 'Permitir el botón de turbo'], ['ver_pokemon', 'Que los jugadores vean los IV y EV de sus Pokémon mientras juegan'], ['bloquear_sin_vidas', 'No dejar jugar a quien se quede sin vidas'], ['muertes_hasta_liga', 'Al pasarse la liga, las muertes dejan de quitar vida']].map(([k, t]) => h('label', { class: 'marca' }, h('input', { type: 'checkbox', name: k, checked: cfg[k] }), h('span', {}, t))),
@@ -321,7 +322,7 @@ function panelIniciales() {
   return h('form', { class: 'panel', onsubmit: e => { e.preventDefault(); let l; try { l = lista.lee(true); } catch (x) { return avisar(x.message, true); } hacer('admin_config', { objetos_iniciales: l }, 'Objetos iniciales guardados.'); } }, cab, lista.nodos, listaObjetos(objetos, cfg.perfil), h('div', { class: 'fila iniciales' }, h('button', { class: 'principal' }, 'Guardar objetos')));
 }
 function panelExportar() {
-  const est = h('p', { class: 'suave', role: 'status' }), base = h('input', { type: 'file', accept: '.nds' }), campo = h('div', { class: 'campos', hidden: true }, h('label', {}, 'ROM del locke, para incluir las ROM randomizadas', base));
+  const est = h('p', { class: 'suave', role: 'status' }), base = h('input', { type: 'file', accept: EXTENSIONES }), campo = h('div', { class: 'campos', hidden: true }, h('label', {}, 'ROM del locke, para incluir las ROM randomizadas', base));
   // Solo se pide si hay ROM randomizadas y este navegador no recuerda la del locke
   Promise.all([sb.from('randomizados').select('base').limit(1), leerRom()]).then(([{ data }, rom]) => { campo.hidden = !data?.length || rom?.sha === data[0].base; });
   const botones = [], bajar = cuales => async () => {

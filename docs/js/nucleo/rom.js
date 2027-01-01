@@ -1,6 +1,9 @@
 // Lee de la ROM lo que hace falta para que un Pokémon de premio sea válido en ese juego: habilidades, ataques por nivel, PP, crecimiento y nombre.
 // Sale de la ROM y no de una tabla fija porque un hack o un randomizado lo cambian. Sin dependencias: corre en el navegador del administrador.
 import { JUEGOS } from './juegos/index.js';
+import { ULTIMA } from './pk.js';
+import { aInterna } from './gen3.js';
+import { tablas3 } from './rom3.js';
 
 const u16 = (b, o) => b[o] | b[o + 1] << 8;
 const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
@@ -10,7 +13,7 @@ export const TABLAS = Object.fromEntries(Object.entries(JUEGOS).filter(([, j]) =
 /** Cambia al leer más cosas: los datos guardados con otra se vuelven a leer. */
 export const VERSION = 2;
 export const sabeLeerRom = perfil => !!TABLAS[perfil];
-const ULTIMA = { 4: 493, 5: 649 }, DE_MAS = 40;   // detrás de las especies van los huevos y, en Negro 2/Blanco 2, las formas: 687 nombres
+const DE_MAS = 40;   // detrás de las especies van los huevos y, en Negro 2/Blanco 2, las formas: 687 nombres
 
 /** Los archivos de la ROM por su ruta. */
 export function archivos(b) {
@@ -76,6 +79,7 @@ function nombres(textos, gen) {
 /** { v, gen, pp: [por ataque], especies: [por número] }. Cada especie: c crecimiento, s sexo, a amistad, h habilidades, b características base (PS, ataque, defensa, velocidad, at. esp., def. esp.), n [nivel, ataque, …], q nombre en los códigos del juego. */
 export function leerDatosRom(b, perfil) {
   const T = TABLAS[perfil]; if (!T) throw new Error('De ese juego todavía no se pueden leer las habilidades ni los ataques.');
+  if (T.gen === 3) return leerDatosGba(b, T);
   const F = archivos(b), lee = k => narc(F.get(k)), datos = lee(T.especies), nivel = lee(T.nivel), nom = nombres(lee(T.textos), T.gen), g5 = T.gen === 5 ? 2 : 0, especies = [null];
   for (let n = 1; n <= ULTIMA[T.gen]; n++) {
     const d = datos[n], l = nivel[n], porNivel = [];
@@ -89,6 +93,7 @@ export function leerDatosRom(b, perfil) {
 /** { n.º de entrenador: nivel de su Pokémon más alto } de los que se piden. Si uno no cuadra, no sale. */
 export function leerNiveles(b, perfil, numeros) {
   const T = TABLAS[perfil], r = {}; if (!T || !numeros.length) return r;
+  if (T.gen === 3) return nivelesGba(b, numeros);
   const F = archivos(b), quien = narc(F.get(T.entrenadores)), equipos = narc(F.get(T.equipos));
   for (const n of numeros) {
     const e = quien[n], q = equipos[n]; if (!e || !q || e.length < 4) continue;
@@ -96,6 +101,25 @@ export function leerNiveles(b, perfil, numeros) {
     const cuantos = e[3], tam = 8 + (e[0] & 1 ? 8 : 0) + (e[0] & 2 ? 2 : 0); if (!cuantos || cuantos > 6 || q.length < cuantos * tam) continue;
     const niveles = Array.from({ length: cuantos }, (_, i) => u16(q, i * tam + 2));
     if (niveles.every(x => x >= 1 && x <= 100)) r[n] = Math.max(...niveles);
+  }
+  return r;
+}
+
+const ROM = 0x8000000, porNivelDe = (b, o) => { const r = []; for (let x = u16(b, o); x !== 0xFFFF && r.length < 200; x = u16(b, o += 2)) r.push(x >> 9, x & 511); return r; };
+/** En GBA los registros son casi iguales a los de 4.ª generación; cambia dónde están. */
+function leerDatosGba(b, { pp }) {
+  const T = tablas3(b), especies = [null];
+  for (let n = 1; n <= ULTIMA[3]; n++) {
+    const i = aInterna(n), d = b.subarray(T.especies + i * 28, T.especies + i * 28 + 28), q = [...b.subarray(T.nombres + i * 11, T.nombres + i * 11 + 10)], f = q.indexOf(0xFF);
+    especies.push({ c: d[0x13], s: d[0x10], a: d[0x12], h: [d[0x16], d[0x17]].map(h => (h === 77 ? 76 : h)), b: [...d.subarray(0, 6)], n: porNivelDe(b, u32(b, T.nivel + i * 4) - ROM), q: f < 0 ? q : q.slice(0, f) });   // la 77 de 3.ª es la 76 de 4.ª
+  }
+  return { v: VERSION, gen: 3, pp: Array.from({ length: 355 }, (_, i) => b[T.movs + i * 12 + pp]), especies };
+}
+function nivelesGba(b, numeros) {
+  const T = tablas3(b), r = {};
+  for (const n of numeros) {
+    const e = T.entrenadores + n * 40, cuantos = b[e + 32], tam = b[e] & 1 ? 16 : 8, o = u32(b, e + 36) - ROM; if (!cuantos || cuantos > 6 || o < 0 || o + cuantos * tam > b.length) continue;   // con ataques propios ocupan el doble
+    const niveles = Array.from({ length: cuantos }, (_, i) => u16(b, o + i * tam + 2)); if (niveles.every(x => x >= 1 && x <= 100)) r[n] = Math.max(...niveles);
   }
   return r;
 }

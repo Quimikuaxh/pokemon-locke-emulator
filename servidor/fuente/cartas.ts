@@ -3,6 +3,7 @@
 import { abrirPartida, bolsilloDe, fallaPokemon, otraHabilidad, NoSePuede } from '../../docs/js/nucleo/premios.js';
 import { enTexto, expandir, LISTAS } from '../../docs/js/nucleo/listas.js';
 import { VERSION } from '../../docs/js/nucleo/rom.js';
+import { habilidadCon } from '../../docs/js/nucleo/gen3.js';
 import { ganadosEn, importante, nombreEntrenador, premiables } from '../../docs/js/nucleo/entrenadores.js';
 import { NATURALEZAS } from '../../docs/js/nucleo/datos.js';
 import { nombreEspecie, nombreHabilidad, nombreLugar, nombreNaturaleza, nombreObjeto } from '../../docs/js/nucleo/pk.js';
@@ -274,8 +275,8 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
     if (e.tipo === 'pokemon' && e.especies && !e.sorteo) pide('objetivo', 'Pokémon', e.especies.map((n: number) => ({ valor: n, texto: nombreEspecie(n) })));
     if (e.tipo === 'variocolor') await pokemon((m: any) => !m.variocolor, `${VIVO} que no sea ya variocolor.`);
     if (e.tipo === 'habilidad') {
-      const datos = await datosDelJugador(j, await conf()), otra = (m: any) => otraHabilidad(datos, m.especie, m.habilidad);
-      pide('objetivo', 'Pokémon', await susPokemon(j, (m: any) => otra(m) !== null, (m: any) => `, ${nombreHabilidad(m.habilidad)} → ${nombreHabilidad(datos.especies[m.especie].h[otra(m)!])}`), `${VIVO} con otra habilidad posible.`);
+      const datos = await datosDelJugador(j, await conf()), tiene = (m: any) => habilidadCon(datos, m), otra = (m: any) => otraHabilidad(datos, m.especie, tiene(m));
+      pide('objetivo', 'Pokémon', await susPokemon(j, (m: any) => otra(m) !== null, (m: any) => `, ${nombreHabilidad(tiene(m))} → ${nombreHabilidad(datos.especies[m.especie].h[otra(m)!])}`), `${VIVO} con otra habilidad posible.`);
     }
     if (e.tipo === 'naturaleza') {
       pide('objetivo', 'Pokémon', await susPokemon(j, (m: any) => m.naturaleza !== e.naturaleza, (m: any) => `, ${nombreNaturaleza(m.naturaleza)}`), `${VIVO} al que cambiársela.`);
@@ -422,7 +423,7 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
       const m = [...a.equipo, ...a.cajas].find((x: any) => x.clave === objetivo), quien = m && nombreEspecie(m.especie); let r: any, cambio: any;
       if (!m || (e.tipo === 'variocolor' && m.variocolor) || !sirve(m, await susMuertos(j.id))) mal(`Elige un Pokémon de tu partida que siga vivo${e.tipo === 'variocolor' ? ' y no sea ya variocolor' : ''}`);
       if (e.tipo === 'variocolor') { r = p.variocolor(datos, objetivo); cambio = { variocolor: true }; resumen = `Tu ${quien} ahora es variocolor.`; }
-      else if (e.tipo === 'habilidad') { r = p.habilidad(datos, objetivo); cambio = { habilidad: nombreHabilidad(r.habilidad) }; resumen = `Tu ${quien} cambia ${nombreHabilidad(m.habilidad)} por ${cambio.habilidad}.`; }
+      else if (e.tipo === 'habilidad') { r = p.habilidad(datos, objetivo); cambio = { habilidad: nombreHabilidad(r.habilidad) }; resumen = `Tu ${quien} cambia ${nombreHabilidad(habilidadCon(datos, m))} por ${cambio.habilidad}.`; }
       else {
         const nat = e.azar ? Math.floor(alAzar() * 25) : e.naturaleza ?? entero(c.segundo, 0, 24);
         r = p.naturaleza(datos, objetivo, nat); cambio = { naturaleza: nombreNaturaleza(nat) }; resumen = `Tu ${quien} ahora tiene naturaleza ${cambio.naturaleza}.`;
@@ -514,7 +515,7 @@ export function crearCartas({ db, q, Fallo, suceso, uuid, entero, trozos, ultima
     /** Los datos que el navegador del administrador ha leído de una ROM en uso: la del locke o la randomizada de un jugador. */
     async admin_datos_rom(c) {
       const d = c.datos, sha256 = String(c.sha256); if (!/^[0-9a-f]{64}$/.test(sha256)) mal('Huella no válida');
-      if (d?.v !== VERSION || ![4, 5].includes(d.gen) || !Array.isArray(d.pp) || !Array.isArray(d.especies) || d.especies.length < 400 || d.especies.length > 700 || d.especies.some((e: any, i: number) => i && !(e && Array.isArray(e.h) && Array.isArray(e.n) && Array.isArray(e.b) && Array.isArray(e.q))) || JSON.stringify(d).length > 1e6) mal('Datos de la ROM no válidos');
+      if (d?.v !== VERSION || ![3, 4, 5].includes(d.gen) || !Array.isArray(d.pp) || !Array.isArray(d.especies) || d.especies.length < 380 || d.especies.length > 700 || d.especies.some((e: any, i: number) => i && !(e && Array.isArray(e.h) && Array.isArray(e.n) && Array.isArray(e.b) && Array.isArray(e.q))) || JSON.stringify(d).length > 1e6) mal('Datos de la ROM no válidos');
       const cfg = await conf(), usa = cfg.rom_sha256 === sha256 || (await q(db.from('randomizados').select('jugador').eq('sha256', sha256).limit(1))).length; if (!usa) mal('Esa ROM no la usa nadie en este locke');
       await q(db.from('datos_rom').delete().eq('sha256', sha256)); await q(db.from('datos_rom').insert({ sha256, datos: d }));
       const enUso = [cfg.rom_sha256, ...(await q(db.from('randomizados').select('sha256'))).map((r: any) => r.sha256)];

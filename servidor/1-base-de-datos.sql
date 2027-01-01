@@ -5,13 +5,16 @@ create table if not exists public.config (
   id int primary key default 1 check (id = 1),
   titulo text not null default 'XDESEROS',
   vidas_iniciales int not null default 10 check (vidas_iniciales between 0 and 999),
-  perfil text check (perfil in ('dp','pt','hgss','bw','b2w2')),
+  perfil text check (perfil in ('dp','pt','hgss','bw','b2w2','esm')),
   rom_nombre text,
   rom_sha256 text check (rom_sha256 ~ '^[0-9a-f]{64}$'),
   turbo boolean not null default false,
   bloquear_sin_vidas boolean not null default false,
   abierto boolean not null default true
 );
+-- Los juegos: al añadir uno, aquí y arriba
+alter table public.config drop constraint if exists config_perfil_check;
+alter table public.config add constraint config_perfil_check check (perfil in ('dp','pt','hgss','bw','b2w2','esm'));
 -- Las muertes que quitan vida: desde cuántas medallas (0, desde el principio) y si dejan de quitarla al pasarse la liga
 alter table public.config add column if not exists muertes_desde int not null default 1 check (muertes_desde between 0 and 8);
 alter table public.config add column if not exists muertes_hasta_liga boolean not null default true;

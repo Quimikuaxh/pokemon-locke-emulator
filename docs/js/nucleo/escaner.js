@@ -2,6 +2,7 @@
 // No depende de direcciones fijas, así que sirve para cualquier región y para hacks que respeten el formato.
 import { leerPokemon, barajado, TAM_CAJA } from './pk.js';
 import { PERFILES, leerGeneral, tamEquipo } from './partida.js';
+import { mirarRam3, TAM_CAJA3 } from './gen3.js';
 
 export const TAM_RAM = 0x400000;
 
@@ -16,6 +17,7 @@ const SALTO = [0, 1, 2, 3].map(p => {
 
 /** antes: la última partida leída. Si ahora no se puede leer porque el juego está cifrando un Pokémon del equipo, dice si sigue en su sitio (ocupada). */
 export function escanear(ram, idPerfil, antes = null) {
+  if (PERFILES[idPerfil].gen === 3) return escanear3(ram, idPerfil, antes);
   const P = PERFILES[idPerfil], gen = P.gen, max = gen === 5 ? 649 : 493, tam = tamEquipo(gen);
   const w = new Uint16Array(ram.buffer, ram.byteOffset, ram.byteLength >> 1);
   const fin = (ram.length - tam) >> 1;
@@ -62,6 +64,28 @@ export function escanear(ram, idPerfil, antes = null) {
   // El juego deja en memoria las dos copias del cartucho, y en la anterior un Pokémon puede seguir a 0 PS después de revivirlo: lo de dentro no cuenta
   const deOtra = m => copias.some(c => c !== general && m.dir >= c.base + P.equipo && m.dir < c.base + P.equipo + 6 * tam);
   return { general, ocupada, vaciada, mons: general ? mons.filter(m => !deOtra(m)) : mons, rivales: P.rivales && general ? RIVALES[P.rivales](ram, P) : [] };
+}
+
+// Combates de enlace, del Frente Batalla y parecidos: sus rivales llevan otros números
+const SIN_NUMERO = 0x0C3F0902, TUTORIAL = 0x200, CON_COMPANERO = 0x40, ID_COMPANERO = 61226;
+/** En los juegos de GBA se sabe dónde está cada cosa: no hay que buscar por toda la memoria. */
+function escanear3(ram, idPerfil, antes) {
+  const nada = ocupada => ({ general: null, ocupada, vaciada: false, mons: [], rivales: [] }), P = PERFILES[idPerfil], m = mirarRam3(ram, P.memoria); if (!m) return nada(false);
+  const { b, combate, rival } = m, tipo = combate?.tipo || 0; if (tipo & TUTORIAL) return nada(true);   // Blasco enseña a capturar con un equipo prestado
+  const g = leerGeneral(b, 0, idPerfil, true); if (!g.tid && !g.sid && !g.tiempo) return nada(false);
+  if (!g.coherente) return nada(!!antes && g.tid === antes.tid && g.sid === antes.sid);   // el juego estaba usando un Pokémon del equipo
+  g.base = 0;
+  // En un combate con compañero, los tres suyos van en los últimos huecos del equipo del jugador
+  g.equipo = g.equipo.filter((x, i) => x.id !== ID_COMPANERO && !(tipo & CON_COMPANERO && i > 2)); g.numEquipo = g.equipo.length;
+  const mons = g.equipo.map((x, i) => ({ ...x, dir: i }));
+  if (combate) for (let i = 0; i < 6; i++) {
+    const x = leerPokemon(ram, rival + i * 100, 3, true); if (!x) continue;
+    // Aquí el de enfrente lleva ya el lugar donde está. En los demás juegos no, y es lo que lo distingue de uno capturado. En los de entrenador, el número de su dueño es al azar
+    if (tipo & 8 && x.tid === g.tid) x.tid ^= 1;
+    mons.push({ ...x, lugar: 0, dir: 100 + i });
+  }
+  for (let i = 0; i < P.nCajas * 30; i++) { const x = leerPokemon(b, P.cajas + i * TAM_CAJA3, 3, false); if (x) mons.push({ ...x, dir: 1000 + i }); }
+  return { general: g, ocupada: false, vaciada: false, mons, rivales: tipo & SIN_NUMERO ? [] : (combate?.quienes || []).filter(n => n < P.vencidos[1]) };
 }
 
 /** En 5.ª generación, números de los entrenadores del combate en curso. El juego reserva para cada uno un bloque de 0x44 bytes con la

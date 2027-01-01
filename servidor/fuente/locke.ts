@@ -9,6 +9,7 @@ import { crearCartas, PONEN_PARTIDA, deArchivo, enAlgunJuego, limpiarObjetos, li
 import { abrirPartida, seEdita } from '../../docs/js/nucleo/premios.js';
 import { diferencias, emparejar } from '../../docs/js/nucleo/diferencias.js';
 import { VERSION } from '../../docs/js/nucleo/rom.js';
+import { ponerHabilidades } from '../../docs/js/nucleo/gen3.js';
 import { DE_AJUSTES, DE_COFRE, DE_PREMIOS } from '../../docs/js/nucleo/configuracion.js';
 import { crearOverlay } from './overlay.ts';
 import { noCuenta, reglasMuertes } from '../../docs/js/nucleo/muertes.js';
@@ -177,6 +178,8 @@ const TIPOS = new Set(['salvaje', 'captura', 'no_capturado', 'muerte', 'muerto_p
 const FINALES = ['ganado', 'perdido', 'terminado', 'reinicio', 'cierre'];
 const num = (v: any, max = 1e6) => (Number.isInteger(v) && v >= 0 && v <= max ? v : null);
 
+/** Los sucesos de 4.ª generación no la dicen. */
+const generacion = (g: any) => (g === 3 || g === 5 ? g : 4);
 const entrenadores = (d: any): number[] => (Array.isArray(d.entrenadores) ? d.entrenadores : []).map((n: any) => num(n, 2000)).filter((n: any) => n).slice(0, 2);
 async function registrar(jug: any, ses: any, lista: any) {
   if (!Array.isArray(lista) || !lista.length) return;
@@ -185,7 +188,7 @@ async function registrar(jug: any, ses: any, lista: any) {
   const cfg = await q(db.from('config').select('*').single()), perfil = cfg.perfil, reglas = reglasMuertes(cfg);   // los números de entrenador y de lugar son los del juego del locke
   for (const e of lista.slice(0, 100)) {
     if (!e || !TIPOS.has(e.tipo) || !/^[0-9a-f-]{36}$/i.test(e.uid || '')) continue;
-    const d = e.datos || {}, gen = d.gen === 5 ? 5 : 4;
+    const d = e.datos || {}, gen = generacion(d.gen);
     const ruta = nombreLugar(num(d.lugar, 65535) || 0, gen, perfil);
     let datos: any;
     if (d.clave !== undefined) {
@@ -251,7 +254,7 @@ async function ticket(jug: any, c: any) {
   if (abiertos.length >= MAX_TICKETS) throw new Fallo(429, `Ya tienes ${MAX_TICKETS} tickets sin resolver. Espera a que los administradores los miren.`);
   const g = c.juego && typeof c.juego === 'object' ? c.juego : null, navegador = String(c.navegador || '').slice(0, 200);
   let datos: any;
-  if (g) datos = { jugando: true, ruta: nombreLugar(num(g.lugar, 65535) || 0, g.gen === 5 ? 5 : 4, (await q(db.from('config').select('perfil').single())).perfil), medallas: num(g.medallas, 24), tiempo: num(g.tiempo, 4e6), navegador };
+  if (g) datos = { jugando: true, ruta: nombreLugar(num(g.lugar, 65535) || 0, generacion(g.gen), (await q(db.from('config').select('perfil').single())).perfil), medallas: num(g.medallas, 24), tiempo: num(g.tiempo, 4e6), navegador };
   else {
     const p = (await q(db.from('eventos').select('datos').eq('jugador', jug.id).eq('tipo', 'partida_guardada').order('id', { ascending: false }).limit(1)))[0];
     datos = { jugando: false, ruta: jug.ultimo_guardado ? p?.datos.ruta ?? null : null, medallas: jug.medallas, tiempo: jug.tiempo, navegador };
@@ -269,8 +272,15 @@ async function cerrar(jug: any, c: any) {
   return { ok: true };
 }
 
+/** Lo que se leyó de la ROM con la que juega, o null si falta o es de otra versión. */
+async function datosRomDe(jug: any, cfg: any) {
+  const ran = await q(db.from('randomizados').select('sha256').eq('jugador', jug.id).maybeSingle()), datos = (await q(db.from('datos_rom').select('datos').eq('sha256', ran?.sha256 ?? cfg.rom_sha256).maybeSingle()))?.datos;
+  return datos?.v === VERSION ? datos : null;
+}
+
 /** Pone medallas, capturas y muertes públicas al día con lo que hay de verdad en la partida. */
 async function sincronizar(jug: any, sesion: string | null, a: any, { restaurar = false, regalos = [] as string[], origen = 'premio', caidas = !restaurar } = {}) {
+  if (a.gen === 3) ponerHabilidades(await datosRomDe(jug, await q(db.from('config').select('rom_sha256').single())), [...a.equipo, ...a.cajas]);
   const todos = new Map<string, any>();
   for (const m of [...a.equipo, ...a.cajas]) if (!m.esHuevo && !todos.has(m.clave)) todos.set(m.clave, m);
   const previas = new Map<string, any>((await q(db.from('capturas').select('*').eq('jugador', jug.id))).map((x: any) => [x.clave, x]));
@@ -376,8 +386,7 @@ async function editarPartida(jug: any, c: any) {
     const vieja = await descomprimir(await bajar(previa.archivo)), v: any = analizarPartida(vieja, cfg.perfil);
     if (v.valida && (v.tid !== a.tid || v.sid !== a.sid)) mal('Esa partida es de otro entrenador, no de este jugador', 422);
     if (v.valida && seEdita(cfg.perfil)) {
-      const ran = await q(db.from('randomizados').select('sha256').eq('jugador', jug.id).maybeSingle()), datos = (await q(db.from('datos_rom').select('datos').eq('sha256', ran?.sha256 ?? cfg.rom_sha256).maybeSingle()))?.datos;
-      const p = abrirPartida(sav, cfg.perfil, undefined, vieja), usa = datos?.v === VERSION ? datos : null, antes = abrirPartida(vieja, cfg.perfil).foto(usa), ahora = p.foto(usa);
+      const p = abrirPartida(sav, cfg.perfil, undefined, vieja), usa = await datosRomDe(jug, cfg), antes = abrirPartida(vieja, cfg.perfil).foto(usa), ahora = p.foto(usa);
       if (ahora.lista.rotos.length > antes.lista.rotos.length) { const r = ahora.lista.rotos.at(-1); mal(`Hay un Pokémon dañado en ${r.caja ? `la caja ${r.caja}` : 'el equipo'}, hueco ${r.hueco}`, 422); }
       const de = new Set(antes.lista.map((m: any) => m.clave)), a_ = new Set(ahora.lista.map((m: any) => m.clave));
       claves = (Array.isArray(c.claves) ? c.claves : emparejar(antes.lista, ahora.lista)).filter((x: any) => Array.isArray(x) && de.has(x[0]) && !a_.has(x[0]) && a_.has(x[1]) && !de.has(x[1]));

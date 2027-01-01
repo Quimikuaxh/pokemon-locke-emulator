@@ -91,7 +91,7 @@ test('comprobador: desde la consola', () => {
     writeFileSync(join(d, 'mal.nds'), juegoDePrueba()); assert.equal(lanzar(join(d, 'mal.nds')).status, 1); assert.equal(lanzar().status, 2); assert.match(lanzar(d).stdout, /Es una carpeta/);
     const otro = r => { r.set([...'XXXE'].map(c => c.charCodeAt(0)), 12); r.set([0x56, 0xCF], 0x15C); writeFileSync(join(d, 'otro.nds'), r); return lanzar(join(d, 'otro.nds')); };
     const normal = otro(rom()), ampliado = otro(rom({ deMas: 300 })); assert.deepEqual([normal.status, ampliado.status], [1, 1]);
-    assert.match(normal.stdout, /añádelo a POR_CODIGO/); assert.match(ampliado.stdout, /794 especies.*no es compatible/); assert.doesNotMatch(ampliado.stdout, /POR_CODIGO/);
+    assert.match(normal.stdout, /añádelo a la ficha de ese juego/); assert.match(ampliado.stdout, /794 especies.*no es compatible/); assert.doesNotMatch(ampliado.stdout, /a la ficha de ese juego/);
     writeFileSync(join(d, 'Game.ini'), ''); assert.match(lanzar(d).stdout, /RPG Maker/);
   } finally { rmSync(d, { recursive: true }); }
 });

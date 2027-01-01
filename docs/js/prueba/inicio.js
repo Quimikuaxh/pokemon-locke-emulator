@@ -1,6 +1,7 @@
 // Modo prueba: se activa solo cuando js/config.js está vacío. La misma función del servidor corre en el navegador.
 import { createClient, transaccion, borrarTodo } from './falso.js';
 import { perfilPorCodigo } from '../nucleo/partida.js';
+import { codigoRom } from '../nucleo/juegos/index.js';
 import { olvidarRom, olvidarParche } from '../almacen.js';
 import { h } from '../util.js';
 
@@ -13,7 +14,7 @@ let atender, rom;
 window.Deno = { env: { get: k => k === 'SUPABASE_SERVICE_ROLE_KEY' ? 'modo prueba' : '' }, serve: f => { atender = f; } };
 await import('./servidor.js');
 // La primera ROM que se elige queda fijada como la del locke
-document.addEventListener('change', async e => { const f = e.target.type === 'file' && e.target.files[0]; if (f) rom = { nombre: f.name, perfil: perfilPorCodigo(new TextDecoder().decode(await f.slice(12, 16).arrayBuffer())) }; }, true);
+document.addEventListener('change', async e => { const f = e.target.type === 'file' && e.target.files[0]; if (f) rom = { nombre: f.name, perfil: perfilPorCodigo(codigoRom(new Uint8Array(await f.slice(0, 0x200).arrayBuffer()))) }; }, true);
 const real = window.fetch.bind(window);
 window.fetch = async (u, o) => {
   if (!String(u).endsWith('/functions/v1/locke')) return real(u, o);

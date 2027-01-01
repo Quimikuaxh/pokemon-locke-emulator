@@ -1,7 +1,7 @@
 // Lista de objetos con su cantidad, para los premios y para los objetos iniciales.
 import { h } from './util.js';
 import { bolsilloDe } from './nucleo/premios.js';
-import { nombreObjeto } from './nucleo/pk.js';
+import { nombreObjeto, ULTIMO_OBJETO } from './nucleo/pk.js';
 import { deLista, LISTAS } from './nucleo/listas.js';
 
 const nombreLista = l => 'Lista: ' + LISTAS[l].nombre;
@@ -9,7 +9,7 @@ const POR_NOMBRE = new Map(Object.keys(LISTAS).map(l => [nombreLista(l).toLowerC
 
 /** Los que se pueden dar en ese juego: nombre en minúsculas → número. */
 export function objetosDe(perfil) {
-  const r = new Map(); if (perfil) for (let n = 1; n <= 638; n++) if (bolsilloDe(perfil, n) !== null && !/n\.º/.test(nombreObjeto(n))) r.set(nombreObjeto(n).toLowerCase(), n);
+  const r = new Map(); if (perfil) for (let n = 1; n <= ULTIMO_OBJETO; n++) if (bolsilloDe(perfil, n) !== null && !/n\.º/.test(nombreObjeto(n))) r.set(nombreObjeto(n).toLowerCase(), n);
   return r;
 }
 export const listaObjetos = (objetos, perfil) => { const o = [...objetos.values()].map(n => h('option', { value: nombreObjeto(n) })); return [h('datalist', { id: 'lista-objetos' }, o), h('datalist', { id: 'lista-objetos-y-listas' }, Object.keys(LISTAS).filter(l => deLista(l, perfil).length).map(l => h('option', { value: nombreLista(l) })), o.map(x => x.cloneNode()))]; };

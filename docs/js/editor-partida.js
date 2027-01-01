@@ -8,10 +8,11 @@ import { deB64, aB64 } from './nucleo/cifrado.js';
 import { abrirPartida, bolsilloEditable, caracteristicas, enBits, maximoEditable, nombresBolsillos, seEdita, MAX_DINERO } from './nucleo/premios.js';
 import { diferencias, nombreAtaque } from './nucleo/diferencias.js';
 import { analizarPartida, PERFILES } from './nucleo/partida.js';
-import { nombreEspecie, nombreHabilidad, nombreObjeto } from './nucleo/pk.js';
+import { nombreEspecie, nombreHabilidad, nombreObjeto, ULTIMO_OBJETO } from './nucleo/pk.js';
 import { ultimaEspecie } from './nucleo/adaptar.js';
 import { ESPECIES, NATURALEZAS } from './nucleo/datos.js';
 import { ATAQUES } from './nucleo/datos-editor.js';
+import { consolaDe } from './nucleo/juegos/index.js';
 import { VERSION } from './nucleo/rom.js';
 
 const bajarSav = async partida => flujo(deB64((await llamar('admin_descargar', { partida: partida.id })).datos), new DecompressionStream('gzip'));
@@ -43,8 +44,8 @@ export function panelEditar(j, actual, cfg, { abrir, hecho }) {
     h('form', { onsubmit: async e => {
       e.preventDefault(); boton.disabled = true; est.className = 'suave'; est.textContent = 'Comprobando el archivo…';
       try {
-        const f = archivo.files[0]; if (f.size < 0x80000 || f.size > 0x100000) throw new Error('Eso no es una partida de Nintendo DS.');
-        const sav = new Uint8Array(await f.arrayBuffer()).slice(0, 0x80000), a = analizarPartida(sav, cfg.perfil);   // lo que pase de ahí es la ficha de algún emulador
+        const f = archivo.files[0], { partida: tam, nombre } = consolaDe(cfg.perfil); if (f.size < tam || f.size > tam * 2) throw new Error(`Eso no es una partida de ${nombre}.`);
+        const sav = new Uint8Array(await f.arrayBuffer()).slice(0, tam), a = analizarPartida(sav, cfg.perfil);   // lo que pase de ahí es la ficha de algún emulador
         if (!a.valida) throw new Error(`No se puede leer como partida de ${PERFILES[cfg.perfil].nombre}.`);
         if (!confirm(`Se pondrá esta partida a ${j.nick}, con ${plural(a.medallas, 'medalla', 'medallas')} y ${a.equipo.map(m => nombreEspecie(m.especie)).join(', ') || 'el equipo vacío'}. La de ahora queda en «Partidas guardadas». ¿Seguir?`)) { est.textContent = ''; return; }
         est.textContent = 'Guardando…'; if (await enviar(j, actual, sav, { motivo: motivo.value, archivo: true })) return await hecho(`Partida de ${j.nick} cambiada.`);
@@ -72,7 +73,7 @@ export async function abrirEditor(cuerpo, j, actual, cfg, { volver, hecho }) {
 
   const { perfil } = cfg, p = abrirPartida(original, perfil), antes = p.foto(datos), lugar = analizarPartida(original, perfil).lugar || 0, claves = new Map();   // clave de ahora → la que tenía
   const nCajas = PERFILES[perfil].nCajas || 24, nombres = new Set(), objetos = [];
-  for (let n = 1; n <= 638; n++) { const t = nombreObjeto(n), b = bolsilloEditable(perfil, n); if (b !== null && !/n\.º|\(\?\)/.test(t) && !nombres.has(t)) { nombres.add(t); objetos.push({ n, t, nota: nombresBolsillos(perfil)[b] }); } }
+  for (let n = 1; n <= ULTIMO_OBJETO; n++) { const t = nombreObjeto(n), b = bolsilloEditable(perfil, n); if (b !== null && !/n\.º|\(\?\)/.test(t) && !nombres.has(t)) { nombres.add(t); objetos.push({ n, t, nota: nombresBolsillos(perfil)[b] }); } }
   const ataques = ATAQUES.map((t, n) => ({ n, t })).filter(o => o.n && datos?.pp[o.n]), especies = Array.from({ length: ultimaEspecie(perfil) }, (_, i) => ({ n: i + 1, t: ESPECIES[i + 1] }));
 
   /* ── Cambios: aplicarlos, deshacerlos y guardarlos ── */

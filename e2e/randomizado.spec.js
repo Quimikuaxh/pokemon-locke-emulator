@@ -13,7 +13,7 @@ const seccion = page => page.locator('section', { has: page.getByRole('heading',
 async function fijarRom(page) {
   await page.goto('/admin.html');
   await page.getByRole('tab', { name: 'Ajustes' }).click();
-  await page.getByLabel('Archivo .nds').setInputFiles(archivo('base.nds', base));
+  await page.getByLabel('Archivo de la ROM').setInputFiles(archivo('base.nds', base));
   await expect(page.getByText('ROM leída')).toBeVisible();
   await page.getByRole('button', { name: 'Guardar ajustes' }).click();
   await expect(page.getByText('Ajustes guardados.')).toBeVisible();

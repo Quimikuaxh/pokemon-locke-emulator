@@ -1,22 +1,14 @@
 // Un juego de DS mínimo y propio, para probar la página sin ninguna ROM comercial.
-// La pantalla de arriba cambia de color con los botones y la de abajo es fija.
+// También uno de GBA. La pantalla de arriba cambia de color con los botones y la de abajo es fija.
 //   node pruebas/juego-de-prueba.js /ruta/prueba.nds
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { crc16 } from '../docs/js/nucleo/partida.js';
 
-export function juegoDePrueba() {
-  const rom = new Uint8Array(0x100000), v = new DataView(rom.buffer);
-  const texto = (o, t) => [...t].forEach((c, i) => { rom[o + i] = c.charCodeAt(0); });
-
-  // ARM9: instrucciones ya codificadas; `cargar` lee una constante de la tabla del final
-  const cod = [], tabla = [];
-  const cargar = (reg, valor) => { tabla.push([cod.length, reg, valor]); cod.push(0); };
-  for (const [dir, valor] of [
-    [0x04000304, 0x820F],                             // enciende las dos pantallas
-    [0x04000000, 0x10000], [0x04001000, 0x10000],     // solo el color de fondo
-    [0x05000400, 0x7E10]                              // pantalla de abajo
-  ]) { cargar(0, dir); cargar(1, valor); cod.push(0xE5801000); }   // str r1,[r0]
+/** Instrucciones de ARM ya codificadas: escribe cada [dirección, valor] y después cambia el color del fondo con los botones, sin parar. */
+function codigoDe(inicio) {
+  const cod = [], tabla = [], cargar = (reg, valor) => { tabla.push([cod.length, reg, valor]); cod.push(0); };   // cargar lee una constante de la tabla del final
+  for (const [dir, valor] of inicio) { cargar(0, dir); cargar(1, valor); cod.push(0xE5801000); }   // str r1,[r0]
   const bucle = cod.length;
   cargar(0, 0x04000130);
   cod.push(0xE1D010B0, 0xE1E01001, 0xE20110FF, 0xE1A01281, 0xE381101F);   // r1 = botones pulsados << 5 | rojo
@@ -24,6 +16,29 @@ export function juegoDePrueba() {
   cod.push(0xE1C010B0);                               // strh r1,[r0]
   cod.push((0xEA000000 | (bucle - cod.length - 2) & 0xFFFFFF) >>> 0);
   for (const [i, reg, valor] of tabla) { cod[i] = (0xE59F0000 | reg << 12 | (cod.length - i - 2) * 4) >>> 0; cod.push(valor); }
+  return cod;
+}
+
+/** Lo mismo para GBA, con el código de Esmeralda. Deja en su sitio los tres punteros por los que se encuentra la memoria. */
+export function juegoDeGba() {
+  const rom = new Uint8Array(0x100000), v = new DataView(rom.buffer), texto = (o, t) => [...t].forEach((c, i) => { rom[o + i] = c.charCodeAt(0); });
+  v.setUint32(0, 0xEA00002E, true);                   // salta la cabecera
+  texto(0xA0, 'PRUEBA LOCK'); texto(0xAC, 'BPES01'); rom[0xB2] = 0x96;
+  let suma = -0x19; for (let i = 0xA0; i < 0xBD; i++) suma -= rom[i]; rom[0xBD] = suma & 0xFF;
+  codigoDe([[0x04000000, 0], [0x03005D8C, 0x02025A00], [0x03005D90, 0x02025A00 - 0xFAC], [0x03005D94, 0x02025A00 + 0x3E08]]).forEach((x, i) => v.setUint32(0xC0 + i * 4, x, true));
+  texto(0x1000, 'FLASH1M_V103');                      // así sabe el emulador que la partida es de 128 KB
+  return rom;
+}
+
+export function juegoDePrueba() {
+  const rom = new Uint8Array(0x100000), v = new DataView(rom.buffer);
+  const texto = (o, t) => [...t].forEach((c, i) => { rom[o + i] = c.charCodeAt(0); });
+
+  const cod = codigoDe([
+    [0x04000304, 0x820F],                             // enciende las dos pantallas
+    [0x04000000, 0x10000], [0x04001000, 0x10000],     // solo el color de fondo
+    [0x05000400, 0x7E10]                              // pantalla de abajo
+  ]);
   cod.forEach((x, i) => v.setUint32(0x200 + i * 4, x, true));
   v.setUint32(0x1000, 0xEAFFFFFE, true);              // ARM7: se queda en bucle
 

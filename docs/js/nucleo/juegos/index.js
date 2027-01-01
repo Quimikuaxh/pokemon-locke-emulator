@@ -5,12 +5,15 @@
 //                mochila: todos los bolsillos seguidos, en huecos de 4 bytes (objeto y cantidad): dónde empieza y cuántos hay.
 //                liga: marca de haber entrado en el Salón de la Fama (en Negro/Blanco, haber ganado a Ghechis). En 4.ª generación va con los datos del entrenador
 //   rutas        lugar de cada mapa. salvajes: mapas donde salen Pokémon andando. lugares: los que se llaman como otro
+//   salon        cómo empieza la posición en el Salón de la Fama, si tras los créditos el juego vuelve a la hora de ese guardado (rastreador.js)
 //   vencidos     un bit por entrenador al que se ha ganado, por su número: en qué bit empieza y cuántos hay
 //   rivales      cómo se sabe contra quién se lucha (escaner.js). clases: cuántas clases de entrenador hay, en 5.ª generación
 //   entrenadores los importantes: [cargo, nombre, ...números]
-//   medallas     en el orden en que las guarda el juego. primera: qué número lleva la suya en la web, donde van seguidas las de todos los juegos. de: su líder. comparten: líder → medalla, si no es el de la lista
+//   medallas     en el orden en que las guarda el juego. primera: qué número lleva la suya en la web, donde van seguidas las de todos los juegos. de: su líder. comparten: líder → medalla, si no es el de la lista.
+//                En `insignias` va un bit por medalla, en primera + su puesto. Las operaciones de bits de JavaScript dan la vuelta a los 32, así que un juego no puede pasar de 32 ni empezar a mitad de una vuelta y acabar en otra
 //   pasos        los del level cap, en orden y por su número. Van juntos los que se pueden hacer en distinto orden
 //   rom          dónde está cada tabla y, dentro de cada ataque, sus PP
+//                En 3.ª generación las tablas se buscan (rom3.js) y las posiciones de la partida son las del bloque seguido que monta gen3.js
 //   mochila      huecos de cada bolsillo, [primero, cuántos]: los que se dan como premio y los que además se editan. sumas: bloques que se escriben, en 5.ª generación
 // Datos de PKHeX y pret, y de la propia ROM. Los de Negro/Blanco están comprobados jugando a Negro.
 import dp from './dp.js';
@@ -18,4 +21,15 @@ import pt from './pt.js';
 import hgss from './hgss.js';
 import bw from './bw.js';
 import b2w2 from './b2w2.js';
-export const JUEGOS = { dp, pt, hgss, bw, b2w2 };
+import esm from './esm.js';
+export const JUEGOS = { dp, pt, hgss, bw, b2w2, esm };
+
+/** Lo que depende de la consola. codigo: dónde lleva la ROM el suyo. partida: lo que ocupa. xy: si tiene esos botones. */
+const CONSOLAS = {
+  ds: { id: 'ds', nombre: 'Nintendo DS', ext: '.nds', codigo: 0x0C, partida: 0x80000, xy: true },
+  gba: { id: 'gba', nombre: 'Game Boy Advance', ext: '.gba', codigo: 0xAC, partida: 0x20000, xy: false }
+};
+export const consolaDe = perfil => CONSOLAS[JUEGOS[perfil]?.gen === 3 ? 'gba' : 'ds'];
+export const EXTENSIONES = Object.values(CONSOLAS).map(c => c.ext).join();
+/** El código de la ROM, o '' si no es de ninguna consola conocida. La cabecera de GBA lleva siempre 0x96 en el mismo sitio. */
+export function codigoRom(b) { const o = (b[0xB2] === 0x96 && b[3] === 0xEA ? CONSOLAS.gba : CONSOLAS.ds).codigo; return String.fromCharCode(...b.subarray(o, o + 4)); }

@@ -1,5 +1,5 @@
 import { test, expect, jugar, elegirRom, esperarJuego, colorDeArriba, enElJuego, sobra } from './apoyo.js';
-import { juegoDePrueba } from '../pruebas/juego-de-prueba.js';
+import { juegoDeGba, juegoDePrueba } from '../pruebas/juego-de-prueba.js';
 
 test('mantener una flecha llega al juego y no mueve la página @humo', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 600 });
@@ -151,14 +151,14 @@ test('en ordenador no hay botones en pantalla', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Cerrar el juego' })).toBeVisible();
 });
 
-test('el emulador arranca con la partida que se le da y la devuelve igual', async ({ page }) => {
+for (const [consola, rom, tam] of [['ds', juegoDePrueba(), 0x80000], ['gba', juegoDeGba(), 0x20000]]) test(`${consola}: el emulador arranca con la partida que se le da y la devuelve igual`, async ({ page }) => {
   await page.goto('/privacidad.html');
-  const r = await page.evaluate(async rom => {
+  const r = await page.evaluate(async ({ rom, consola, tam }) => {
     const caja = document.createElement('div'); caja.id = 'caja'; caja.style = 'width:256px;height:384px'; document.body.prepend(caja);
-    const partida = new Uint8Array(0x80000).map((_, i) => i * 7 + (i >> 8)), { arrancar } = await import('/js/emulador.js');
-    const j = await arrancar({ contenedor: caja, rom: Uint8Array.from(atob(rom), c => c.charCodeAt(0)), partida });
+    const partida = new Uint8Array(tam).map((_, i) => i * 7 + (i >> 8)), { arrancar } = await import('/js/emulador.js');
+    const j = await arrancar({ contenedor: caja, consola, rom: Uint8Array.from(atob(rom), c => c.charCodeAt(0)), partida });
     for (let i = 0; i < 4; i++) { await new Promise(ok => setTimeout(ok, 500)); j.partida(); }
     const v = j.partida(); return { largo: v.length, igual: v.every((x, i) => x === partida[i]), ram: !!j.ram() };
-  }, Buffer.from(juegoDePrueba()).toString('base64'));
-  expect(r).toEqual({ largo: 0x80000, igual: true, ram: true });   // en el servidor no debe acabar la ficha que añade el emulador
+  }, { rom: Buffer.from(rom).toString('base64'), consola, tam });
+  expect(r).toEqual({ largo: tam, igual: true, ram: true });   // en el servidor no debe acabar la ficha que añade el emulador
 });

@@ -8,6 +8,7 @@ import { leerDibujosCon, prepararDibujo } from './dibujos.js';
 import { faltanDatos, completarDatos } from './randomizado.js';
 import { leerRom } from './almacen.js';
 import { sabeLeerRom } from './nucleo/rom.js';
+import { EXTENSIONES } from './nucleo/juegos/index.js';
 import { nombreObjeto } from './nucleo/pk.js';
 import { premiables } from './nucleo/entrenadores.js';
 import { ESPECIES, NATURALEZAS } from './nucleo/datos.js';
@@ -66,7 +67,7 @@ export async function panelCartas(cuerpo, { cfg, jugadores, hacer, avisar }) {
   marcas.length ? [h('fieldset', { class: 'quien' }, h('legend', {}, 'Para quién'), marcas), todos, h('div', { class: 'campos' }, h('label', {}, 'Qué', h('select', { name: 'que' }, opciones({ cofres: 'Cofres', tiradas: 'Tiradas de ruleta', intercambios: 'Wondertrades' }))), h('label', {}, 'Cuántos a cada uno', h('input', { name: 'cantidad', type: 'number', min: 1, max: 20, value: 1, required: true })), h('button', { class: 'principal' }, 'Dar'))] : h('p', { class: 'suave' }, 'No hay jugadores activos.'));
 
   /* ── Datos de la ROM ── */
-  const falta = faltan.locke || faltan.randomizados.length > 0, est = h('p', { class: 'suave', role: 'status' }), archivo = rom?.sha === cfg.rom_sha256 ? null : h('input', { type: 'file', accept: '.nds', required: true });
+  const falta = faltan.locke || faltan.randomizados.length > 0, est = h('p', { class: 'suave', role: 'status' }), archivo = rom?.sha === cfg.rom_sha256 ? null : h('input', { type: 'file', accept: EXTENSIONES, required: true });
   const leer = h('button', { class: 'principal' }, 'Leer');
   const datos = !cfg.rom_sha256 ? null : !sabeLeerRom(cfg.perfil) ? h('div', { class: 'aviso' }, `En ${PERFILES[cfg.perfil]?.nombre || 'este juego'} solo funcionan los premios de vidas y de rutas, y no hay wondertrade.`)
     : falta && h('form', { class: 'panel', onsubmit: async e => {

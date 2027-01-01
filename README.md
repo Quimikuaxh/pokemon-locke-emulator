@@ -1,6 +1,6 @@
 # XDESEROS · Locke comunitario
 
-Web para jugar un locke de Pokémon (Nintendo DS) desde el navegador, con las partidas guardadas en el servidor, y clasificación y registro solo para administradores.
+Web para jugar un locke de Pokémon (Nintendo DS y Game Boy Advance) desde el navegador, con las partidas guardadas en el servidor, y clasificación y registro solo para administradores.
 
 | Página | Para quién |
 |---|---|
@@ -60,7 +60,7 @@ Guarda con **Commit changes**. Cuando desaparezca la franja de «Modo prueba», 
 
 ### Preparar el locke
 Entra en `admin.html`:
-1. **Ajustes del locke**: elige el archivo `.nds` y las vidas. El archivo no se sube; solo se guarda su huella.
+1. **Ajustes del locke**: elige el archivo de la ROM (`.nds` o `.gba`) y las vidas. El archivo no se sube; solo se guarda su huella.
 2. **Jugadores**: da de alta a cada uno con su nombre, que es el que sale en la clasificación, y su correo de Google. El correo solo lo ven los administradores. Si te equivocas, cámbialo desde su ficha: el anterior deja de servir.
 3. Si se juega con randomizado, en la ficha de cada jugador, **ROM randomizada**: elige la suya, hecha a partir de la ROM del locke.
 
@@ -94,7 +94,8 @@ La web se usa por ediciones: se juega un locke, se termina y el siguiente empiez
   - En Negro 2/Blanco 2, desde la octava medalla hasta la liga el máximo es el de Acromo y Ghechis (52). Solo vale en el modo normal: en el modo Desafío los rivales tienen más nivel del que dice la ROM y el máximo saldría bajo.
   - Se sabe que combate porque gasta PP o pierde vida: puede avisar en pleno combate o al acabar. Ir en el equipo, ganar experiencia con Repartir Experiencia o salir y retirarse sin atacar ni recibir daño no avisa.
   - El jugador lo ve siempre en la esquina superior izquierda del juego: 10 segundos completo, con quién lo marca, y después solo el número (al pulsarlo se despliega). Se despliega solo cada vez que cambia. En un combate enseña el que manda en él, así que contra un líder o en la liga puede cambiar al empezar. Sin máximo no sale.
-  - Solo en HeartGold/SoulSilver, Negro/Blanco, Negro 2/Blanco 2 y sus hacks.
+  - En Esmeralda va líder a líder, y en la liga combate a combate hasta Plubio. Máximo queda fuera.
+  - Solo en HeartGold/SoulSilver, Negro/Blanco, Negro 2/Blanco 2, Esmeralda y sus hacks.
 - **Salvajes**: se apuntan al empezar el combate y, al acabar, si se capturó, se debilitó o se escapó.
 - **Qué captura vale**: la web lo anota para los administradores, no impide capturar.
   - *Primer salvaje de la ruta*, desde que se tienen Poké Balls. Si no se captura, la ruta queda gastada.
@@ -135,7 +136,7 @@ El jugador los ve en la página de jugar, antes de abrir el juego. A tener en cu
 - Los **Pokémon de premio** llegan al PC a nivel 1, con los 4 primeros ataques que su especie aprende por nivel y su primera habilidad, en la ROM de ese jugador. Es así siempre, sin elegirlos, para que valgan también en las randomizadas. Cuentan como los regalos: no gastan ruta, y si mueren quitan vida.
 - **Variocolor**: conserva sexo, naturaleza, habilidad, nivel y ataques. No vale para muertos ni huevos.
 - Los premios quedan en el registro y no hacen saltar los avisos de partida manipulada.
-- Funciona en HeartGold/SoulSilver, Negro/Blanco y Negro 2/Blanco 2. En los demás juegos, solo las cartas de vidas y rutas.
+- Funciona en HeartGold/SoulSilver, Negro/Blanco, Negro 2/Blanco 2 y Esmeralda. En los demás juegos, solo las cartas de vidas y rutas.
 - No se pueden dar objetos clave, cartas del juego ni MO.
 
 ### Qué puede dar una carta
@@ -177,12 +178,12 @@ Si se cambia `casino.m4a` por otra música, hay que poner sus puntos de repetici
 
 **Cómo se consiguen tiradas y wondertrades**: solos al guardar con una medalla nueva, en la cantidad que ponga la administración (0 por defecto), o a mano, como los cofres. Cada medalla se paga una vez, aunque se restaure o se empiece de nuevo; solo vuelve a contar si un administrador reinicia al jugador. Las que ya tenía antes de poner los premios no se pagan.
 
-**Premios por ganar a un entrenador** (pestaña «Premios», solo en HeartGold/SoulSilver, Negro/Blanco y Negro 2/Blanco 2): a cada líder, rival, miembro del Alto Mando, campeón u otro importante se le pueden poner cofres, tiradas o wondertrades. El jugador los recibe al guardar después de ganarle, sumados a los de la medalla. «Solo la primera vez» paga el primer combate ganado; «En cada combate distinto» paga también los siguientes encuentros con el rival y las revanchas, como mucho uno por guardado y sin repetir el mismo combate. Si reinicia sin guardar, no lo cobra. Se sabe a quién ha ganado por la partida (marca de vencido y medalla) y por el registro del combate.
+**Premios por ganar a un entrenador** (pestaña «Premios», solo en HeartGold/SoulSilver, Negro/Blanco, Negro 2/Blanco 2 y Esmeralda): a cada líder, rival, miembro del Alto Mando, campeón u otro importante se le pueden poner cofres, tiradas o wondertrades. El jugador los recibe al guardar después de ganarle, sumados a los de la medalla. «Solo la primera vez» paga el primer combate ganado; «En cada combate distinto» paga también los siguientes encuentros con el rival y las revanchas, como mucho uno por guardado y sin repetir el mismo combate. Si reinicia sin guardar, no lo cobra. Se sabe a quién ha ganado por la partida (marca de vencido y medalla) y por el registro del combate.
 
 ## Cambiar la partida de un jugador
 En la ficha del jugador, **Cambiar su partida**. Lo que se cambia es su partida guardada, no la ROM.
 
-- **Abrir el editor** (HeartGold/SoulSilver y sus parches, Negro/Blanco y Negro 2/Blanco 2): dos pestañas.
+- **Abrir el editor** (HeartGold/SoulSilver y sus parches, Negro/Blanco, Negro 2/Blanco 2 y Esmeralda): dos pestañas.
   - **Pokémon**: el equipo y las cajas en cuadrícula. Se pulsa uno para cambiarlo (nivel, ataques, naturaleza, habilidad, objeto, IV, EV, variocolor, mote y curarlo) o quitarlo, y un hueco con + para añadir otro ahí. Al equipo no se puede añadir. Los huevos solo se pueden quitar.
   - **Mochila y dinero**: «Añadir un objeto» lo pone en su bolsillo, también objetos clave y MO; si ya lo tiene, lleva hasta él. La cantidad se cambia con − y +, o escribiéndola, y ✕ lo quita.
 - **Cada cambio se aplica al momento en el editor, pero no en la partida**: «Deshacer» quita los últimos (hasta 30), y «Revisar y guardar» enseña la lista, deja escribir un motivo y lo guarda.
@@ -198,7 +199,7 @@ Mientras juega, cada jugador tiene el botón **Mis Pokémon**: ve los suyos con 
 - El equipo sale como está en ese momento; las cajas, como estaban al guardar por última vez en el juego.
 - De un huevo no se dice qué lleva dentro.
 - Se quita para todos en **Ajustes del locke > Reglas**. Quien ya esté jugando lo nota al volver a entrar.
-- El nivel y las características de los de las cajas salen de la ROM y solo se saben en HeartGold/SoulSilver, Negro/Blanco y Negro 2/Blanco 2. Los IV y EV se ven en todos los juegos.
+- El nivel y las características de los de las cajas salen de la ROM y solo se saben en HeartGold/SoulSilver, Negro/Blanco, Negro 2/Blanco 2 y Esmeralda. Los IV y EV se ven en todos los juegos.
 
 ## Overlay para OBS
 Cada jugador puede crear el suyo en la página de jugar, en «Overlay para OBS». Le da una dirección propia que enseña los 6 Pokémon de su equipo al día y, si quiere, cada captura y cada muerte cuando pasan. Puede llevar hueco para la cámara o no.
@@ -216,9 +217,9 @@ El jugador escribe a los administradores con «Abrir un ticket», antes de elegi
 Llega a la campanita y queda en el registro. En la pestaña «Tickets» del panel se marca como resuelto o se vuelve a abrir. La web no lleva respuestas: se contesta por fuera. Cada jugador puede tener 5 sin resolver a la vez. Siguen ahí aunque se empiece de cero con un jugador, y se borran al borrarlo o al empezar otro locke.
 
 ## Juegos compatibles
-Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2 y Blanco 2, y los hacks que mantengan el formato original de partida. El registro completo (rutas, objetos, dinero, Poké Balls, medallas y nombres de líderes, rivales y Alto Mando) está hecho para HeartGold/SoulSilver, Negro/Blanco y Negro 2/Blanco 2. Se sabe contra quién se lucha desde que empieza el combate, también si se pierde. En Diamante/Perla y Platino, además de las capturas y las muertes, solo hay rutas, objetos y dinero. En Negro 2/Blanco 2, el rival sale con su nombre oficial, Matís, aunque el jugador le haya puesto otro. Los hacks que añadan especies nuevas no son compatibles.
+Diamante, Perla, Platino, HeartGold, SoulSilver, Negro, Blanco, Negro 2, Blanco 2 y Esmeralda (GBA, solo la española), y los hacks que mantengan el formato original de partida. El registro completo (rutas, objetos, dinero, Poké Balls, medallas y nombres de líderes, rivales y Alto Mando) está hecho para HeartGold/SoulSilver, Negro/Blanco, Negro 2/Blanco 2 y Esmeralda. Se sabe contra quién se lucha desde que empieza el combate, también si se pierde. En Diamante/Perla y Platino, además de las capturas y las muertes, solo hay rutas, objetos y dinero. En Negro 2/Blanco 2, el rival sale con su nombre oficial, Matís, aunque el jugador le haya puesto otro. Los hacks que añadan especies nuevas no son compatibles.
 
-Para saber qué funcionará con una ROM antes de usarla: `node herramientas/comprobar-juego.mjs ROM.nds PARTIDA.sav` (la partida es opcional). Trabaja en el equipo, sin subir nada. Cómo se añade un juego: `.claude/skills/nuevo-juego/SKILL.md`.
+Para saber qué funcionará con una ROM antes de usarla: `node herramientas/comprobar-juego.mjs ROM PARTIDA.sav` (la partida es opcional). Trabaja en el equipo, sin subir nada. Cómo se añade un juego: `.claude/skills/nuevo-juego/SKILL.md`.
 
 Los nombres de los entrenadores de HeartGold/SoulSilver siguen a Sacred Gold: incluyen los combates que añade el hack (Giovanni, Máximo, Cintia, Lira, Eco y más de los ejecutivos). Los números 2 y 3, que en HeartGold sin modificar son del rival, en el hack son reclutas; por eso salen con su número en los dos.
 
@@ -240,13 +241,15 @@ Los nombres de los entrenadores de HeartGold/SoulSilver siguen a Sacred Gold: in
 - Para probar la página a mano sin ROM: `node pruebas/juego-de-prueba.js prueba.nds` y elegir ese archivo en modo prueba. `__xd.avisar({ titulo: 'Hola' })` en la consola enseña una ventanita.
 - `python3 herramientas/generar-datos.py CARPETA` (la que contiene los repositorios `PKHeX`, `pokeplatinum` y `pokeheartgold`): regenera `docs/js/nucleo/datos.js` y `datos-editor.js` (nombres de ataques y alfabeto de 4.ª generación).
 - `python3 herramientas/generar-datos-bw.py NEGRO.nds NEGRO2.nds`: regenera `docs/js/nucleo/datos-bw.js` (rutas, zonas con salvajes y objetos) con dos ROM españolas sin randomizar, una de Negro o Blanco y otra de Negro 2 o Blanco 2, y escribe por pantalla los números de los entrenadores importantes, que van a mano en la ficha de cada juego (`docs/js/nucleo/juegos/`).
+- `node herramientas/generar-datos-esmeralda.mjs ESMERALDA.gba`: regenera `docs/js/nucleo/datos-esm.js` (especies, habilidades, bolsillos, mapas y zonas con salvajes) con la ROM española sin randomizar.
+- `python3 herramientas/sacar-retratos-gba.py`: saca de una ROM de GBA los retratos de los entrenadores, para `generar-iconos.py`.
 - `node herramientas/generar-premios.mjs HEARTGOLD.nds NEGRO.nds NEGRO2.nds`: regenera `docs/js/nucleo/datos-premios.js`, con el bolsillo de la mochila en el que va cada objeto.
 - `node herramientas/generar-lineas.mjs CARPETA`: regenera `docs/js/nucleo/lineas.js` (líneas evolutivas) con el paquete `@pkmn/dex` de una carpeta que lo tenga instalado.
 - `herramientas/nucleo/compilar.sh CARPETA`: vuelve a compilar el núcleo DeSmuME de `docs/emulador/cores` (con Docker, unos 5 GB y unos minutos). Lleva fijadas las versiones del código y del compilador. Después hay que probar con una ROM real guardar, continuar y el registro.
 - `npm install && npm run construir`: regenera los ficheros generados. Hay que lanzarlo **después de tocar cualquier script o estilo de `docs/`**, porque también pone en las páginas la versión de cada archivo (`?v=…`). Sin ella, tras publicar, el navegador puede mezclar archivos viejos y nuevos durante 10 minutos y dejar la página en «Cargando…». `npm test` falla si las versiones no están al día. La web y la función se publican a la vez: si solo se actualiza una, no se puede entrar a jugar.
 
 ## Licencia y créditos
-GPL-3.0. Emulación: EmulatorJS 4.2.3, RetroArch (GPL-3.0) y DeSmuME (GPL-2.0); el código exacto del núcleo está en `herramientas/nucleo/compilar.sh`. Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Diseño de las cartas: «Cartas Stream», de Ignacio Pérez López. Líneas evolutivas: @pkmn/dex (MIT). Tipografía: réplica de la de Diamante y Perla, de hexparrot/pokemon-assets (MIT). Iconos de Pokémon y retratos de entrenadores: Pokémon Showdown. Iconos de objetos y medallas: PokeAPI. Música y premio de la ruleta: Pokémon Rojo Fuego y Verde Hoja (Nintendo, Creatures Inc. y GAME FREAK inc.), del Super Music Collection alojado en Internet Archive.
+GPL-3.0. Emulación: EmulatorJS 4.2.3, RetroArch (GPL-3.0), DeSmuME (GPL-2.0) y mGBA (MPL-2.0), este sin cambios; el código exacto del núcleo está en `herramientas/nucleo/compilar.sh`. Formato de partidas y textos en español: PKHeX. Tablas de mapas: proyectos pret. Diseño de las cartas: «Cartas Stream», de Ignacio Pérez López. Líneas evolutivas: @pkmn/dex (MIT). Tipografía: réplica de la de Diamante y Perla, de hexparrot/pokemon-assets (MIT). Iconos de Pokémon y retratos de entrenadores: Pokémon Showdown. Iconos de objetos y medallas: PokeAPI. Música y premio de la ruleta: Pokémon Rojo Fuego y Verde Hoja (Nintendo, Creatures Inc. y GAME FREAK inc.), del Super Music Collection alojado en Internet Archive.
 
 ---
 **Ignacio Pérez López**

@@ -5,7 +5,7 @@ const LIDER = 'Líder', ALTO = 'Alto Mando', PLASMA = 'del Equipo Plasma', EVENT
 export default {
   nombre: 'Negro 2 / Blanco 2', gen: 5, codigos: ['IRE', 'IRD'],
   partida: { ranura: 0x26000, sumas: 0x25F00, sumasTam: 0x94, ent: 0x19400, equipo: 0x18E08, cajasDe: 0x400, medallas: 0x21104, medallasMax: 8, mapa: 0x19504, pasos: 0x1957C, dinero: 0x21100, mochila: [0x18400, 614], liga: EVENTOS + 2400 },
-  rutas: MAPAS_B2W2, salvajes: SALVAJES_B2W2, lugares: null,
+  rutas: MAPAS_B2W2, salvajes: SALVAJES_B2W2, lugares: null, salon: null,
   // 1520: la función que en Negro suma 1420, y comprobado ganando a una entrenadora de la Ruta 20
   vencidos: [EVENTOS + 1520, 814], rivales: 'gen5', clases: 236,
   // Sacados de la ROM con herramientas/generar-datos-bw.py. Los dos juegos llevan los mismos. Los números del 764 al 780 son del modo Desafío.
@@ -23,5 +23,5 @@ export default {
   pasos: [[156], [157], [154], [153], [158], [155], [159], [160], [344, 345], [38, 39, 40, 41], [341]],
   rom: { especies: 'a/0/1/6', movs: 'a/0/2/1', pp: 5, nivel: 'a/0/1/8', textos: 'a/0/0/2', entrenadores: 'a/0/9/1', equipos: 'a/0/9/2' },
   mochila: { bolsillos: BOLSILLOS5B, premios: { 0: [0, 310], 2: [393, 109], 1: [502, 48], 3: [550, 64] }, editor: { 4: [310, 83] },
-    nombres: { 0: 'Objetos', 1: 'Medicinas', 2: 'MT y MO', 3: 'Bayas', 4: 'Objetos clave' }, clave: 4, mt: 2, maxMt: 1, mo: [420, 425], sinMo: [426, 427], sumas: [[25, 0x18400, 0x9EC], [26, 0x18E00, 0x534], [52, 0x21100, 0xF0]] }
+    nombres: { 0: 'Objetos', 1: 'Medicinas', 2: 'MT y MO', 3: 'Bayas', 4: 'Objetos clave' }, clave: 4, mt: 2, maxMt: 1, max: 999, mo: [420, 425], sinMo: [426, 427], sumas: [[25, 0x18400, 0x9EC], [26, 0x18E00, 0x534], [52, 0x21100, 0xF0]] }
 };

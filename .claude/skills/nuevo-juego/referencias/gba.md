@@ -1,23 +1,51 @@
 # Juegos de GBA (3.ª generación)
 
-**Viable**, y la plataforma más fácil después de DS: el emulador es ligero, las partidas son pequeñas y hay decompilaciones completas. Es una generación nueva: el lector de partidas, el de memoria y el de la ROM se escriben desde cero. El rastreador, el servidor, los premios, las cartas y el panel se aprovechan.
+**Viable**, y la plataforma más fácil después de DS: el emulador es ligero, las partidas son pequeñas y hay decompilaciones completas. Esmeralda española (`BPES`) está hecha, con todas las funciones. Rojo Fuego y Verde Hoja, sin probar. Lo que no lleve «comprobado» sale de la documentación de pret y PKHeX y hay que verificarlo.
 
-No está probado nada en este proyecto. Lo que sigue sale de la documentación de pret y PKHeX y hay que verificarlo al empezar.
+## Comprobado con Esmeralda
 
-## Primero, la prueba que decide
+En Chromium de escritorio, con EmulatorJS 4.2.3 y su núcleo `mgba` sin cambios (1 MB):
 
-Una tarde, antes de comprometerse: arrancar la ROM con el núcleo `mgba` de EmulatorJS, guardar, cerrar y continuar; encontrar en su memoria los 256 KB de RAM de la consola; y leer el equipo.
+- **Velocidad**: 60 fotogramas por segundo, y unos 300 con turbo sin límite. No hace falta compilar un núcleo propio, al revés que en DS.
+- **Partida**: `/data/saves/mGBA/<nombre>.srm`, 131.072 bytes y sin ficha al final. Se deja puesta antes de encender y el juego la continúa. Tras guardar, `saveSaveFiles()` la saca al día. Solo está escrita la copia usada: la otra queda vacía hasta el segundo guardado.
+- **Memoria**: los 256 KB de EWRAM (`0x02000000`) van seguidos de los 32 KB de IWRAM (`0x03000000`). Se localizan buscando los tres punteros a la partida, que van juntos en `0x03005D8C`: `gSaveBlock1Ptr`, `gSaveBlock2Ptr` y `gPokemonStoragePtr`. Entre ellos hay siempre la misma distancia (el primero menos el segundo, `0xFAC`; el tercero menos el primero, `0x3E08`) y en toda la memoria del emulador solo cuadra un sitio. No vale buscar la cabecera del juego, como en DS.
+- **Los punteros cambian** al continuar una partida: se leen cada vez, no se guardan.
+- **Equipo** en `0x020244EC` y rival en `0x02024744`, como en la versión americana. Especie, nivel, PS, ataques y PP coinciden con la pantalla durante el combate. Durante el combate hay otra copia de los dos equipos, tal como estaban al empezar: se leen las direcciones, no se busca por toda la memoria.
+- **Posición y mapa** al principio de `SaveBlock1`: x, y, grupo y número de mapa.
+- **Escribir**: cambiados dinero, nivel del equipo y objetos con la clave de `SaveBlock2 + 0xAC` y la suma de la sección, el juego carga la partida y lo enseña bien.
 
-## Qué cambia respecto a DS
+Trampa: si a EmulatorJS le falta un fichero en local, lo baja de su CDN sin avisar. Con `options` vacío en `reports/mgba.json` pide la variante `legacy` aunque haya WebGL 2. Van las dos variantes en `docs/emulador/cores` y `defaultWebGL2: true` en el informe, como con DeSmuME.
 
-- **Emulador**: `emulador.js` da por hecho DeSmuME: ruta y ficha de la partida, `buscarRam`, turbo y pantalla táctil. Separar lo común de lo de cada núcleo. La pantalla es una sola y horizontal: revisar la página de juego, los mandos táctiles y el overlay.
-- **Tamaños**: la partida ocupa 128 KB. El código compara con `0x80000` en `jugar.js`, `editor-partida.js`, `partida.js` y el comprobador: pasa a ser un dato del perfil. También la extensión `.nds`.
-- **Partida**: dos copias de 14 secciones de 4 KB, que rotan de sitio en cada guardado. Cada una lleva su número, su suma y el contador. Las cajas ocupan varias secciones seguidas.
-- **Pokémon**: 80 bytes en la caja y 100 en el equipo, con cuatro bloques ordenados según el número de personalidad y cifrados con él y el identificador del entrenador.
-- **Especies**: el juego usa una numeración interna distinta de la nacional a partir de la 252. Convertir al leer y al escribir.
-- **Memoria**: en Rojo Fuego/Verde Hoja y Esmeralda la partida cambia de dirección durante el juego y se llega a ella por un puntero. El dinero y las cantidades de objetos van cifrados con una clave de la propia partida.
-- **Habilidad**: un bit que elige entre las dos de la especie. No hay habilidad oculta.
-- **Textos**: alfabeto propio, distinto del de 4.ª.
+En WebKit y con el tamaño de un móvil también arranca, continúa y guarda. Falta un móvil de verdad.
+
+En móvil, este núcleo pega la imagen arriba y no hace caso a `video_top_portrait_viewport` ni a `video_viewport_bias_y`: se centra con CSS (`.consola.apaisada`).
+
+Los interiores pequeños, como un Centro Pokémon, salen con el borde negro: lo pinta el juego, no es un fallo de proporción.
+
+## Cómo está hecho
+
+La 3.ª generación se convierte en la frontera: al leer pasa a la numeración y la forma que ya usa la web, y al escribir se deshace. Se descartó tratar la 3.ª en cada fichero, porque habría que repetir la excepción en el rastreador, los premios, el editor y el servidor.
+
+| Qué | Dónde |
+|---|---|
+| Cifrado, Pokémon de 80 y 100 bytes, secciones de la partida, números de especies y objetos, memoria | `gen3.js` |
+| Tablas de la ROM y textos | `rom3.js`, `letras3.js` |
+| Lo de cada juego | Su ficha y su `datos-*.js` |
+| Núcleo, tamaño de la partida, botones | `NUCLEOS` en `emulador.js` y `consolaDe` en `juegos/index.js` |
+
+- **Objetos**: los que solo existen en GBA llevan 1000 o más. Al añadir un tramo de la tabla, `comprobar-juego.mjs` no ve un nombre cambiado si los dos existen: las seis bayas de los concursos (168 a 174) no siguen el orden de 4.ª. Comparar la lista entera con los nombres de la ROM.
+- **Habilidad**: el Pokémon guarda solo cuál de las dos tiene; cuál es depende de su ROM. Con una randomizada hay que pasar siempre por `habilidadCon`.
+- **Mote**: sin mote lleva el nombre de la especie en mayúsculas. La letra 0 es el espacio, no el final.
+- **Medallas**: las de Hoenn empiezan en la 32 (`primera`). Los desplazamientos de JavaScript dan la vuelta en 32: `insignias` lleva solo las del juego.
+- **Los rivales del Frente Batalla** usan otra numeración: esos combates no llevan entrenador.
+- **El combate en el que Blasco aprende a capturar** se juega con un equipo prestado: no se registra.
+
+## Otro juego de GBA
+
+1. Copiar la ficha de Esmeralda. En Rojo Fuego/Verde Hoja cambian las posiciones de la partida, los punteros de memoria, la distancia entre ellos y los números de entrenador.
+2. Sacar sus datos con una copia adaptada de `generar-datos-esmeralda.mjs`.
+3. Retratos: `sacar-retratos-gba.py`. La tabla buena tiene 93 entradas de 0x800 o 0x1000 bytes; otras parecidas son de Pokémon. Después, `generar-iconos.py`.
+4. Comprobar en el juego que las direcciones del combate cuadran: cambian con el idioma.
 
 ## Fuentes
 

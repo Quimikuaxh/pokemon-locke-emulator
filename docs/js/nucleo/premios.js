@@ -1,7 +1,9 @@
 // Escribe en una partida guardada: los premios (objetos, dinero, un Pokémon en una caja, convertir uno en variocolor…) y lo que cambia un administrador en el editor.
 // Los premios los escribe el servidor, con el juego cerrado; el editor, el navegador del administrador, y el servidor lo comprueba. Trabaja sobre una copia y recalcula las sumas de control; quien llama vuelve a analizar el resultado.
-import { PERFILES, crc16, ubicar, tamEquipo, sumas5 } from './partida.js';
-import { cifrarPokemon, descifrar, leerMote, mezclarDetras, hex8, MAX_MOTE, TAM_CAJA } from './pk.js';
+import { PERFILES, crc16, ubicar, tamCaja as tamHueco, tamEquipo, sumas5 } from './partida.js';
+import { cifrarPokemon as cifrarDe, descifrar as descifrarDe, moteDe, mezclarDetras as mezclarDe, hex8, MAX_MOTE, TAM_CAJA as TAM_CLARO, ULTIMA } from './pk.js';
+import { juntar3, repartir3 } from './gen3.js';
+import { LETRAS3 } from './letras3.js';
 import { JUEGOS } from './juegos/index.js';
 import { ATAQUES, LETRAS4 } from './datos-editor.js';
 
@@ -25,7 +27,7 @@ export function bolsilloDe(perfil, objeto) {
   const M = MOCHILA[perfil]; if (!M || esMo(M, objeto)) return null;
   const p = bolsillo(M, objeto); return p !== undefined && M.premios[p] ? +p : null;
 }
-export const maximoDe = (perfil, objeto) => (MOCHILA[perfil] && bolsilloDe(perfil, objeto) === MOCHILA[perfil].mt ? MOCHILA[perfil].maxMt : 999);
+export const maximoDe = (perfil, objeto) => { const M = MOCHILA[perfil]; return !M ? 999 : bolsilloDe(perfil, objeto) === M.mt ? M.maxMt : M.max; };
 
 /** En qué bolsillo va cualquier objeto, también los clave y las MO, o null si no existe en ese juego. */
 export function bolsilloEditable(perfil, objeto) {
@@ -36,7 +38,9 @@ export const maximoEditable = (perfil, objeto) => (bolsilloEditable(perfil, obje
 export const seEdita = perfil => !!MOCHILA[perfil];
 
 /** Los códigos de un mote en ese juego, o null si lleva algo que no se puede escribir. */
-function codigosDe(texto, g5) {
+function codigosDe(texto, gen) {
+  if (gen === 3) { const r = [...texto].map(l => (l === '\uFFFD' ? -1 : LETRAS3.indexOf(l === "'" ? '’' : l))); return r.includes(-1) ? null : r; }
+  const g5 = gen === 5;
   const r = [...texto].map(l => { if (l.length > 1) return -1; if (g5) return l.charCodeAt(0) < 32 ? -1 : l.charCodeAt(0); const i = l === '\uFFFD' ? -1 : LETRAS4.indexOf(l === '’' ? "'" : l); return i < 0 ? -1 : 0x121 + i; });
   return r.includes(-1) ? null : r;
 }
@@ -106,12 +110,14 @@ const alAzar = () => crypto.getRandomValues(new Uint32Array(1))[0];
 export function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
   const P = PERFILES[perfil], H = MOCHILA[perfil]?.premios;
   if (!H) throw new NoSePuede('En este juego todavía no se pueden dar premios.');
-  const donde = ubicar(original, perfil); if (donde.motivo) throw new NoSePuede('La partida guardada no se puede leer.');
-  const b = original.slice(), { base, cajas } = donde, g5 = P.gen === 5, t = base + P.ent;
-  const oDinero = g5 ? base + P.dinero : t + 0x14, mochila = base + P.mochila[0], tamCaja = g5 ? 0x1000 : P.cajaTam;
-  const id = u32(b, t + (g5 ? 0x14 : 0x10)), hueco = i => cajas + (i / 30 | 0) * tamCaja + (i % 30) * TAM_CAJA, nHuecos = (P.nCajas || 24) * 30;
+  // En GBA se trabaja sobre el bloque seguido que monta gen3.js, y al cerrar se reparte otra vez en sus secciones
+  const g3 = P.gen === 3, g5 = P.gen === 5, junta = g3 && juntar3(original), donde = g3 ? { base: 0, cajas: P.cajas, motivo: junta.motivo } : ubicar(original, perfil); if (donde.motivo) throw new NoSePuede('La partida guardada no se puede leer.');
+  const b = g3 ? junta.b : original.slice(), { base, cajas } = donde, t = base + P.ent, TAM_CAJA = tamHueco(P.gen), ID = g3 ? 0x0A : g5 ? 0x14 : 0x10;
+  const descifrar = (b, o) => descifrarDe(b, o, false, P.gen), cifrarPokemon = (c, detras, viejo) => cifrarDe(c, detras, viejo, P.gen), mezclarDetras = (d, pid) => (g3 ? d.slice() : mezclarDe(d, pid));
+  const oDinero = P.dinero ? base + P.dinero : t + 0x14, mochila = base + P.mochila[0], tamCaja = g5 ? 0x1000 : P.cajaTam;
+  const id = u32(b, t + ID), hueco = i => cajas + (i / 30 | 0) * tamCaja + (i % 30) * TAM_CAJA, nHuecos = (P.nCajas || 24) * 30;
   const equipo = i => base + P.equipo + i * tamEquipo(P.gen), cuantos = () => Math.min(6, b[base + P.equipo - 4]);
-  const antes = anterior?.length === original.length && ubicar(anterior, perfil).base === base ? anterior : original;
+  const antes = !g3 && anterior?.length === original.length && ubicar(anterior, perfil).base === base ? anterior : original;
 
   function sumas() {
     if (!g5) {
@@ -143,26 +149,29 @@ export function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
     else p16(b, finAlm - 2, crc16(b, finAlm - P.almTam, finAlm - P.pie));
   }
 
+  /** Idioma, juego, nombre y sexo del entrenador, para uno nuevo. En GBA la partida no dice el idioma: el de sus Pokémon, y si no el español. */
+  function firmar(c) {
+    if (g3) { c[0x17] = Array.from({ length: cuantos() }, (_, i) => descifrar(b, equipo(i))?.[0x17]).find(Boolean) || 7; for (let i = 0; i < 8; i++) p16(c, 0x68 + i * 2, b[t + i]); return b[t + 8] & 1; }
+    c[0x17] = b[t + (g5 ? 0x1E : 0x19)]; c[0x5F] = b[t + (g5 ? 0x1F : 0x1C)]; c.set(b.subarray(t + (g5 ? 4 : 0), t + (g5 ? 20 : 16)), 0x68); return b[t + (g5 ? 0x21 : 0x18)] & 1;
+  }
   /** Los 136 bytes de uno nuevo de este entrenador. m: ver `pokemon`. */
   function crear(datos, m, lugar, dia) {
     const falla = fallaPokemon(datos, m); if (falla) throw new NoSePuede(falla);
     const e = datos.especies[m.especie], nat = m.naturaleza ?? azar() % 25;
     // En 4.ª generación naturaleza y habilidad salen del número de personalidad; en 5.ª la naturaleza va aparte y la habilidad es otro bit
     const pid = buscarPid(id, !!m.variocolor, p => (!m.sexo || sexoDe(e.s, p) === m.sexo) && (g5 || p % 25 === nat) && (g5 ? p >>> 16 & 1 : p & 1) === (e.h[0] ? 0 : 1), azar);
-    const c = new Uint8Array(TAM_CAJA), ataques = primerosAtaques(datos, m.especie), sexo = sexoDe(e.s, pid);
+    const c = new Uint8Array(TAM_CLARO), ataques = primerosAtaques(datos, m.especie), sexo = sexoDe(e.s, pid);
     p32(c, 0, pid); p16(c, 8, m.especie); p16(c, 0x0A, m.objeto || 0); p32(c, 0x0C, id); p32(c, 0x10, experiencia(e.c, m.nivel));
-    c[0x14] = e.a; c[0x15] = primeraHabilidad(datos, m.especie); c[0x17] = b[t + (g5 ? 0x1E : 0x19)];
+    c[0x14] = e.a; c[0x15] = primeraHabilidad(datos, m.especie); const sexoSuyo = firmar(c);
     ataques.forEach((a, i) => { p16(c, 0x28 + i * 2, a); c[0x30 + i] = datos.pp[a]; });
     p32(c, 0x38, Array.from({ length: 6 }, (_, i) => m.ivs?.[i] ?? azar() & 31).reduce((r, v, i) => r | v << i * 5, 0) >>> 0);
     c[0x40] = sexo === 'h' ? 2 : sexo === null ? 4 : 0;
     if (g5) c[0x41] = nat;
     // El nombre va como lo escribe la ROM, acabado en 0xFFFF
     for (let i = 0; i < 11; i++) p16(c, 0x48 + i * 2, i < e.q.length && i < 10 ? e.q[i] : 0xFFFF);
-    c[0x5F] = b[t + (g5 ? 0x1F : 0x1C)];
-    c.set(b.subarray(t + (g5 ? 4 : 0), t + (g5 ? 20 : 16)), 0x68);
     c.set([dia.getUTCFullYear() - 2000, dia.getUTCMonth() + 1, dia.getUTCDate()], 0x7B);
     if (g5) p16(c, 0x80, lugar); else { p16(c, 0x46, lugar); p16(c, 0x80, lugar > 111 ? 3002 : lugar); }   // Diamante y Perla no conocen los lugares nuevos: «Lugar lejano»
-    c[0x83] = 4; c[0x84] = m.nivel | (b[t + (g5 ? 0x21 : 0x18)] & 1) << 7;
+    c[0x83] = 4; c[0x84] = m.nivel | sexoSuyo << 7;
     return c;
   }
   /** Dónde está uno del jugador: { o, tam, c en claro }. Lo que lleva detrás solo lo tienen los del equipo. */
@@ -178,28 +187,31 @@ export function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
   function rehacer(datos, clave, { vario, nat, cual }) {
     const { o, tam, c } = buscar(clave), viejo = u32(c, 0), suyo = u32(c, 0x0C), especie = u16(c, 8), s = datos.especies[especie]?.s, bit = p => (g5 ? p >>> 16 & 1 : p & 1);
     if (u32(c, 0x38) >>> 30 & 1) throw new NoSePuede('Los huevos no se pueden cambiar.');
+    const letra = p => (p >>> 18 & 0xC0 | p >>> 12 & 0x30 | p >>> 6 & 0xC | p & 3) % 28;   // en 3.ª generación, qué letra es un Unown
     const gusano = p => (p >>> 16) % 10 < 5;   // de esto depende en qué evoluciona Wurmple
     const suNat = nat ?? (g5 ? c[0x41] : viejo % 25), suBit = cual === undefined || cual === 2 ? bit(viejo) : cual, color = vario ?? esVario(viejo, suyo);
-    const vale = p => (g5 || p % 25 === suNat) && bit(p) === suBit && sexoDe(s, p) === sexoDe(s, viejo) && (especie !== 265 || gusano(p) === gusano(viejo));
+    const vale = p => (g5 || p % 25 === suNat) && bit(p) === suBit && sexoDe(s, p) === sexoDe(s, viejo) && (especie !== 265 || gusano(p) === gusano(viejo)) && (!g3 || especie !== 201 || letra(p) === letra(viejo));
     if (color !== esVario(viejo, suyo) || !vale(viejo)) p32(c, 0, buscarPid(suyo, color, vale, azar));
     if (g5) c[0x41] = suNat;
-    if (cual !== undefined) { c[0x15] = datos.especies[especie].h[cual]; if (g5) c[0x42] = c[0x42] & ~1 | (cual === 2 ? 1 : 0); }   // la 2 es la oculta
+    if (cual !== undefined) { c[0x15] = datos.especies[especie].h[cual]; if (g5) c[0x42] = c[0x42] & ~1 | (cual === 2 ? 1 : 0); if (g3) c[0x42] = cual; }   // la 2 es la oculta
     let detras = b.slice(o + TAM_CAJA, o + tam);
     if (nat !== undefined && detras.length) {
       const d = mezclarDetras(detras, viejo); caracteristicas(datos.especies[especie].b, u32(c, 0x38), d[4], suNat, c.subarray(0x18, 0x1E)).slice(1).forEach((x, i) => p16(d, 10 + i * 2, x));
       detras = mezclarDetras(d, viejo);
     }
     b.set(cifrarPokemon(c, detras, viejo), o);
-    return { clave: claveDe(c), especie, naturaleza: suNat, habilidad: c[0x15] };
+    return { clave: claveDe(c), especie, naturaleza: suNat, habilidad: suHabilidad(c, datos) };
   }
   const claveDe = c => hex8(u32(c, 0)) + '-' + hex8(u32(c, 0x0C));
 
+  /** En 3.ª generación el Pokémon solo dice cuál de las dos de su especie es. */
+  const suHabilidad = (c, datos) => { const h = g3 && datos?.especies[u16(c, 8)]?.h; return h ? h[c[0x42]] || h[0] : c[0x15]; };
   const deEditor = MOCHILA[perfil].editor;
   /** Lo que se puede ver y cambiar de uno, o null si está dañado. El nivel de los de las cajas no va en la partida: sin los datos de la ROM no se sabe. */
   function ficha(o, tam, donde, datos) {
-    const c = descifrar(b, o), especie = c && u16(c, 8); if (!especie || especie > (g5 ? 649 : 493)) return null;
+    const c = descifrar(b, o), especie = c && u16(c, 8); if (!especie || especie > ULTIMA[P.gen]) return null;
     const pid = u32(c, 0), e = datos?.especies[especie], d = tam > TAM_CAJA ? mezclarDetras(b.slice(o + TAM_CAJA, o + tam), pid) : null, bits = u32(c, 0x38);
-    return { clave: claveDe(c), ...donde, especie, id: u32(c, 0x0C), exp: u32(c, 0x10), nivel: d ? d[4] : e ? nivelDe(e.c, u32(c, 0x10)) : null, mote: bits >>> 31 ? leerMote(c, g5) : '', naturaleza: g5 ? Math.min(c[0x41], 24) : pid % 25, habilidad: c[0x15],
+    return { clave: claveDe(c), ...donde, especie, id: u32(c, 0x0C), exp: u32(c, 0x10), nivel: d ? d[4] : e ? nivelDe(e.c, u32(c, 0x10)) : null, mote: moteDe(c, P.gen), naturaleza: g5 ? Math.min(c[0x41], 24) : pid % 25, habilidad: suHabilidad(c, datos),
       objeto: u16(c, 0x0A), ataques: [0, 1, 2, 3].map(i => u16(c, 0x28 + i * 2)), ivs: seis(bits), evs: [...c.subarray(0x18, 0x1E)], sexo: e ? sexoDe(e.s, pid) : null, variocolor: esVario(pid, u32(c, 0x0C)), huevo: !!(bits >>> 30 & 1),
       lugar: (!g5 && u16(c, 0x46)) || u16(c, 0x80), nivelCaptura: c[0x84] & 0x7F, ...(d && { ps: u16(d, 6), psMax: u16(d, 8), estado: u32(d, 0) }) };
   }
@@ -250,7 +262,7 @@ export function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
     naturaleza: (datos, clave, nat) => rehacer(datos, clave, { nat }),
     /** Le pone la otra habilidad de su especie en esa ROM. */
     habilidad(datos, clave) {
-      const { c } = buscar(clave), cual = otraHabilidad(datos, u16(c, 8), c[0x15]); if (cual === null) throw new NoSePuede('Ese Pokémon no tiene otra habilidad.');
+      const { c } = buscar(clave), cual = otraHabilidad(datos, u16(c, 8), suHabilidad(c, datos)); if (cual === null) throw new NoSePuede('Ese Pokémon no tiene otra habilidad.');
       return rehacer(datos, clave, { cual });
     },
     /** Todos los PS y sin problemas de estado. En las cajas no se guarda ninguno de los dos. */
@@ -271,7 +283,7 @@ export function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
         b.set(mezclarDetras(d, pid), o + TAM_CAJA);
       }
       b.set(cifrarPokemon(c), o);
-      return { clave: claveDe(c), nivel, naturaleza: nat, habilidad: c[0x15] };
+      return { clave: claveDe(c), nivel, naturaleza: nat, habilidad: suHabilidad(c, datos) };
     },
 
     /* ── Para el editor de los administradores ── */
@@ -290,7 +302,7 @@ export function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
       if (x.nivel !== undefined) entre(x.nivel, 1, 100, 'Nivel');
       if (x.naturaleza !== undefined) entre(x.naturaleza, 0, 24, 'Naturaleza');
       if (x.cual !== undefined && !e.h[x.cual]) throw new NoSePuede('Esa habilidad no es de su especie.');
-      if (x.objeto) { const p = bolsilloEditable(perfil, x.objeto); if (p === null || p === MOCHILA[perfil].clave || (!g5 && p === 5)) throw new NoSePuede('Ese objeto no lo puede llevar un Pokémon.'); }
+      if (x.objeto) { const p = bolsilloEditable(perfil, x.objeto); if (p === null || p === MOCHILA[perfil].clave || (P.gen === 4 && p === 5)) throw new NoSePuede('Ese objeto no lo puede llevar un Pokémon.'); }
       if (x.ivs) { if (x.ivs.length !== 6) throw new NoSePuede('Faltan IV.'); x.ivs.forEach(v => entre(v, 0, 31, 'IV')); }
       if (x.evs) { if (x.evs.length !== 6) throw new NoSePuede('Faltan EV.'); x.evs.forEach(v => entre(v, 0, 255, 'EV')); if (x.evs.reduce((s, v) => s + v) > 510) throw new NoSePuede('Los EV no pueden sumar más de 510.'); }
       const ataques = x.ataques?.filter(Boolean);
@@ -298,7 +310,7 @@ export function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
         if (!ataques.length || ataques.length > 4) throw new NoSePuede('Tiene que saber entre 1 y 4 ataques.'); if (new Set(ataques).size !== ataques.length) throw new NoSePuede('Hay un ataque repetido.');
         const malo = ataques.find(a => !ATAQUES[a] || !datos.pp[a]); if (malo !== undefined) throw new NoSePuede(`${ATAQUES[malo] || 'Ese ataque'} no existe en este juego.`);
       }
-      const letras = x.mote ? codigosDe(x.mote, g5) : null;
+      const letras = x.mote ? codigosDe(x.mote, P.gen) : null;
       if (x.mote && (!letras || letras.length > MAX_MOTE)) throw new NoSePuede(letras ? `El mote no puede pasar de ${MAX_MOTE} letras.` : 'El mote lleva alguna letra que el juego no puede escribir.');
 
       if (x.variocolor !== undefined || x.naturaleza !== undefined || x.cual !== undefined) clave = rehacer(datos, clave, { vario: x.variocolor, nat: x.naturaleza, cual: x.cual }).clave;
@@ -329,7 +341,7 @@ export function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
     },
     /** Lo saca de la partida. En el equipo, los de detrás avanzan. */
     quitar(clave) {
-      const { o, tam } = buscar(clave), vacio = cifrarPokemon(new Uint8Array(TAM_CAJA), tam > TAM_CAJA ? new Uint8Array(tam - TAM_CAJA) : null);   // así deja el juego los huecos libres
+      const { o, tam } = buscar(clave), vacio = cifrarPokemon(new Uint8Array(TAM_CLARO), tam > TAM_CAJA ? new Uint8Array(tam - TAM_CAJA) : null);   // así deja el juego los huecos libres
       if (tam === TAM_CAJA) { b.set(vacio, o); return; }
       const n = cuantos(), quedan = this.lista().filter(m => !m.caja && m.clave !== clave && !m.huevo); if (!quedan.length) throw new NoSePuede('No se puede dejar el equipo sin ningún Pokémon.');
       b.copyWithin(o, o + tam, equipo(n)); b.set(vacio, equipo(n - 1)); b[base + P.equipo - 4] = n - 1;
@@ -353,6 +365,6 @@ export function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
     /** Lo que se compara para saber qué se ha cambiado: ver diferencias.js. */
     foto(datos = null) { return { lista: this.lista(datos), bolsa: this.bolsa(), dinero: u32(b, oDinero) }; },
 
-    cerrar() { sumas(); repetirCajas(); return b; }
+    cerrar() { if (g3) return repartir3(original, b, junta.secciones); sumas(); repetirCajas(); return b; }
   };
 }

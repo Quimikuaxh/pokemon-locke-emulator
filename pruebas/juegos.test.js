@@ -19,7 +19,7 @@ test('fichas: todas tienen lo mismo, y lo que un juego no tiene va a null', () =
     for (const [k, v] of Object.entries(j)) assert.notEqual(v, undefined, `${id}.${k}`);
     for (const p in partes) if (j[p]) { partes[p] ??= claves(j[p]); assert.deepEqual(claves(j[p]), partes[p], `${id}.${p}`); }
   }
-  for (const gen of [4, 5]) { const l = fichas.filter(([, j]) => j.gen === gen).map(([id, j]) => [id, claves(j.partida).join()]); for (const [id, k] of l) assert.equal(k, l[0][1], `${id}.partida`); }
+  for (const gen of [3, 4, 5]) { const l = fichas.filter(([, j]) => j.gen === gen).map(([id, j]) => [id, claves(j.partida).join()]); for (const [id, k] of l) assert.equal(k, l[0][1], `${id}.partida`); }
 });
 test('fichas: los números cuadran entre sí', () => {
   const codigos = fichas.flatMap(([, j]) => j.codigos), bits = new Set(); assert.equal(new Set(codigos).size, codigos.length);
@@ -30,7 +30,9 @@ test('fichas: los números cuadran entre sí', () => {
     for (const n of ns) assert.ok(n < j.vencidos[1], `${id}: ${n}`);
     for (const n of [...j.pasos.flat(), ...j.medallas.de.filter(Boolean), ...Object.keys(j.medallas.comparten).map(Number)]) assert.ok(importante(n, id), `${id}: ${n} no está en la lista`);
     assert.equal(j.medallas.nombres.length, j.medallas.de.length); assert.equal(j.medallas.de.length, j.partida.medallasMax);
-    j.medallas.nombres.forEach((_, i) => { const b = j.medallas.primera + i; assert.ok(b < 32 && !bits.has(b), `${id}: medalla ${b}`); bits.add(b); });
+    j.medallas.nombres.forEach((_, i) => { const b = j.medallas.primera + i; assert.ok(!bits.has(b), `${id}: medalla ${b}`); bits.add(b); });
+    // `insignias` lleva solo las de un juego y JavaScript cuenta los bits de 32 en 32: caben mientras no salten de una vuelta a otra
+    assert.equal(j.medallas.primera >> 5, j.medallas.primera + j.medallas.de.length - 1 >> 5, id);
     const bolsillos = Object.keys({ ...j.mochila.premios, ...j.mochila.editor }); for (const b of bolsillos) assert.ok(j.mochila.nombres[b] && j.mochila.bolsillos[b], `${id}: bolsillo ${b}`);
   }
 });

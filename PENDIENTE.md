@@ -24,7 +24,7 @@ El repositorio es público: aquí no se detallan fallos de seguridad ni formas d
 
   En Platino y Diamante/Perla no se sabe a qué entrenador se ha ganado: falta buscar dónde lo guardan. No hace falta para el primer torneo.
 - **Más avisos al jugador en una esquina.** Ya hay uno: al llegar a una ruta donde aún puede capturar (una vez por sesión y ruta, y solo si tiene o ha tenido Poké Balls). Se ve completo 10 segundos y se recoge hasta su icono, que lo vuelve a desplegar al pulsarlo; se puede cerrar en los dos estados, y se quita al resolverse el encuentro que cuenta o al avisar de otra ruta (`recordatorio` en `docs/js/avisos.js`). Las reglas de captura están en `README.md`. El rastreador marca ese primer encuentro (`primero` en el evento `salvaje`) y el servidor devuelve las rutas gastadas al entrar.
-  - Solo avisa en HeartGold/SoulSilver, Negro/Blanco y Negro 2/Blanco 2, y donde salen salvajes andando (`salvajes` en la ficha del juego), para no hacerlo en cada pueblo. Pescar o surfear en otro sitio también gasta su captura, sin aviso previo.
+  - Solo avisa en HeartGold/SoulSilver, Negro/Blanco, Negro 2/Blanco 2 y Esmeralda, y donde salen salvajes andando (`salvajes` en la ficha del juego), para no hacerlo en cada pueblo. Pescar o surfear en otro sitio también gasta su captura, sin aviso previo.
   - Un encuentro gasta la ruta aunque se reinicie sin guardar o se restaure una partida anterior: si no, bastaría con reiniciar para repetirlo.
   - Los otros avisos son de algo que ya ha pasado: level cap y captura en una ruta gastada (Jose, 27/12/2026).
 - **Que el jugador no pueda sacar su save.** El cifrado de la partida en los envíos, en los dos sentidos, ya está (`docs/js/nucleo/cifrado.js`). La detección de partidas manipuladas en el servidor, también (`docs/js/nucleo/comparar.js`): falta comprobar con la ROM que el juego normal no da falsos avisos. El cifrado disuade, pero no lo impide del todo: el emulador corre en el navegador del jugador y necesita la partida descifrada (`README.md`, «Límites»). Detalle en `privado/save.md`, que no se sube.
@@ -60,6 +60,11 @@ Cómo se añade cada uno, qué lo frena y la prueba que decide: `.claude/skills/
   - Blanco 2 en marcha: solo se ha comprobado su ROM
   - el modo Desafío no tiene level cap propio (Jose, 31/12/2026): el juego sube los niveles en marcha y no salen en la ROM
 - **Boundless Black 2**: descartado. Es un hack de Negro 2 ampliado, con más especies, ataques y objetos.
-- **GBA**: viable, la primera después de DS. Los hacks que amplían el juego (más especies o ataques) se valoran uno a uno.
+- **Esmeralda (GBA)**: hecha, con las mismas funciones que los de DS (Jose, 31/12/2026). Visto en el juego con la ROM española y partidas preparadas, en Chromium: arrancar, guardar, continuar, level cap, combate con Petra ganado y perdido, su medalla y la MT, aviso de ruta, salvaje, captura y muerte. En WebKit y con el tamaño de un móvil: guardar, el editor (nivel, ataques, mote, objetos clave y dinero) y un wondertrade, que sale en el equipo. Falta ver:
+  - una partida seguida de verdad, desde el inicial
+  - un combate doble (Vito y Leti) y el de compañero con Máximo
+  - la liga y sus créditos
+  - una ROM randomizada, un premio sacado del PC y un móvil de verdad
+- **Rojo Fuego y Verde Hoja**: viables con lo hecho para Esmeralda, sin empezar. Los hacks de GBA que amplían el juego se valoran uno a uno (`.claude/skills/nuevo-juego/referencias/gba.md`).
 - **Fangames de RPG Maker XP**: viable como proyecto aparte y según el fangame, con un complemento dentro del juego. Se jugaría en Windows.
 - **3DS**: no apto para un torneo. Ya hay un núcleo de navegador, en una versión preliminar de EmulatorJS, pero pide varios hilos y ROM de 1 a 4 GB, y no se sabe a qué velocidad va. Volver a mirarlo cuando esa versión sea estable. La alternativa, un programa de escritorio, es la opción más cara.

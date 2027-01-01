@@ -1,6 +1,6 @@
 # XDESEROS Locke · Instrucciones para Claude
 
-Web para jugar un locke comunitario de Pokémon (Nintendo DS) desde el navegador: EmulatorJS + DeSmuME, JavaScript sin framework en `docs/` (GitHub Pages) y Supabase (base de datos, almacén de saves y la función `locke`). El primer torneo es de unas 30 personas con Pokémon Sacred Gold. El usuario es Jose y trabaja en español.
+Web para jugar un locke comunitario de Pokémon (Nintendo DS) desde el navegador: EmulatorJS (DeSmuME en DS, mGBA en GBA), JavaScript sin framework en `docs/` (GitHub Pages) y Supabase (base de datos, almacén de saves y la función `locke`). El primer torneo es de unas 30 personas con Pokémon Sacred Gold. El usuario es Jose y trabaja en español.
 
 ## Normas de trabajo (obligatorias)
 
@@ -51,6 +51,7 @@ Web para jugar un locke comunitario de Pokémon (Nintendo DS) desde el navegador
 - **Versión de los archivos**: `npm run construir` tras tocar cualquier script o estilo de `docs/`: pone `?v=…` en las páginas (`versiones.mjs`) y regenera los hilos de `docs/js/generado/`. Un hilo nuevo se añade en `construir.mjs`, porque los hilos no ven el mapa de versiones de la página.
 - **No volver a melonDS**: con él, HeartGold/SoulSilver no pueden continuar una partida (el motivo, en `docs/js/emulador.js`). DeSmuME solo lee la partida al arrancar y con su ficha al final.
 - **`docs/emulador/` y `docs/vendor/`** son código de terceros: los ajustes del emulador van en `docs/js/emulador.js`. El núcleo de `docs/emulador/cores` se genera con `herramientas/nucleo/compilar.sh`: no se cambia por el de EmulatorJS, que es un 50 % más lento con turbo.
+- **GBA (3.ª generación)** se convierte al leer a la numeración de la web y al escribir se deshace (`docs/js/nucleo/gen3.js`): el resto del código no trata sus números internos. La consola de cada juego sale de `consolaDe`.
 - **La ROM se identifica por su huella exacta**: otra versión o parche de Sacred Gold no entra.
 - **`pokemon-locke-copias` depende del esquema**: al cambiar tablas, el cubo `partidas`, `jugadores.correo`, la tabla `randomizados` o la función `cuenta_de`, hay que actualizar allí `copiar.mjs` y `restaurar.mjs`.
 

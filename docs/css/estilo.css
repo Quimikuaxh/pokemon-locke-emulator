@@ -162,7 +162,10 @@ body.tactil .ajustes>button:last-child:nth-child(even){grid-column:1/-1}
 .cruceta::before{content:"";position:absolute;inset:33%;background:var(--panel2)}
 .rombo .tecla{position:absolute;width:37%;height:37%;border-radius:50%;font-size:1.25rem}
 .rombo .x{left:31.5%;top:0}.rombo .b{left:31.5%;bottom:0}.rombo .y{left:0;top:31.5%}.rombo .a{right:0;top:31.5%}
+.rombo.dos .tecla{width:44%;height:44%}.rombo.dos .a{right:0;top:14%}.rombo.dos .b{left:2%;bottom:14%}
 .tecla.dentro,.cruceta .dentro{background:var(--oro);color:var(--fondo)}.cruceta .dentro::after{border-bottom-color:var(--fondo)}
+/* Una sola pantalla: centrada, para que el level cap y los avisos caigan en las franjas y no encima del juego (el emulador la pega arriba) */
+body.tactil .consola.apaisada{display:grid;align-items:center}body.tactil .consola.apaisada>div:first-child{height:auto;max-height:100%;aspect-ratio:3/2}
 @media(orientation:portrait){
   body.tactil .mesa{grid-template:"barra" auto "juego" minmax(0,1fr) "botones" auto/minmax(0,1fr)}
   .botones{grid-area:botones;display:flex;justify-content:space-between;gap:1rem;padding:.25rem .25rem .5rem}.botones>div{width:min(46%,220px)}

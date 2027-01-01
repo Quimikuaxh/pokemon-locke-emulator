@@ -5,7 +5,7 @@ const LIDER = 'Líder', ALTO = 'Alto Mando', EJECUTIVO = 'Ejecutivo del Team Roc
 export default {
   nombre: 'HeartGold / SoulSilver', gen: 4, codigos: ['IPK', 'IPG'],
   partida: { general: 0xF628, pie: 0x10, alm: 0xF700, almTam: 0x12310, cajas: 0, cajaTam: 0x1000, nCajas: 18, ent: 0x64, equipo: 0x98, mapa: 0x1234, x: 0x123C, y: 0x1240, medallasMax: 16, mochila: [0x644, 486] },
-  rutas: MAPAS_HGSS, salvajes: SALVAJES_HGSS, lugares: null,
+  rutas: MAPAS_HGSS, salvajes: SALVAJES_HGSS, lugares: null, salon: '306:',
   vencidos: [0x10C4 * 8 + 0x550, 738], rivales: 'hgss',
   // Lista de pret/pokeheartgold, comprobada con la ROM de Sacred Gold: conserva los números salvo el 2 y el 3, que en HeartGold son del rival y ahí son
   // reclutas, y por eso no están. Los de Giovanni, Máximo, Cintia, Lira y Eco, y los que siguen a cada ejecutivo, solo los usa el hack.
@@ -25,5 +25,5 @@ export default {
   pasos: [[20], [21], [30], [31], [32, 33, 34], [35], [245], [247], [418], [246], [244], [253, 254, 255, 256, 257, 258, 259], [261]],
   rom: { especies: 'a/0/0/2', movs: 'a/0/1/1', pp: 6, nivel: 'a/0/3/3', textos: 'a/0/2/7', entrenadores: 'a/0/5/5', equipos: 'a/0/5/6' },
   mochila: { bolsillos: BOLSILLOS4, premios: { 0: [0, 165], 3: [215, 101], 1: [328, 40], 4: [368, 64], 2: [432, 24], 6: [456, 30] }, editor: { 7: [165, 50], 5: [316, 12] },
-    nombres: { 0: 'Objetos', 1: 'Medicinas', 2: 'Poké Balls', 3: 'MT y MO', 4: 'Bayas', 5: 'Cartas', 6: 'Objetos de combate', 7: 'Objetos clave' }, clave: 7, mt: 3, maxMt: 99, mo: [420, 427], sinMo: [], sumas: null }
+    nombres: { 0: 'Objetos', 1: 'Medicinas', 2: 'Poké Balls', 3: 'MT y MO', 4: 'Bayas', 5: 'Cartas', 6: 'Objetos de combate', 7: 'Objetos clave' }, clave: 7, mt: 3, maxMt: 99, max: 999, mo: [420, 427], sinMo: [], sumas: null }
 };
