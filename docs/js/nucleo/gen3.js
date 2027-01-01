@@ -2,8 +2,9 @@
 //   · un Pokémon, a los mismos 136 bytes en claro de los de DS
 //   · la partida, repartida en 14 secciones que cambian de sitio, a un solo bloque seguido, sin cifrar
 //   · especies, objetos y lugares, a los números de la web, que son los de 4.ª generación. Así valen los mismos nombres, iconos, cartas y premios
-// Estructuras de pret/pokeemerald, comprobadas en el juego.
+// Estructuras de pret/pokeemerald y pret/pokefirered. Lo que cambia de un juego a otro va en su ficha, en `partida` (juegos/index.js): aquí, P.
 import { NACIONAL3, HABILIDADES3 } from './datos-esm.js';
+import { JUEGOS } from './juegos/index.js';
 
 export const TAM_CAJA3 = 80, TAM_EQUIPO3 = 100, TAM_PARTIDA3 = 0x20000;
 const u16 = (b, o) => b[o] | b[o + 1] << 8;
@@ -67,7 +68,7 @@ export function cifrar3(c, detras = null) {
   p16(x, A, aInterna(especie)); p16(x, A + 2, objetoAlJuego(u16(c, 0x0A))); p32(x, A + 4, u32(c, 0x10));
   x[A + 8] = [0, 1, 2, 3].reduce((n, i) => n | (c[0x34 + i] & 3) << i * 2, 0); x[A + 9] = c[0x14];
   x.set(c.subarray(0x28, 0x34), B); x.set(c.subarray(0x18, 0x1E), C); p32(x, D + 4, (iv & 0x7FFFFFFF | c[0x42] << 31) >>> 0);
-  x[D + 1] = u16(c, 0x46) - 1; p16(x, D + 2, c[0x84] & 127 | (nuevo ? 3 : u16(x, D + 2) >> 7 & 15) << 7 | (c[0x83] & 15) << 11 | c[0x84] >> 7 << 15);   // 3: capturado en Esmeralda
+  x[D + 1] = u16(c, 0x46) - 1; p16(x, D + 2, c[0x84] & 127 | (nuevo ? c[0x5F] || 3 : u16(x, D + 2) >> 7 & 15) << 7 | (c[0x83] & 15) << 11 | c[0x84] >> 7 << 15);   // en qué juego se capturó: 3, Esmeralda
   let suma = 0; for (let i = A; i < TAM_CAJA3; i += 2) suma = suma + u16(x, i) & 0xFFFF; p16(x, 28, suma);
   r.set(x); ORDEN[pid % 24].forEach((bloque, p) => { for (let i = 0; i < 12; i += 4) p32(r, A + p * 12 + i, (u32(x, A + bloque * 12 + i) ^ pid ^ id) >>> 0); });
   return r;
@@ -76,23 +77,24 @@ export function cifrar3(c, detras = null) {
 /* ── Partida ── */
 // Los tres bloques de la partida dentro del seguido, y cómo se reparten en secciones: la 0 es el jugador, de la 1 a la 4 el juego y de la 5 a la 13 las cajas
 export const JUGADOR = 0, JUEGO = 0x1000, CAJAS = 0x5000;
-const FIN = 0xD3D0, TROZO = 0xF80, SECTOR = 0x1000, FIRMA = 0x08012025, TAM = [0xF2C, TROZO, TROZO, TROZO, 0xF08, ...Array(8).fill(TROZO), 0x7D0];
+const FIN = 0xD3D0, TROZO = 0xF80, SECTOR = 0x1000, FIRMA = 0x08012025;
+// Lo que ocupa cada sección: solo cambian la del jugador y la última del juego
+const tamanos = P => [P.tamJugador, TROZO, TROZO, TROZO, P.tamJuego - 3 * TROZO, ...Array(8).fill(TROZO), 0x7D0];
 const sitio = s => (s === 0 ? JUGADOR : s < 5 ? JUEGO + (s - 1) * TROZO : CAJAS + (s - 5) * TROZO);
-const DINERO = JUEGO + 0x490, BOLSA = JUEGO + 0x560, HUECOS = 186, PC = JUEGO + 0x498, HUECOS_PC = 50, CLAVE = JUGADOR + 0xAC;
 
 /** Dinero y cantidades van cifrados con una clave de la propia partida, y los objetos con su número. alJuego: al revés. */
-function mochila(b, alJuego) {
-  const clave = u32(b, CLAVE), pasar = alJuego ? objetoAlJuego : objetoDeJuego;
-  p32(b, DINERO, (u32(b, DINERO) ^ clave) >>> 0);
-  for (let i = 0, o = BOLSA; i < HUECOS; i++, o += 4) { p16(b, o, pasar(u16(b, o))); p16(b, o + 2, u16(b, o + 2) ^ clave & 0xFFFF); }
-  for (let i = 0, o = PC; i < HUECOS_PC; i++, o += 4) p16(b, o, pasar(u16(b, o)));
+function mochila(b, P, alJuego) {
+  const clave = u32(b, P.clave), pasar = alJuego ? objetoAlJuego : objetoDeJuego;
+  p32(b, P.dinero, (u32(b, P.dinero) ^ clave) >>> 0);
+  for (let i = 0, o = P.mochila[0]; i < P.mochila[1]; i++, o += 4) { p16(b, o, pasar(u16(b, o))); p16(b, o + 2, u16(b, o + 2) ^ clave & 0xFFFF); }
+  for (let i = 0, o = P.pc[0]; i < P.pc[1]; i++, o += 4) p16(b, o, pasar(u16(b, o)));
 }
 function suma3(b, o, n) { let t = 0; for (let i = 0; i < n; i += 4) t = t + u32(b, o + i) >>> 0; return (t >>> 16) + (t & 0xFFFF) & 0xFFFF; }
 
 /** La partida en un solo bloque: { b, secciones } o { motivo }. Hay dos copias y el juego las va alternando: vale la más nueva de las que están enteras. */
-export function juntar3(sav) {
+export function juntar3(sav, P) {
   if (sav.length < TAM_PARTIDA3) return { motivo: 'tamaño' };
-  let mejor = null, alguna = false;
+  const TAM = tamanos(P); let mejor = null, alguna = false;
   for (const copia of [0, 14]) {
     const secciones = Array(14).fill(-1); let vez = null, bien = true;
     for (let s = copia; s < copia + 14; s++) {
@@ -103,12 +105,15 @@ export function juntar3(sav) {
     if (bien && !secciones.includes(-1) && (!mejor || (vez - mejor.vez | 0) > 0)) mejor = { secciones, vez };
   }
   if (!mejor) return { motivo: alguna ? 'a medio guardar' : 'vacia' };
-  const b = new Uint8Array(FIN); mejor.secciones.forEach((o, s) => b.set(sav.subarray(o, o + TAM[s]), sitio(s))); mochila(b, false);
+  const b = new Uint8Array(FIN); mejor.secciones.forEach((o, s) => b.set(sav.subarray(o, o + TAM[s]), sitio(s)));
+  // Las sumas de un juego pueden valer en otro, porque lo que les sobra va a cero. Rojo Fuego/Verde Hoja deja aquí un 1; Esmeralda, su clave
+  if ((u32(b, JUGADOR + 0xAC) === 1) !== (P.clave !== JUGADOR + 0xAC)) return { motivo: 'suma' };
+  mochila(b, P, false);
   return { b, secciones: mejor.secciones };
 }
 /** Deja en la partida el bloque cambiado, en las mismas secciones de donde salió, y rehace sus sumas. */
-export function repartir3(sav, bloque, secciones) {
-  const r = sav.slice(), b = bloque.slice(); mochila(b, true);
+export function repartir3(sav, bloque, secciones, P) {
+  const TAM = tamanos(P), r = sav.slice(), b = bloque.slice(); mochila(b, P, true);
   secciones.forEach((o, s) => { r.set(b.subarray(sitio(s), sitio(s) + TAM[s]), o); p16(r, o + 0xFF6, suma3(r, o, TAM[s])); });
   return r;
 }
@@ -117,25 +122,27 @@ export function repartir3(sav, bloque, secciones) {
 /** Los 256 KB de la memoria grande (0x02000000) y, seguidos, los 32 KB de la rápida (0x03000000). */
 export const TAM_RAM3 = 0x48000, RAPIDA = 0x40000;
 const GRANDE = 0x2000000, dentro = (p, n) => p >= GRANDE && p + n <= GRANDE + RAPIDA && !(p & 3);
-// La partida cambia de sitio durante el juego: hay tres punteros seguidos a sus bloques, siempre a la misma distancia unos de otros
-const PUNTEROS = 0x5D8C, sonPunteros = (a, b, c) => a - b === 0xFAC && c - a === 0x3E08 && dentro(b, 0xF2C) && dentro(c, 0x83D0);
+// La partida cambia de sitio durante el juego: hay tres punteros seguidos a sus bloques (juego, jugador y cajas), siempre a la misma distancia unos de otros
+const CAJAS_TAM = 0x83D0, sonPunteros = (a, b, c, M) => a - b === M.separa[0] && c - a === M.separa[1] && dentro(b, M.separa[0]) && dentro(c, CAJAS_TAM);
+const MEMORIAS = Object.values(JUEGOS).filter(j => j.gen === 3).map(j => j.partida.memoria), estan = (h, base, M) => { const o = base + RAPIDA + M.punteros; return sonPunteros(u32(h, o), u32(h, o + 4), u32(h, o + 8), M); };
 /** Dónde está la memoria de la consola dentro de la del emulador, o -1. */
 export function buscarRam3(monton) {
   const w = new Uint32Array(monton.buffer, monton.byteOffset, monton.byteLength >> 2);
-  for (let i = (RAPIDA + PUNTEROS) >> 2; i < w.length - 3; i++) if (w[i] >>> 24 === 2 && sonPunteros(w[i], w[i + 1], w[i + 2])) return i * 4 - PUNTEROS - RAPIDA;
+  for (let i = RAPIDA >> 2; i < w.length - 3; i++) if (w[i] >>> 24 === 2) for (const M of MEMORIAS) { const base = i * 4 - M.punteros - RAPIDA; if (base >= 0 && sonPunteros(w[i], w[i + 1], w[i + 2], M)) return base; }
   return -1;
 }
-export const sigueRam3 = (h, base) => { const o = base + RAPIDA + PUNTEROS; return sonPunteros(u32(h, o), u32(h, o + 4), u32(h, o + 8)); };
+export const sigueRam3 = (h, base) => MEMORIAS.some(M => estan(h, base, M));
 
-const EQUIPO = 0x244E9, RIVAL = 0x24744, MIO = 0x244EC;
-/** Lo que hay ahora en la memoria: { b: la partida en un bloque, como juntar3; combate: { tipo, quienes } o null; rival: dónde está el equipo de enfrente }, o null si no hay partida en marcha.
+/** Lo que hay ahora en la memoria: { b: la partida en un bloque, como juntar3; combate: { tipo, quienes } o null }, { resumen: true } o null si no hay partida en marcha.
     El equipo se lleva aparte y solo pasa a la partida al guardar. */
-export function mirarRam3(ram, dir) {
-  const o = RAPIDA + PUNTEROS, juego = u32(ram, o), jugador = u32(ram, o + 4), cajas = u32(ram, o + 8); if (!sonPunteros(juego, jugador, cajas)) return null;
-  const b = new Uint8Array(FIN), trae = (p, n, a) => b.set(ram.subarray(p - GRANDE, p - GRANDE + n), a);
-  trae(jugador, 0xF2C, JUGADOR); trae(juego, 0x3D88, JUEGO); trae(cajas, 0x83D0, CAJAS); mochila(b, false);
-  const cuantos = ram[EQUIPO], guardados = b[JUEGO + 0x234]; if (cuantos > 6 || guardados && !cuantos) return null;   // en la pantalla del título la partida está cargada, pero el equipo no
-  b[JUEGO + 0x234] = cuantos; b.set(ram.subarray(MIO, MIO + 600), JUEGO + 0x238);
-  const enCombate = ram[RAPIDA + dir.enCombate] >> 1 & 1, tipo = u32(ram, dir.tipo);
-  return { b, combate: enCombate ? { tipo, quienes: tipo & 8 ? [...new Set([u16(ram, dir.rivales), tipo & 0x8000 ? u16(ram, dir.rivales + 2) : 0])].filter(Boolean) : [] } : null, rival: RIVAL };
+export function mirarRam3(ram, P) {
+  const M = P.memoria; if (!estan(ram, 0, M)) return null;
+  if (M.resumen && ram[M.resumen] > 1) return { resumen: true };   // al continuar, el juego repasa lo último que se hizo, y mientras dura la partida en memoria no es la buena
+  if (M.enJuego && !u32(ram, RAPIDA + M.enJuego)) return null;   // en el título y el menú la partida ya está cargada, con su equipo
+  const o = RAPIDA + M.punteros, b = new Uint8Array(FIN), trae = (i, n, a) => { const p = u32(ram, o + i * 4) - GRANDE; b.set(ram.subarray(p, p + n), a); };
+  trae(0, P.tamJuego, JUEGO); trae(1, P.tamJugador, JUGADOR); trae(2, CAJAS_TAM, CAJAS); mochila(b, P, false);
+  const cuantos = ram[M.cuantos], guardados = b[P.equipo - 4]; if (cuantos > 6 || guardados && !cuantos) return null;   // en la pantalla del título la partida está cargada, pero el equipo no
+  b[P.equipo - 4] = cuantos; b.set(ram.subarray(M.equipo, M.equipo + 600), P.equipo);
+  const enCombate = ram[RAPIDA + M.enCombate] >> 1 & 1, tipo = u32(ram, M.tipo);
+  return { b, combate: enCombate ? { tipo, quienes: tipo & 8 ? [...new Set([u16(ram, M.rivales), tipo & 0x8000 ? u16(ram, M.rivales + 2) : 0])].filter(Boolean) : [] } : null };
 }

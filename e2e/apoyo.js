@@ -12,8 +12,8 @@ export const test = base.extend({
 });
 
 const juego = Buffer.from(juegoDePrueba());
-export const deGba = Buffer.from(juegoDeGba());
-export const elegirRom = (page, contenido = juego) => page.locator('input[type=file]').setInputFiles({ name: contenido === deGba ? 'prueba.gba' : 'prueba.nds', mimeType: 'application/octet-stream', buffer: contenido });
+export const deGba = { Esmeralda: Buffer.from(juegoDeGba('esm')), 'Rojo Fuego': Buffer.from(juegoDeGba('rfvh')) };
+export const elegirRom = (page, contenido = juego) => page.locator('input[type=file]').setInputFiles({ name: Object.values(deGba).includes(contenido) ? 'prueba.gba' : 'prueba.nds', mimeType: 'application/octet-stream', buffer: contenido });
 
 export async function esperarJuego(page) {
   // En táctil los ajustes están plegados: se mira el grupo, no un botón visible

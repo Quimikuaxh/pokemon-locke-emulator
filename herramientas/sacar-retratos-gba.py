@@ -1,4 +1,4 @@
-"""Saca de una ROM de Esmeralda los retratos de los entrenadores, para generar-iconos.py.
+"""Saca de una ROM de Esmeralda, Rojo Fuego o Verde Hoja los retratos de los entrenadores, para generar-iconos.py.
 Uso: python3 sacar-retratos-gba.py ROM.gba CARPETA NOMBRE=NÚMERO…   (necesita Pillow)      Deja CARPETA/NOMBRE.png; NÚMERO es el del entrenador en la ROM.
 La tabla de entrenadores y las de dibujos y paletas no están en un sitio fijo: se buscan por su forma, como en docs/js/nucleo/rom3.js."""
 import pathlib, struct, sys

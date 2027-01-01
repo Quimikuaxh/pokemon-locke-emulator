@@ -45,7 +45,7 @@ export function partida(id, datos, { copia = 0, contador = 1, previa } = {}) {
     // El juego va girando las secciones: aquí, una por cada guardado
     const donde = Array.from({ length: 14 }, (_, s) => (copia * 14 + (s + contador) % 14) * 0x1000);
     donde.forEach((o, s) => { sav.fill(0, o, o + 0x1000); v.setUint16(o + 0xFF4, s, true); v.setUint32(o + 0xFF8, 0x08012025, true); v.setUint32(o + 0xFFC, contador, true); });
-    return repartir3(sav, b, donde);
+    return repartir3(sav, b, donde, P);
   }
   const P = PERFILES[id], b = previa ? previa.slice() : new Uint8Array(0x80000).fill(0xFF), v = new DataView(b.buffer);
   if (P.gen === 4) {
@@ -69,7 +69,7 @@ const CLAVE3 = 0x5A3C96E1;
 /** El bloque seguido de un juego de GBA (gen3.js), sin cifrar. */
 function general3(b, id, d) {
   const P = PERFILES[id], v = new DataView(b.buffer, b.byteOffset), marca = n => { b[n >> 3] |= 1 << (n & 7); };
-  b.fill(0xFF, 0, 8); v.setUint16(0x0A, d.tid, true); v.setUint16(0x0C, d.sid, true); v.setUint32(0xAC, CLAVE3, true);
+  b.fill(0xFF, 0, 8); v.setUint16(0x0A, d.tid, true); v.setUint16(0x0C, d.sid, true); v.setUint32(0xAC, 1, true); v.setUint32(P.clave, CLAVE3, true);
   v.setUint16(0x0E, d.tiempo / 3600 | 0, true); b[0x10] = (d.tiempo / 60 | 0) % 60; b[0x11] = d.tiempo % 60;
   const g = P.grupos.findLastIndex(n => n <= d.mapa); b[P.mapa] = g; b[P.mapa + 1] = d.mapa - P.grupos[g]; v.setUint16(P.x, d.x, true); v.setUint16(P.y, d.y, true); v.setUint32(P.dinero, d.dinero, true);
   Object.entries(d.mochila).forEach(([o, n], i) => { v.setUint16(P.mochila[0] + i * 4, +o, true); v.setUint16(P.mochila[0] + i * 4 + 2, n, true); });
@@ -77,17 +77,19 @@ function general3(b, id, d) {
   if (d.liga) marca(P.liga); for (const n of d.vencidos) marca(P.vencidos[0] + n);
   b[P.equipo - 4] = d.equipo.length; d.equipo.forEach((m, i) => b.set(m, P.equipo + i * 100));
 }
-/** La memoria de la GBA con ese mismo juego. combate: { tipo, quienes, rival: [Pokémon] }. titulo: la partida está cargada, pero el equipo no. */
-export function ram3(id, datos, { combate = null, titulo = false, sitio = 0 } = {}) {
+/** La memoria de la GBA con ese mismo juego. combate: { tipo, quienes, rival: [Pokémon] }. titulo: la partida está cargada, pero no se juega. resumen: el repaso de Rojo Fuego al continuar. */
+export function ram3(id, datos, { combate = null, titulo = false, resumen = false, sitio = 0 } = {}) {
   const P = PERFILES[id], ram = new Uint8Array(TAM_RAM3), v = new DataView(ram.buffer), b = new Uint8Array(0xD3D0), w = new DataView(b.buffer), { equipo = [], cajas = [] } = datos; general(b, 0, id, datos);
   cajas.forEach((m, i) => b.set(m.subarray(0, 80), P.cajas + i * 80));
   w.setUint32(P.dinero, (w.getUint32(P.dinero, true) ^ CLAVE3) >>> 0, true); for (let i = 0; i < P.mochila[1]; i++) { const o = P.mochila[0] + i * 4; w.setUint16(o, objetoAlJuego(w.getUint16(o, true)), true); w.setUint16(o + 2, w.getUint16(o + 2, true) ^ CLAVE3 & 0xFFFF, true); }
-  const jugador = 0x24A54 + sitio, juego = jugador + 0xFAC, almacen = juego + 0x3E08; [juego, jugador, almacen].forEach((d, i) => v.setUint32(0x45D8C + i * 4, 0x2000000 + d, true));
-  ram.set(b.subarray(0, 0xF2C), jugador); ram.set(b.subarray(0x1000, 0x1000 + 0x3D88), juego); ram.set(b.subarray(CAJAS), almacen);
-  if (!titulo) { ram[0x244E9] = equipo.length; equipo.forEach((m, i) => ram.set(m, 0x244EC + i * 100)); }
+  const M = P.memoria; if (M.enJuego && !titulo) v.setUint32(0x40000 + M.enJuego, 0x8056629, true);
+  const jugador = 0x24A54 + sitio, juego = jugador + M.separa[0], almacen = juego + M.separa[1]; [juego, jugador, almacen].forEach((d, i) => v.setUint32(0x40000 + M.punteros + i * 4, 0x2000000 + d, true));
+  ram.set(b.subarray(0, P.tamJugador), jugador); ram.set(b.subarray(0x1000, 0x1000 + P.tamJuego), juego); ram.set(b.subarray(CAJAS), almacen);
+  if (resumen) ram[M.resumen] = 2;
+  if (!titulo || M.enJuego) { ram[M.cuantos] = equipo.length; equipo.forEach((m, i) => ram.set(m, M.equipo + i * 100)); }
   if (combate) {
-    const { enCombate, tipo, rivales } = P.memoria; if (!combate.acabado) ram[0x40000 + enCombate] = 2; v.setUint32(tipo, combate.tipo, true);
-    (combate.quienes || []).forEach((n, i) => v.setUint16(rivales + i * 2, n, true)); combate.rival.forEach((m, i) => ram.set(m, 0x24744 + i * 100));
+    const { enCombate, tipo, rivales, rival } = M; if (!combate.acabado) ram[0x40000 + enCombate] = 2; v.setUint32(tipo, combate.tipo, true);
+    (combate.quienes || []).forEach((n, i) => v.setUint16(rivales + i * 2, n, true)); combate.rival.forEach((m, i) => ram.set(m, rival + i * 100));
   }
   return ram;
 }

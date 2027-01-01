@@ -19,12 +19,13 @@ ENTRENADORES = ('falkner bugsy whitney morty pryce jasmine chuck clair brock mis
                 'n ghetsis-gen5bw ingo emmet cheren bianca '
                 'cheren-gen5bw2 roxie marlon iris-gen5bw2 hugh zinzolin shadowtriad colress n cheren bianca alder '
                 'petra-gba marcial-gba erico-gba candela-gba norman-gba alana-gba vito-leti-gba galano-gba sixto-gba fatima-gba nivea-gba dracon-gba plubio-gba maximo-gba '
-                'bruno-gba aura-gba blasco-gba magno-gba tatiano-gba aquiles-gba tolo-gba silvina-gba').split()
-# Johto, Kanto, Negro/Blanco, Negro 2/Blanco 2 y Esmeralda
+                'bruno-gba aura-gba blasco-gba magno-gba tatiano-gba aquiles-gba tolo-gba silvina-gba '
+                'koga-gba giovanni-gba lorelei-gba agatha-gba lance-gba campeon-azul-gba azul-gba').split()
+# Johto, Kanto, Negro/Blanco, Negro 2/Blanco 2 y Esmeralda. Las de Rojo Fuego/Verde Hoja son las de Kanto
 MEDALLAS = [*range(9, 17), *range(1, 9), 33, 34, 36, 37, 38, 39, 40, 41, 34, 35, 36, 37, 38, 39, 41, 42, *(f'hoenn-{n}' for n in range(1, 9))]
 
 # Píxeles a la derecha para los que llevan algo más alto que la cabeza
-AJUSTE = {'janine': -19, 'bugsy': -8, 'clair': 9, 'lenora': -8, 'skyla': 5, 'ghetsis-gen5bw': -22, 'ingo': 11, 'emmet': -11, 'plubio-gba': 15, 'vito-leti-gba': -13}
+AJUSTE = {'janine': -19, 'bugsy': -8, 'clair': 9, 'lenora': -8, 'skyla': 5, 'ghetsis-gen5bw': -22, 'ingo': 11, 'emmet': -11, 'plubio-gba': 15, 'vito-leti-gba': -13, 'koga-gba': -11, 'giovanni-gba': 2, 'azul-gba': 5}
 
 def abrir(p):
     im = Image.open(p).convert('RGBA'); return im.crop(im.getchannel('A').getbbox())

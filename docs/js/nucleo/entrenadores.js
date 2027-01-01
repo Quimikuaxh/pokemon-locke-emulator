@@ -25,7 +25,7 @@ export function medallaDe(n, perfil) {
 /** Números de los importantes a los que se ha ganado según una partida analizada: por su marca de vencido o, si es líder, por su medalla. */
 export function ganadosEn(a) {
   const r = new Set(), v = a.vencidos || [], m = JUEGOS[a.perfil]?.medallas;
-  for (const n of POR_NUMERO[a.perfil]?.keys() || []) if (v[n >> 3] >> (n & 7) & 1) r.add(n);
+  for (const n of POR_NUMERO[a.perfil]?.keys() || []) if (v[n >> 3] >> (n & 7) & 1 && !JUEGOS[a.perfil].marcaFalsa?.includes(n)) r.add(n);
   m?.de.forEach((n, i) => { if (n && (a.insignias || 0) >>> m.primera + i & 1) r.add(n); });
   return [...r];
 }

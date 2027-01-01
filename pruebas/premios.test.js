@@ -15,7 +15,7 @@ const analizarPartida = (s, id) => { const a = analizar(s, id); if (a.valida) po
 const abrir = (id, datos = {}) => { const s = partida(id, { equipo: [pokemon({ pid: 0x1234567A, especie: 16, gen: PERFILES[id].gen, naturaleza: 7 })], ...datos }); return [s, abrirPartida(s, id)]; };
 const ver = (p, id) => { const a = analizarPartida(p.cerrar(), id); assert.equal(a.valida, true, a.motivo); return a; };
 
-for (const id of ['hgss', 'bw', 'b2w2', 'esm']) {
+for (const id of ['hgss', 'bw', 'b2w2', 'esm', 'rfvh']) {
   test(`${id}: objetos y dinero`, () => {
     const [s, p] = abrir(id, { mochila: { 17: 5 }, dinero: 3000 }), copia = s.slice();
     p.objeto(17, 3); p.objeto(4, 10); p.objeto(50, 1); p.dinero(500);
@@ -24,7 +24,7 @@ for (const id of ['hgss', 'bw', 'b2w2', 'esm']) {
     assert.deepEqual(s, copia, 'la original no se toca');
     const q = abrirPartida(s, id); q.dinero(5e6); assert.equal(ver(q, id).dinero, MAX_DINERO);
     // Cada objeto en su bolsillo; los clave, las cartas y las MO no se pueden dar
-    assert.deepEqual([bolsilloDe(id, 17), bolsilloDe(id, 450), bolsilloDe(id, 420), bolsilloDe(id, 0), bolsilloDe(id, 9999)], [id === 'esm' ? 0 : 1, null, null, null, null]);
+    assert.deepEqual([bolsilloDe(id, 17), bolsilloDe(id, 450), bolsilloDe(id, 420), bolsilloDe(id, 0), bolsilloDe(id, 9999)], [PERFILES[id].gen === 3 ? 0 : 1, null, null, null, null]);
     assert.throws(() => abrirPartida(s, id).objeto(450, 1), NoSePuede); assert.throws(() => p.objeto(17, 997), NoSePuede); assert.throws(() => abrirPartida(s, id).objeto(17, 1000), NoSePuede);
   });
 

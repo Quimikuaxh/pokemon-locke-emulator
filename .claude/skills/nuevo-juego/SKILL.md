@@ -25,7 +25,7 @@ Dice la plataforma, qué funciones están hechas para ese juego, qué falta y en
 | DS y alguna función en «NO» | **Juego a medias**: `referencias/ds.md` |
 | Código de DS sin perfil y «hack ampliado» | No es compatible: trae más especies que el juego original |
 | Código de DS sin perfil | Hack con otro código (basta añadirlo a `codigos` en la ficha de ese juego) o juego sin soporte: `referencias/ds.md` |
-| GBA | `referencias/gba.md`. Esmeralda está hecha: para otro, copiar su ficha |
+| GBA | `referencias/gba.md`. Esmeralda y Rojo Fuego/Verde Hoja están hechas: para otro, copiar la ficha más parecida |
 | 3DS | `referencias/3ds.md` |
 | RPG Maker | `referencias/fangames.md` |
 

@@ -13,9 +13,9 @@ DATOS.especies[16] = especie({ h: [51, 77, 145] });
 const abrir = (id, datos = {}) => { const gen = PERFILES[id].gen, s = partida(id, { equipo: [pokemon({ pid: 0x1234567A, especie: 16, gen, naturaleza: 7, ps: 12, exp: 125 }), pokemon({ pid: 0x2222, especie: 19, gen })], cajas: [pokemon({ pid: 0x3333, especie: 25, gen })], ...datos }); return [s, abrirPartida(s, id)]; };
 const ver = (p, id) => { const a = analizarPartida(p.cerrar(), id); assert.equal(a.valida, true, a.motivo); return a; };
 
-for (const id of ['hgss', 'bw', 'b2w2', 'esm']) {
+for (const id of ['hgss', 'bw', 'b2w2', 'esm', 'rfvh']) {
   test(`editor ${id}: cambiar todo lo de un Pokémon del equipo`, () => {
-    if (id === 'esm') DATOS.especies[16] = { ...DATOS.especies[16], q: [...'PIDGEY'].map(l => LETRAS3.indexOf(l)) };   // ahí, sin mote lleva el nombre de su especie
+    if (PERFILES[id].gen === 3) DATOS.especies[16] = { ...DATOS.especies[16], q: [...'PIDGEY'].map(l => LETRAS3.indexOf(l)) };   // ahí, sin mote lleva el nombre de su especie
     const [s, p] = abrir(id), copia = s.slice(), antes = p.foto(DATOS), m = antes.lista[0], evs = [252, 4, 0, 252, 0, 2], ivs = [31, 0, 15, 31, 7, 1];
     const clave = p.editar(DATOS, m.clave, { nivel: 50, ataques: [33, 98, 0, 97], naturaleza: 13, objeto: 50, ivs, evs, variocolor: true, mote: 'Ñoño é.1' });
     const a = ver(p, id), l = p.foto(DATOS).lista, x = l[0];
@@ -52,7 +52,7 @@ for (const id of ['hgss', 'bw', 'b2w2', 'esm']) {
   });
 
   test(`editor ${id}: mochila y dinero, también objetos clave y MO`, () => {
-    const CLAVE = id === 'esm' ? 1259 : 450, [, p] = abrir(id, { mochila: { 17: 5, 26: 2, 28: 1 } });
+    const CLAVE = PERFILES[id].gen === 3 ? 1259 : 450, [, p] = abrir(id, { mochila: { 17: 5, 26: 2, 28: 1 } });
     p.ponObjeto(26, 0); p.ponObjeto(17, 9); p.ponObjeto(CLAVE, 1); p.ponObjeto(420, 1); p.ponDinero(12);
     assert.deepEqual(p.bolsa().filter(o => o.n < 50).map(o => [o.n, o.c]), [[17, 9], [28, 1]], 'sin huecos en medio');
     const a = ver(p, id); assert.deepEqual([a.mochila[17], a.mochila[26], a.dinero], [9, undefined, 12]); assert.ok([CLAVE, 420].every(n => p.bolsa().some(o => o.n === n && o.c === 1)));

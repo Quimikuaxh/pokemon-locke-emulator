@@ -7,7 +7,7 @@ export default {
   partida: { ranura: 0x26000, sumas: 0x25F00, sumasTam: 0x94, ent: 0x19400, equipo: 0x18E08, cajasDe: 0x400, medallas: 0x21104, medallasMax: 8, mapa: 0x19504, pasos: 0x1957C, dinero: 0x21100, mochila: [0x18400, 614], liga: EVENTOS + 2400 },
   rutas: MAPAS_B2W2, salvajes: SALVAJES_B2W2, lugares: null, salon: null,
   // 1520: la función que en Negro suma 1420, y comprobado ganando a una entrenadora de la Ruta 20
-  vencidos: [EVENTOS + 1520, 814], rivales: 'gen5', clases: 236,
+  vencidos: [EVENTOS + 1520, 814], marcaFalsa: null, rivales: 'gen5', clases: 236,
   // Sacados de la ROM con herramientas/generar-datos-bw.py. Los dos juegos llevan los mismos. Los números del 764 al 780 son del modo Desafío.
   // El rival lleva el nombre que le pone el jugador: aquí, el oficial
   entrenadores: [

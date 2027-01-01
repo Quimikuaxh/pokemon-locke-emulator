@@ -7,7 +7,7 @@ export default {
   partida: { ranura: 0x24000, sumas: 0x23F00, sumasTam: 0x8C, ent: 0x19400, equipo: 0x18E08, cajasDe: 0x400, medallas: 0x21204, medallasMax: 8, mapa: 0x19504, pasos: 0x1957C, dinero: 0x21200, mochila: [0x18400, 614], liga: EVENTOS + 2400 },
   // La lista de lugares es la de Negro 2/Blanco 2, donde el 36 pasó a ser el PWT. Es el único que cambia de nombre
   rutas: MAPAS_BW, salvajes: SALVAJES_BW, lugares: { 36: 84 }, salon: null,
-  vencidos: [EVENTOS + 1420, 616], rivales: 'gen5', clases: 105,
+  vencidos: [EVENTOS + 1420, 616], marcaFalsa: null, rivales: 'gen5', clases: 105,
   // Sacados de la ROM con herramientas/generar-datos-bw.py. Randomizar no cambia los números.
   entrenadores: [
     [LIDER, 'Zeo', 11], [LIDER, 'Millo', 12], [LIDER, 'Maíz', 13], [LIDER, 'Aloe', 21], [LIDER, 'Camus', 22], [LIDER, 'Camila', 23],

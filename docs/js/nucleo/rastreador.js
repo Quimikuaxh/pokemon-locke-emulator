@@ -178,7 +178,8 @@ export class Rastreador {
       const resuelto = c.suelto >= SUELTO && (c.perdido || !c.vivos.size || (ocultaVida(g) && g.dinero > c.dinero));
       // Al ganar a un líder de Negro/Blanco el juego da por vencidos a los demás de su gimnasio: el combate ha acabado, pero no era contra ellos
       const suyos = c.quienes.length ? ganados.filter(n => c.quienes.includes(n)) : ganados;
-      if (suyos.length) this.#acabar('ganado', suyos);
+      // En 3.ª generación, el primer rival de Rojo Fuego/Verde Hoja queda vencido aunque gane él
+      if (suyos.length) this.#acabar(g.gen === 3 && c.perdido ? 'perdido' : 'ganado', suyos);
       else if (ganados.length) this.#acabar(this.#saldo(c, g));
       else if (g.pos !== c.pos || nuevos.length || c.ausente >= ESPERA || resuelto) this.#acabar(this.#saldo(c, g));
     } else {

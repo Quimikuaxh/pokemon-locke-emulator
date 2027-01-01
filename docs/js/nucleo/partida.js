@@ -52,7 +52,7 @@ export function leerGeneral(b, base, id, enMemoria = false) {
   const g = { perfil: id, gen: P.gen, medallasMax: P.medallasMax };
   if (P.gen === 3) {
     g.tid = u16(b, t + 0x0A); g.sid = u16(b, t + 0x0C); g.horas = u16(b, t + 0x0E); g.min = b[t + 0x10]; g.seg = b[t + 0x11];
-    const suyas = Array.from({ length: P.medallasMax }, (_, i) => bit(b, base + P.medallas + i)); g.medallas = suyas.reduce((n, v) => n + v, 0); g.insignias = suyas.reduce((n, v, i) => n | v << i, 0);
+    const suyas = Array.from({ length: P.medallasMax }, (_, i) => bit(b, base + P.medallas + i)); g.medallas = suyas.reduce((n, v) => n + v, 0); g.insignias = suyas.reduce((n, v, i) => n | v << JUEGOS[id].medallas.primera + i, 0);
     const grupo = b[base + P.mapa]; g.mapa = P.grupos[grupo] + b[base + P.mapa + 1]; g.lugar = P.zonas[g.mapa] || 0; g.hayPokemon = P.salvajes.has(g.mapa);
     g.liga = !!bit(b, P.liga); g.dinero = u32(b, base + P.dinero); g.mochila = leerMochila(b, base, P);
     g.pos = `${g.mapa}:${u16(b, base + P.x)}:${u16(b, base + P.y)}`;
@@ -124,7 +124,7 @@ function elegir(b, ini, tam, pie) {
 
 /** Detecta de qué juego es una partida. */
 export function detectar(b) {
-  if (b.length >= TAM_PARTIDA3 && b.length < 0x80000) return juntar3(b).b ? 'esm' : null;
+  if (b.length >= TAM_PARTIDA3 && b.length < 0x80000) return Object.keys(PERFILES).find(id => PERFILES[id].gen === 3 && juntar3(b, PERFILES[id]).b) || null;
   if (b.length < 0x80000) return null;
   for (const id of ['pt', 'hgss', 'dp']) {
     const f = PERFILES[id].general - 0xC;
@@ -163,7 +163,7 @@ export function analizarPartida(b, idForzado) {
   if (!id) return { valida: false, motivo: 'vacia' };
   const P = PERFILES[id];
   let base, baseAlm, motivo;
-  if (P.gen === 3) { ({ b, motivo } = juntar3(b)); base = 0; baseAlm = P.cajas; } else ({ base, cajas: baseAlm, motivo } = ubicar(b, id));
+  if (P.gen === 3) { ({ b, motivo } = juntar3(b, P)); base = 0; baseAlm = P.cajas; } else ({ base, cajas: baseAlm, motivo } = ubicar(b, id));
   if (motivo) return { valida: false, motivo, perfil: id };
   const g = leerGeneral(b, base, id), cajas = [], anchoCaja = P.gen === 5 ? 0x1000 : P.cajaTam, hueco = tamCaja(P.gen);
   // Al empezar, los de 5.ª formatean la tarjeta con una partida en blanco de sumas correctas: aún no hay nada guardado

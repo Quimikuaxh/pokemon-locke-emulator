@@ -4,6 +4,7 @@
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { crc16 } from '../docs/js/nucleo/partida.js';
+import { JUEGOS } from '../docs/js/nucleo/juegos/index.js';
 
 /** Instrucciones de ARM ya codificadas: escribe cada [dirección, valor] y después cambia el color del fondo con los botones, sin parar. */
 function codigoDe(inicio) {
@@ -19,13 +20,14 @@ function codigoDe(inicio) {
   return cod;
 }
 
-/** Lo mismo para GBA, con el código de Esmeralda. Deja en su sitio los tres punteros por los que se encuentra la memoria. */
-export function juegoDeGba() {
+/** Lo mismo para GBA, con el código del juego que se pida. Deja en su sitio los tres punteros por los que se encuentra la memoria. */
+export function juegoDeGba(id = 'esm') {
+  const { punteros, separa } = JUEGOS[id].partida.memoria, en = 0x03000000 + punteros, juego = 0x02025A00;
   const rom = new Uint8Array(0x100000), v = new DataView(rom.buffer), texto = (o, t) => [...t].forEach((c, i) => { rom[o + i] = c.charCodeAt(0); });
   v.setUint32(0, 0xEA00002E, true);                   // salta la cabecera
-  texto(0xA0, 'PRUEBA LOCK'); texto(0xAC, 'BPES01'); rom[0xB2] = 0x96;
+  texto(0xA0, 'PRUEBA LOCK'); texto(0xAC, JUEGOS[id].codigos[0] + 'S01'); rom[0xB2] = 0x96;
   let suma = -0x19; for (let i = 0xA0; i < 0xBD; i++) suma -= rom[i]; rom[0xBD] = suma & 0xFF;
-  codigoDe([[0x04000000, 0], [0x03005D8C, 0x02025A00], [0x03005D90, 0x02025A00 - 0xFAC], [0x03005D94, 0x02025A00 + 0x3E08]]).forEach((x, i) => v.setUint32(0xC0 + i * 4, x, true));
+  codigoDe([[0x04000000, 0], [en, juego], [en + 4, juego - separa[0]], [en + 8, juego + separa[1]]]).forEach((x, i) => v.setUint32(0xC0 + i * 4, x, true));
   texto(0x1000, 'FLASH1M_V103');                      // así sabe el emulador que la partida es de 128 KB
   return rom;
 }

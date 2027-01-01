@@ -119,8 +119,8 @@ test('al cerrar el juego se sale del emulador y vuelve la cabecera para ir al pa
   await expect(page.getByRole('cell', { name: 'Cierra el juego' })).toBeVisible();
 });
 
-test('con un juego de GBA solo salen sus botones, llegan al juego y todo cabe', async ({ page }) => {
-  await jugar(page, deGba); const tocar = await manos(page);
+for (const [nombre, rom] of Object.entries(deGba)) test(`con ${nombre}, de GBA, solo salen sus botones, llegan al juego y todo cabe`, async ({ page }) => {
+  await jugar(page, rom); const tocar = await manos(page);
   for (const n of ['A', 'B', 'L', 'R', 'Start', 'Select']) await expect(tecla(page, n)).toBeVisible();
   for (const n of ['X', 'Y']) await expect(tecla(page, n)).toHaveCount(0);
   const quieto = await colorDeArriba(page), [a, b] = await Promise.all(['A', 'B'].map(n => tecla(page, n).boundingBox()));

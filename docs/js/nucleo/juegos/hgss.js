@@ -6,7 +6,7 @@ export default {
   nombre: 'HeartGold / SoulSilver', gen: 4, codigos: ['IPK', 'IPG'],
   partida: { general: 0xF628, pie: 0x10, alm: 0xF700, almTam: 0x12310, cajas: 0, cajaTam: 0x1000, nCajas: 18, ent: 0x64, equipo: 0x98, mapa: 0x1234, x: 0x123C, y: 0x1240, medallasMax: 16, mochila: [0x644, 486] },
   rutas: MAPAS_HGSS, salvajes: SALVAJES_HGSS, lugares: null, salon: '306:',
-  vencidos: [0x10C4 * 8 + 0x550, 738], rivales: 'hgss',
+  vencidos: [0x10C4 * 8 + 0x550, 738], marcaFalsa: null, rivales: 'hgss',
   // Lista de pret/pokeheartgold, comprobada con la ROM de Sacred Gold: conserva los números salvo el 2 y el 3, que en HeartGold son del rival y ahí son
   // reclutas, y por eso no están. Los de Giovanni, Máximo, Cintia, Lira y Eco, y los que siguen a cada ejecutivo, solo los usa el hack.
   entrenadores: [

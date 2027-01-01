@@ -67,18 +67,19 @@ export function escanear(ram, idPerfil, antes = null) {
 }
 
 // Combates de enlace, del Frente Batalla y parecidos: sus rivales llevan otros números
-const SIN_NUMERO = 0x0C3F0902, TUTORIAL = 0x200, CON_COMPANERO = 0x40, ID_COMPANERO = 61226;
+const SIN_NUMERO = 0x0C3F0902, CON_COMPANERO = 0x40, ID_COMPANERO = 61226;
 /** En los juegos de GBA se sabe dónde está cada cosa: no hay que buscar por toda la memoria. */
 function escanear3(ram, idPerfil, antes) {
-  const nada = ocupada => ({ general: null, ocupada, vaciada: false, mons: [], rivales: [] }), P = PERFILES[idPerfil], m = mirarRam3(ram, P.memoria); if (!m) return nada(false);
-  const { b, combate, rival } = m, tipo = combate?.tipo || 0; if (tipo & TUTORIAL) return nada(true);   // Blasco enseña a capturar con un equipo prestado
+  const nada = ocupada => ({ general: null, ocupada, vaciada: false, mons: [], rivales: [] }), P = PERFILES[idPerfil], m = mirarRam3(ram, P); if (!m || m.resumen) return nada(!!m);
+  const { b, combate } = m, { prestado, rival } = P.memoria, tipo = combate?.tipo || 0; if (tipo & prestado) return nada(true);   // alguien enseña a capturar o a combatir con un equipo prestado
+  const fantasma = (tipo & 0xA008) === 0x8000;   // en Torre Pokémon, sin el Scope Silph: no se ve cuál es ni se puede capturar
   const g = leerGeneral(b, 0, idPerfil, true); if (!g.tid && !g.sid && !g.tiempo) return nada(false);
   if (!g.coherente) return nada(!!antes && g.tid === antes.tid && g.sid === antes.sid);   // el juego estaba usando un Pokémon del equipo
   g.base = 0;
   // En un combate con compañero, los tres suyos van en los últimos huecos del equipo del jugador
   g.equipo = g.equipo.filter((x, i) => x.id !== ID_COMPANERO && !(tipo & CON_COMPANERO && i > 2)); g.numEquipo = g.equipo.length;
   const mons = g.equipo.map((x, i) => ({ ...x, dir: i }));
-  if (combate) for (let i = 0; i < 6; i++) {
+  if (combate && !fantasma) for (let i = 0; i < 6; i++) {
     const x = leerPokemon(ram, rival + i * 100, 3, true); if (!x) continue;
     // Aquí el de enfrente lleva ya el lugar donde está. En los demás juegos no, y es lo que lo distingue de uno capturado. En los de entrenador, el número de su dueño es al azar
     if (tipo & 8 && x.tid === g.tid) x.tid ^= 1;

@@ -1,6 +1,6 @@
 # Juegos de GBA (3.ª generación)
 
-**Viable**, y la plataforma más fácil después de DS: el emulador es ligero, las partidas son pequeñas y hay decompilaciones completas. Esmeralda española (`BPES`) está hecha, con todas las funciones. Rojo Fuego y Verde Hoja, sin probar. Lo que no lleve «comprobado» sale de la documentación de pret y PKHeX y hay que verificarlo.
+**Viable**, y la plataforma más fácil después de DS: el emulador es ligero, las partidas son pequeñas y hay decompilaciones completas. Las españolas de Esmeralda (`BPES`), Rojo Fuego (`BPRS`) y Verde Hoja (`BPGS`) están hechas, con todas las funciones. Lo que no lleve «comprobado» sale de la documentación de pret y PKHeX y hay que verificarlo.
 
 ## Comprobado con Esmeralda
 
@@ -22,6 +22,19 @@ En móvil, este núcleo pega la imagen arriba y no hace caso a `video_top_portra
 
 Los interiores pequeños, como un Centro Pokémon, salen con el borde negro: lo pinta el juego, no es un fallo de proporción.
 
+## Comprobado con Rojo Fuego y Verde Hoja
+
+Comparten ficha (`rfvh`) y datos: las dos ROM dan los mismos.
+
+- **Memoria**: la EWRAM está donde en la americana, pero la IWRAM va `0xB0` antes: los punteros, en `0x03004F58`, y `gMain.inBattle`, en `0x03003479`. Las direcciones de pret para IWRAM no valen sin comprobarlas en la ROM.
+- **Distinguir la partida**: pesa lo mismo que la de Esmeralda. `SaveBlock2 + 0xAC` vale 1 en Rojo Fuego/Verde Hoja; en Esmeralda empieza ahí la clave de cifrado. La suma de cada sección también lo descarta, porque sus tamaños son otros.
+- **El resumen de la aventura**: al continuar, el juego repite lo último que se hizo y, mientras dura, vacía la mochila, mueve al jugador y cambia equipo, cajas y marcas en la partida de la memoria. Hay que ignorarla mientras `gQuestLogState` (`resumen` en la ficha) pase de 1, o salen sucesos falsos.
+- **El equipo ya está cargado en el menú «Continuar»**, al revés que en Esmeralda. Se sabe que se está jugando porque `gMain.callback1` (`enJuego` en la ficha) deja de ser cero.
+- **El primer combate con el rival lo da por vencido aunque gane él**: si ha caído todo el equipo, manda eso y no la marca (`marcaFalsa` en la ficha, para los premios).
+- **Fantasma sin el Scope Silph**: es un combate salvaje con otro tipo; no se registra, porque no se puede capturar ni se sabe qué es.
+- **Equipo prestado**: el anciano que enseña a capturar y la tele de Poké Dude.
+- **Los bolsillos** van en otro orden y cada objeto llega a 999, no a 99.
+
 ## Cómo está hecho
 
 La 3.ª generación se convierte en la frontera: al leer pasa a la numeración y la forma que ya usa la web, y al escribir se deshace. Se descartó tratar la 3.ª en cada fichero, porque habría que repetir la excepción en el rastreador, los premios, el editor y el servidor.
@@ -42,8 +55,8 @@ La 3.ª generación se convierte en la frontera: al leer pasa a la numeración y
 
 ## Otro juego de GBA
 
-1. Copiar la ficha de Esmeralda. En Rojo Fuego/Verde Hoja cambian las posiciones de la partida, los punteros de memoria, la distancia entre ellos y los números de entrenador.
-2. Sacar sus datos con una copia adaptada de `generar-datos-esmeralda.mjs`.
+1. Copiar la ficha más parecida. Cambian las posiciones de la partida, los punteros de memoria, la distancia entre ellos y los números de entrenador (`partida` en la ficha; qué es cada campo, en `juegos/index.js`).
+2. Añadir su código a `generar-datos-gba.mjs` y sacar sus datos.
 3. Retratos: `sacar-retratos-gba.py`. La tabla buena tiene 93 entradas de 0x800 o 0x1000 bytes; otras parecidas son de Pokémon. Después, `generar-iconos.py`.
 4. Comprobar en el juego que las direcciones del combate cuadran: cambian con el idioma.
 

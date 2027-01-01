@@ -111,7 +111,7 @@ export function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
   const P = PERFILES[perfil], H = MOCHILA[perfil]?.premios;
   if (!H) throw new NoSePuede('En este juego todavía no se pueden dar premios.');
   // En GBA se trabaja sobre el bloque seguido que monta gen3.js, y al cerrar se reparte otra vez en sus secciones
-  const g3 = P.gen === 3, g5 = P.gen === 5, junta = g3 && juntar3(original), donde = g3 ? { base: 0, cajas: P.cajas, motivo: junta.motivo } : ubicar(original, perfil); if (donde.motivo) throw new NoSePuede('La partida guardada no se puede leer.');
+  const g3 = P.gen === 3, g5 = P.gen === 5, junta = g3 && juntar3(original, P), donde = g3 ? { base: 0, cajas: P.cajas, motivo: junta.motivo } : ubicar(original, perfil); if (donde.motivo) throw new NoSePuede('La partida guardada no se puede leer.');
   const b = g3 ? junta.b : original.slice(), { base, cajas } = donde, t = base + P.ent, TAM_CAJA = tamHueco(P.gen), ID = g3 ? 0x0A : g5 ? 0x14 : 0x10;
   const descifrar = (b, o) => descifrarDe(b, o, false, P.gen), cifrarPokemon = (c, detras, viejo) => cifrarDe(c, detras, viejo, P.gen), mezclarDetras = (d, pid) => (g3 ? d.slice() : mezclarDe(d, pid));
   const oDinero = P.dinero ? base + P.dinero : t + 0x14, mochila = base + P.mochila[0], tamCaja = g5 ? 0x1000 : P.cajaTam;
@@ -151,7 +151,7 @@ export function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
 
   /** Idioma, juego, nombre y sexo del entrenador, para uno nuevo. En GBA la partida no dice el idioma: el de sus Pokémon, y si no el español. */
   function firmar(c) {
-    if (g3) { c[0x17] = Array.from({ length: cuantos() }, (_, i) => descifrar(b, equipo(i))?.[0x17]).find(Boolean) || 7; for (let i = 0; i < 8; i++) p16(c, 0x68 + i * 2, b[t + i]); return b[t + 8] & 1; }
+    if (g3) { c[0x5F] = P.juego; c[0x17] = Array.from({ length: cuantos() }, (_, i) => descifrar(b, equipo(i))?.[0x17]).find(Boolean) || 7; for (let i = 0; i < 8; i++) p16(c, 0x68 + i * 2, b[t + i]); return b[t + 8] & 1; }
     c[0x17] = b[t + (g5 ? 0x1E : 0x19)]; c[0x5F] = b[t + (g5 ? 0x1F : 0x1C)]; c.set(b.subarray(t + (g5 ? 4 : 0), t + (g5 ? 20 : 16)), 0x68); return b[t + (g5 ? 0x21 : 0x18)] & 1;
   }
   /** Los 136 bytes de uno nuevo de este entrenador. m: ver `pokemon`. */
@@ -365,6 +365,6 @@ export function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
     /** Lo que se compara para saber qué se ha cambiado: ver diferencias.js. */
     foto(datos = null) { return { lista: this.lista(datos), bolsa: this.bolsa(), dinero: u32(b, oDinero) }; },
 
-    cerrar() { if (g3) return repartir3(original, b, junta.secciones); sumas(); repetirCajas(); return b; }
+    cerrar() { if (g3) return repartir3(original, b, junta.secciones, P); sumas(); repetirCajas(); return b; }
   };
 }

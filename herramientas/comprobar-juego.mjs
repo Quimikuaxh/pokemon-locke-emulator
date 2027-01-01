@@ -70,7 +70,7 @@ export function contarEspecies(b) {
 /** Los textos de una ROM: { decir: de los códigos del juego a texto, objetos: sus nombres por el número de la web, entrenadores: ídem }. */
 function textosDe(b, T, gen, id) {
   if (gen === 3) {
-    const t = tablas3(b), objetos = []; for (let i = 1; i < 377; i++) objetos[objetoDeJuego(i)] = texto3(b, t.objetos + i * 44, 14);
+    const t = tablas3(b), objetos = []; for (let i = 1; i < 377; i++) { const o = t.objetos + i * 44; if (i < 375 || b[o + 14] + b[o + 15] * 256 === i) objetos[objetoDeJuego(i)] = texto3(b, o, 14); }   // Rojo Fuego/Verde Hoja tiene dos menos
     return { decir: q => (q || []).map(c => LETRAS3[c]).join(''), objetos: Array.from(objetos, x => x || ''), entrenadores: Array.from({ length: PERFILES[id].vencidos[1] }, (_, n) => texto3(b, t.entrenadores + n * 40 + 4, 12)) };
   }
   const F = archivos(b), bancos = narc(F.get(T.textos)).map(x => { try { return banco(x, gen); } catch { return []; } }), decir = t => leerTexto(t || [], gen);

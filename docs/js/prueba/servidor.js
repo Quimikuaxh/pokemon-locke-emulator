@@ -29,11 +29,434 @@ var LETRAS3 = " ÀÁÂÇÈÉÊËÌ�ÎÏÒÓÔŒÙÚÛÑßàá�çèéêëì�
 // docs/js/nucleo/datos-esm.js
 var NACIONAL3 = [252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 290, 291, 292, 276, 277, 285, 286, 327, 278, 279, 283, 284, 320, 321, 300, 301, 352, 343, 344, 299, 324, 302, 339, 340, 370, 341, 342, 349, 350, 318, 319, 328, 329, 330, 296, 297, 309, 310, 322, 323, 363, 364, 365, 331, 332, 361, 362, 337, 338, 298, 325, 326, 311, 312, 303, 307, 308, 333, 334, 360, 355, 356, 315, 287, 288, 289, 316, 317, 357, 293, 294, 295, 366, 367, 368, 359, 353, 354, 336, 335, 369, 304, 305, 306, 351, 313, 314, 345, 346, 347, 348, 280, 281, 282, 371, 372, 373, 374, 375, 376, 377, 378, 379, 382, 383, 384, 380, 381, 385, 386, 358];
 var HABILIDADES3 = [[0, 0], [65, 0], [65, 0], [65, 0], [66, 0], [66, 0], [66, 0], [67, 0], [67, 0], [67, 0], [19, 0], [61, 0], [14, 0], [19, 0], [61, 0], [68, 0], [51, 0], [51, 0], [51, 0], [50, 62], [50, 62], [51, 0], [51, 0], [22, 61], [22, 61], [9, 0], [9, 0], [8, 0], [8, 0], [38, 0], [38, 0], [38, 0], [38, 0], [38, 0], [38, 0], [56, 0], [56, 0], [18, 0], [18, 0], [56, 0], [56, 0], [39, 0], [39, 0], [34, 0], [34, 0], [34, 0], [27, 0], [27, 0], [14, 0], [19, 0], [8, 71], [8, 71], [53, 0], [7, 0], [6, 13], [6, 13], [72, 0], [72, 0], [22, 18], [22, 18], [11, 6], [11, 6], [11, 6], [28, 39], [28, 39], [28, 39], [62, 0], [62, 0], [62, 0], [34, 0], [34, 0], [34, 0], [29, 64], [29, 64], [69, 5], [69, 5], [69, 5], [50, 18], [50, 18], [12, 20], [12, 20], [42, 5], [42, 5], [51, 39], [50, 48], [50, 48], [47, 0], [47, 0], [1, 60], [1, 60], [75, 0], [75, 0], [26, 0], [26, 0], [26, 0], [69, 5], [15, 0], [15, 0], [52, 75], [52, 75], [43, 9], [43, 9], [34, 0], [34, 0], [69, 31], [69, 31], [7, 0], [51, 0], [20, 12], [26, 0], [26, 0], [31, 69], [31, 69], [30, 32], [34, 0], [48, 0], [33, 0], [38, 0], [33, 41], [33, 41], [35, 30], [35, 30], [43, 0], [68, 0], [12, 0], [9, 0], [49, 0], [52, 0], [22, 0], [33, 0], [22, 0], [11, 75], [7, 0], [50, 0], [11, 0], [10, 0], [18, 0], [36, 0], [33, 75], [33, 75], [33, 4], [33, 4], [69, 46], [17, 47], [46, 0], [46, 0], [46, 0], [61, 0], [61, 0], [39, 0], [46, 0], [28, 0], [65, 0], [65, 0], [65, 0], [66, 0], [66, 0], [66, 0], [67, 0], [67, 0], [67, 0], [50, 51], [50, 51], [15, 51], [15, 51], [68, 48], [68, 48], [68, 15], [68, 15], [39, 0], [10, 35], [10, 35], [9, 0], [56, 0], [56, 0], [55, 32], [55, 32], [28, 48], [28, 48], [9, 0], [9, 0], [9, 0], [34, 0], [47, 37], [47, 37], [5, 69], [11, 6], [34, 0], [34, 0], [34, 0], [50, 53], [34, 0], [34, 0], [3, 14], [6, 11], [6, 11], [28, 0], [28, 0], [15, 0], [12, 20], [26, 0], [26, 0], [23, 0], [39, 48], [5, 0], [5, 0], [32, 50], [52, 8], [69, 5], [22, 50], [22, 22], [38, 33], [68, 0], [5, 0], [68, 62], [39, 51], [53, 0], [62, 0], [40, 49], [40, 49], [12, 0], [12, 0], [55, 30], [55, 0], [21, 0], [72, 55], [33, 11], [51, 5], [48, 18], [48, 18], [33, 0], [53, 0], [5, 0], [36, 0], [22, 0], [20, 0], [62, 0], [22, 0], [12, 0], [9, 0], [49, 0], [47, 0], [30, 32], [46, 0], [46, 0], [46, 0], [62, 0], [61, 0], [45, 0], [46, 0], [46, 0], [30, 0], [65, 0], [65, 0], [65, 0], [66, 0], [66, 0], [66, 0], [67, 0], [67, 0], [67, 0], [50, 0], [22, 0], [53, 0], [53, 0], [19, 0], [61, 0], [68, 0], [61, 0], [19, 0], [33, 44], [33, 44], [33, 44], [34, 48], [34, 48], [34, 48], [62, 0], [62, 0], [51, 0], [51, 0], [28, 36], [28, 36], [28, 36], [33, 0], [22, 0], [27, 0], [27, 0], [54, 0], [72, 0], [54, 0], [14, 0], [3, 0], [25, 0], [43, 0], [43, 0], [43, 0], [47, 62], [47, 62], [47, 37], [5, 42], [56, 0], [56, 0], [51, 0], [52, 22], [5, 69], [5, 69], [5, 69], [74, 0], [74, 0], [9, 31], [9, 31], [57, 0], [58, 0], [35, 68], [12, 0], [30, 38], [64, 60], [64, 60], [24, 0], [24, 0], [41, 12], [41, 12], [12, 0], [40, 0], [73, 0], [47, 20], [47, 20], [20, 0], [52, 71], [26, 26], [26, 26], [8, 0], [8, 0], [30, 0], [30, 0], [17, 0], [61, 0], [26, 0], [26, 0], [12, 0], [12, 0], [52, 75], [52, 75], [26, 0], [26, 0], [21, 0], [21, 0], [4, 0], [4, 0], [33, 0], [63, 0], [59, 0], [16, 0], [15, 0], [15, 0], [26, 0], [46, 0], [34, 0], [26, 0], [46, 0], [23, 0], [39, 0], [39, 0], [47, 0], [47, 0], [47, 0], [75, 0], [33, 0], [33, 0], [33, 69], [33, 0], [69, 0], [69, 0], [22, 0], [29, 0], [29, 0], [29, 0], [29, 0], [29, 0], [29, 0], [26, 0], [26, 0], [2, 0], [70, 0], [76, 0], [32, 0], [46, 0]];
-var BOLSILLOS3 = { "0": [[17, 53], [55, 61], [63, 93], [213, 264], [1121, 1132]], "2": [[1, 12]], "3": [[328, 377], [420, 427]], "4": [[149, 183], [201, 208]], "7": [[99, 103], [1259, 1266], [1268, 1285], [1288, 1288], [1349, 1353], [1355, 1356], [1359, 1376]] };
-var LUGARES3 = [null, "Villa Raíz", "Pueblo Escaso", "Pueblo Azuliza", "Pueblo Lavacalda", "Pueblo Pardal", "Pueblo Verdegal", "Pueblo Oromar", "Ciudad Petalia", "Ciudad Portual", "Ciudad Malvalona", "Ciudad Férrica", "Ciudad Arborada", "Ciudad Calagua", "Ciudad Algaria", "Arrecípolis", "Ciudad Colosalia", "Ruta 101", "Ruta 102", "Ruta 103", "Ruta 104", "Ruta 105", "Ruta 106", "Ruta 107", "Ruta 108", "Ruta 109", "Ruta 110", "Ruta 111", "Ruta 112", "Ruta 113", "Ruta 114", "Ruta 115", "Ruta 116", "Ruta 117", "Ruta 118", "Ruta 119", "Ruta 120", "Ruta 121", "Ruta 122", "Ruta 123", "Ruta 124", "Ruta 125", "Ruta 126", "Ruta 127", "Ruta 128", "Ruta 129", "Ruta 130", "Ruta 131", "Ruta 132", "Ruta 133", "Ruta 134", "Bajo el Agua", "Bajo el Agua", "Bajo el Agua", "Bajo el Agua", "Bajo el Agua", "Cueva Granito", "Monte Cenizo", "Zona Safari", "Frente Batalla", "Bosque Petalia", "Túnel Fervergal", "Nao Abandonada", "Malvalanova", "Cascada Meteoro", "Cascada Meteoro", "Monte Pírico", "Guarida", "Cueva Cardumen", "Caverna Abisal", "Bajo el Agua", "Calle Victoria", "Isla Espejismo", "Cueva Ancestral", "Isla del Sur", "Senda Ígnea", "Senda Ígnea", "Desfiladero", "Desfiladero", "Cámara Sellada", "Bajo el Agua", "Gruta Solar", "Cueva Insular", "Ruinas Desierto", "Tumba Antigua", "Interior Camión", "Pilar Celeste", "Base Secreta", "Sala de enlace", "Pueblo Paleta", "Ciudad Verde", "Ciudad Plateada", "Ciudad Celeste", "Pueblo Lavanda", "Ciudad Carmín", "Ciudad Azulona", "Ciudad Fucsia", "Isla Canela", "Meseta Añil", "Ciudad Azafrán", "Ruta 4", "Ruta 10", "Ruta 1", "Ruta 2", "Ruta 3", "Ruta 4", "Ruta 5", "Ruta 6", "Ruta 7", "Ruta 8", "Ruta 9", "Ruta 10", "Ruta 11", "Ruta 12", "Ruta 13", "Ruta 14", "Ruta 15", "Ruta 16", "Ruta 17", "Ruta 18", "Ruta 19", "Ruta 20", "Ruta 21", "Ruta 22", "Ruta 23", "Ruta 24", "Ruta 25", "Bosque Verde", "Mt. Moon", "S.S. Anne", "Vía Subterránea", "Vía Subterránea", "Cueva Diglett", "Calle Victoria", "Guarida Rocket", "Silph S.A.", "Mansión Pokémon", "Zona Safari", "Liga Pokémon", "Túnel Roca", "Islas Espuma", "Torre Pokémon", "Cueva Celeste", "Central Energía", "Isla Prima", "Isla Secunda", "Isla Tera", "Isla Quarta", "Isla Inta", "Isla Sétima", "Isla Exta", "Camino Candente", "Playa Tesoro", "Cabo Extremo", "Puente Unión", "Puerto Isla Tera", "Exta Archi7", "Sétima Archi7", "Uctava Archi7", "Ovena Archi7", "Lugar de Recreo", "Aquarinto", "Prado Isla Inta", "Pilar Recuerdo", "Isla Aislada", "Vía Verde", "Vía Acuática", "Valle Ruinas", "Torre Desafío", "Entrada al Cañón", "Cañón Sétano", "Ruinas Sete", "Idos Archi7", "Itres Archi7", "Icuatro Archi7", "Roca Ombligo", "Mt. Ascuas", "Bosque Baya", "Cueva Glaciada", "Almacén Rocket", "Torre Desafío", "Cueva Punteada", "Cueva Perdida", "Bosquejo", "Cueva Cambiante", "Cámaras Sete", "Vía Isla Tera", "Llave Sete", "Isla Origen", "Cámara Anémuna", "Cámara Tulipdos", "Cámara Trisante", "Cámara Quarciso", "Cámara Hibinca", "Cámara Seiris", "Cámara Pasiete", "Balneario Ascuas", null, "Guarida Aqua", "Guarida Magma", "Torre Espejismo", "Isla Origen", "Isla Suprema", "Cueva Taller", "Cueva Marina", "Bajo el Agua", "Cueva Terrena", "Bajo el Agua", "Bajo el Agua", "Bajo el Agua", "Gruta Desértica", "Cueva Cambiante", "Roca Ombligo", "Colina Desafío", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "Un huevo de regalo", "Un intercambio", "Un encuentro del destino"];
+var LUGARES3 = [null, "Villa Raíz", "Pueblo Escaso", "Pueblo Azuliza", "Pueblo Lavacalda", "Pueblo Pardal", "Pueblo Verdegal", "Pueblo Oromar", "Ciudad Petalia", "Ciudad Portual", "Ciudad Malvalona", "Ciudad Férrica", "Ciudad Arborada", "Ciudad Calagua", "Ciudad Algaria", "Arrecípolis", "Ciudad Colosalia", "Ruta 101", "Ruta 102", "Ruta 103", "Ruta 104", "Ruta 105", "Ruta 106", "Ruta 107", "Ruta 108", "Ruta 109", "Ruta 110", "Ruta 111", "Ruta 112", "Ruta 113", "Ruta 114", "Ruta 115", "Ruta 116", "Ruta 117", "Ruta 118", "Ruta 119", "Ruta 120", "Ruta 121", "Ruta 122", "Ruta 123", "Ruta 124", "Ruta 125", "Ruta 126", "Ruta 127", "Ruta 128", "Ruta 129", "Ruta 130", "Ruta 131", "Ruta 132", "Ruta 133", "Ruta 134", "Bajo el Agua", "Bajo el Agua", "Bajo el Agua", "Bajo el Agua", "Bajo el Agua", "Cueva Granito", "Monte Cenizo", "Zona Safari", "Frente Batalla", "Bosque Petalia", "Túnel Fervergal", "Nao Abandonada", "Malvalanova", "Cascada Meteoro", "Cascada Meteoro", "Monte Pírico", "Guarida", "Cueva Cardumen", "Caverna Abisal", "Bajo el Agua", "Calle Victoria", "Isla Espejismo", "Cueva Ancestral", "Isla del Sur", "Senda Ígnea", "Senda Ígnea", "Desfiladero", "Desfiladero", "Cámara Sellada", "Bajo el Agua", "Gruta Solar", "Cueva Insular", "Ruinas Desierto", "Tumba Antigua", "Interior Camión", "Pilar Celeste", "Base Secreta", "Sala de enlace", "Pueblo Paleta", "Ciudad Verde", "Ciudad Plateada", "Ciudad Celeste", "Pueblo Lavanda", "Ciudad Carmín", "Ciudad Azulona", "Ciudad Fucsia", "Isla Canela", "Meseta Añil", "Ciudad Azafrán", "Ruta 4", "Ruta 10", "Ruta 1", "Ruta 2", "Ruta 3", "Ruta 4", "Ruta 5", "Ruta 6", "Ruta 7", "Ruta 8", "Ruta 9", "Ruta 10", "Ruta 11", "Ruta 12", "Ruta 13", "Ruta 14", "Ruta 15", "Ruta 16", "Ruta 17", "Ruta 18", "Ruta 19", "Ruta 20", "Ruta 21", "Ruta 22", "Ruta 23", "Ruta 24", "Ruta 25", "Bosque Verde", "Mt. Moon", "S.S. Anne", "Vía Subterránea", "Vía Subterránea", "Cueva Diglett", "Calle Victoria", "Guarida Rocket", "Silph S.A.", "Mansión Pokémon", "Zona Safari", "Liga Pokémon", "Túnel Roca", "Islas Espuma", "Torre Pokémon", "Cueva Celeste", "Central Energía", "Isla Prima", "Isla Secunda", "Isla Tera", "Isla Quarta", "Isla Inta", "Isla Sétima", "Isla Exta", "Camino Candente", "Playa Tesoro", "Cabo Extremo", "Puente Unión", "Puerto Isla Tera", "Exta Archi7", "Sétima Archi7", "Uctava Archi7", "Ovena Archi7", "Lugar de Recreo", "Aquarinto", "Prado Isla Inta", "Pilar Recuerdo", "Isla Aislada", "Vía Verde", "Vía Acuática", "Valle Ruinas", "Torre Desafío", "Entrada al Cañón", "Cañón Sétano", "Ruinas Sete", "Idos Archi7", "Itres Archi7", "Icuatro Archi7", "Roca Ombligo", "Mt. Ascuas", "Bosque Baya", "Cueva Glaciada", "Almacén Rocket", "Torre Desafío", "Cueva Punteada", "Cueva Perdida", "Bosquejo", "Cueva Cambiante", "Cámaras Sete", "Vía Isla Tera", "Llave Sete", "Isla Origen", "Cámara Anémuna", "Cámara Tulipdos", "Cámara Trisante", "Cámara Quarciso", "Cámara Hibinca", "Cámara Seiris", "Cámara Pasiete", "Balneario Ascuas", "Centro Comercial Azulona", "Guarida Aqua", "Guarida Magma", "Torre Espejismo", "Isla Origen", "Isla Suprema", "Cueva Taller", "Cueva Marina", "Bajo el Agua", "Cueva Terrena", "Bajo el Agua", "Bajo el Agua", "Bajo el Agua", "Gruta Desértica", "Cueva Cambiante", "Roca Ombligo", "Colina Desafío", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "Un huevo de regalo", "Un intercambio", "Un encuentro del destino"];
+var BOLSILLOS_ESM = { "0": [[17, 53], [55, 61], [63, 93], [213, 264], [1121, 1132]], "2": [[1, 12]], "3": [[328, 377], [420, 427]], "4": [[149, 183], [201, 208]], "7": [[99, 103], [1259, 1266], [1268, 1285], [1288, 1288], [1349, 1353], [1355, 1356], [1359, 1376]] };
 var GRUPOS_ESM = [0, 57, 62, 67, 73, 80, 88, 97, 104, 111, 125, 133, 150, 160, 183, 196, 211, 226, 228, 230, 232, 235, 236, 237, 238, 346, 407, 496, 498, 499, 512, 513, 514, 517];
 var MAPAS_ESM = [8, 9, 10, 11, 12, 13, 14, 15, 16, 1, 2, 3, 4, 5, 6, 7, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 209, 207, 208, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 10, 10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 20, 20, 27, 27, 28, 57, 30, 30, 30, 32, 33, 37, 64, 64, 64, 64, 61, 55, 83, 56, 56, 56, 56, 60, 57, 77, 75, 66, 66, 66, 66, 66, 66, 66, 66, 198, 198, 198, 70, 69, 69, 69, 69, 69, 69, 69, 69, 69, 69, 73, 73, 73, 73, 73, 73, 71, 71, 71, 68, 68, 68, 68, 68, 68, 63, 63, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 62, 82, 84, 80, 80, 79, 79, 81, 198, 198, 198, 86, 86, 86, 86, 86, 86, 68, 86, 86, 199, 199, 199, 199, 199, 199, 199, 199, 200, 200, 200, 200, 210, 203, 203, 205, 204, 204, 206, 206, 211, 64, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 87, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 85, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 58, 58, 58, 58, 59, 59, 59, 59, 59, 74, 74, 58, 58, 58, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 202, 202, 201, 201, 213, 213, 213, 213, 213, 213, 212, 212, 212, 212, 212, 212, 212, 212, 212, 212, 212, 212, 212, 212, 212, 212, 212, 212, 212, 212, 212, 212, 213, 20, 20, 25, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 29, 39, 35, 35, 35, 40];
 var SALVAJES_ESM = [16, 17, 18, 19, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 45, 238, 239, 240, 241, 242, 245, 246, 247, 248, 249, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 266, 267, 268, 269, 270, 271, 272, 273, 275, 276, 277, 278, 279, 281, 282, 283, 284, 285, 286, 287, 290, 291, 317, 319, 321, 322, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 344, 345, 407, 408, 409, 410, 419, 420];
+
+// docs/js/nucleo/juegos/dp.js
+var dp_default = {
+  nombre: "Diamante / Perla",
+  gen: 4,
+  codigos: ["ADA", "APA"],
+  partida: { general: 49408, pie: 20, alm: 49408, almTam: 74208, cajas: 4, cajaTam: 4080, nCajas: 18, ent: 100, equipo: 152, mapa: 4664, x: 4672, y: 4676, medallasMax: 8, mochila: [1572, 476] },
+  rutas: MAPAS_PT,
+  salvajes: null,
+  lugares: null,
+  salon: null,
+  vencidos: null,
+  marcaFalsa: null,
+  rivales: null,
+  entrenadores: null,
+  medallas: null,
+  pasos: null,
+  rom: null,
+  mochila: null
+};
+
+// docs/js/nucleo/juegos/pt.js
+var pt_default = {
+  nombre: "Platino",
+  gen: 4,
+  codigos: ["CPU"],
+  partida: { general: 53036, pie: 20, alm: 53036, almTam: 74212, cajas: 4, cajaTam: 4080, nCajas: 18, ent: 104, equipo: 160, mapa: 4736, x: 4744, y: 4748, medallasMax: 8, mochila: [1584, 476] },
+  rutas: MAPAS_PT,
+  salvajes: null,
+  lugares: null,
+  salon: null,
+  vencidos: null,
+  marcaFalsa: null,
+  rivales: null,
+  entrenadores: null,
+  medallas: null,
+  pasos: null,
+  rom: null,
+  mochila: null
+};
+
+// docs/js/nucleo/datos-premios.js
+var BOLSILLOS4 = { "0": [[68, 136], [213, 327], [428, 428], [485, 491], [505, 531]], "1": [[17, 54]], "2": [[1, 16], [492, 500]], "3": [[328, 427]], "4": [[149, 212]], "5": [[137, 148]], "6": [[55, 67]], "7": [[429, 484], [501, 504], [532, 536]] };
+var BOLSILLOS5 = { "0": [[1, 16], [55, 133], [135, 148], [213, 327], [426, 427], [485, 500], [505, 531], [537, 564], [571, 573], [575, 577], [580, 590], [592, 615]], "1": [[17, 54], [134, 134], [504, 504], [565, 570], [591, 591]], "2": [[328, 425], [618, 620]], "3": [[149, 212]], "4": [[428, 484], [501, 503], [532, 536], [574, 574], [578, 579], [616, 617], [621, 626]] };
+var BOLSILLOS5B = { "0": [[1, 16], [55, 133], [135, 148], [213, 327], [426, 427], [485, 500], [505, 531], [537, 564], [571, 573], [575, 577], [580, 590], [592, 615]], "1": [[17, 54], [134, 134], [504, 504], [565, 570], [591, 591]], "2": [[328, 425], [618, 620]], "3": [[149, 212]], "4": [[428, 484], [501, 503], [532, 536], [574, 574], [578, 579], [616, 617], [621, 638]] };
+
+// docs/js/nucleo/juegos/hgss.js
+var LIDER = "Líder";
+var ALTO = "Alto Mando";
+var EJECUTIVO = "Ejecutivo del Team Rocket";
+var hgss_default = {
+  nombre: "HeartGold / SoulSilver",
+  gen: 4,
+  codigos: ["IPK", "IPG"],
+  partida: { general: 63016, pie: 16, alm: 63232, almTam: 74512, cajas: 0, cajaTam: 4096, nCajas: 18, ent: 100, equipo: 152, mapa: 4660, x: 4668, y: 4672, medallasMax: 16, mochila: [1604, 486] },
+  rutas: MAPAS_HGSS,
+  salvajes: SALVAJES_HGSS,
+  lugares: null,
+  salon: "306:",
+  vencidos: [4292 * 8 + 1360, 738],
+  marcaFalsa: null,
+  rivales: "hgss",
+  // Lista de pret/pokeheartgold, comprobada con la ROM de Sacred Gold: conserva los números salvo el 2 y el 3, que en HeartGold son del rival y ahí son
+  // reclutas, y por eso no están. Los de Giovanni, Máximo, Cintia, Lira y Eco, y los que siguen a cada ejecutivo, solo los usa el hack.
+  entrenadores: [
+    [LIDER, "Pegaso", 20, 712],
+    [LIDER, "Antón", 21, 713],
+    [LIDER, "Blanca", 30, 714],
+    [LIDER, "Morti", 31, 715],
+    [LIDER, "Fredo", 32, 716],
+    [LIDER, "Yasmina", 33, 717],
+    [LIDER, "Aníbal", 34, 718],
+    [LIDER, "Débora", 35, 719, 734],
+    [LIDER, "Brock", 253, 720],
+    [LIDER, "Misty", 254, 721],
+    [LIDER, "Lt. Surge", 255, 722],
+    [LIDER, "Erika", 256, 723],
+    [LIDER, "Sachiko", 257, 724],
+    [LIDER, "Sabrina", 258, 725],
+    [LIDER, "Blaine", 259, 726],
+    [LIDER, "Azul", 261, 727],
+    [ALTO, "Mento", 245, 702],
+    [ALTO, "Koga", 247, 703],
+    [ALTO, "Bruno", 418, 704],
+    [ALTO, "Karen", 246, 705],
+    ["Campeón", "Lance", 244, 701, 733],
+    ["Entrenador", "Lance", 675],
+    ["Entrenador", "Rojo", 260],
+    ["Jefe del Team Rocket", "Giovanni", 700, 477],
+    [EJECUTIVO, "Atenea", 478, 479, 107, 475],
+    [EJECUTIVO, "Atlas", 485, 170, 476],
+    [EJECUTIVO, "Protón", 486, 706, 473],
+    [EJECUTIVO, "Petrel", 487, 488, 171, 474],
+    ["Rival", "Plata", 1, ...Array.from({ length: 10 }, (_, i) => 263 + i), 285, 286, 287, 288, 289, 489, 490, 491],
+    ["Campeón", "Máximo", 521],
+    ["Campeona", "Cintia", 526],
+    ["Entrenadora", "Lira", 11, 532],
+    ["Entrenador", "Eco", 19, 531]
+  ],
+  medallas: {
+    primera: 0,
+    de: [20, 21, 30, 31, 34, 33, 32, 35, 253, 254, 255, 256, 257, 258, 259, 261],
+    comparten: {},
+    nombres: ["Céfiro", "Colmena", "Planicie", "Niebla", "Tormenta", "Mineral", "Glaciar", "Dragón", "Roca", "Cascada", "Trueno", "Arcoíris", "Alma", "Pantano", "Volcán", "Tierra"]
+  },
+  pasos: [[20], [21], [30], [31], [32, 33, 34], [35], [245], [247], [418], [246], [244], [253, 254, 255, 256, 257, 258, 259], [261]],
+  rom: { especies: "a/0/0/2", movs: "a/0/1/1", pp: 6, nivel: "a/0/3/3", textos: "a/0/2/7", entrenadores: "a/0/5/5", equipos: "a/0/5/6" },
+  mochila: {
+    bolsillos: BOLSILLOS4,
+    premios: { 0: [0, 165], 3: [215, 101], 1: [328, 40], 4: [368, 64], 2: [432, 24], 6: [456, 30] },
+    editor: { 7: [165, 50], 5: [316, 12] },
+    nombres: { 0: "Objetos", 1: "Medicinas", 2: "Poké Balls", 3: "MT y MO", 4: "Bayas", 5: "Cartas", 6: "Objetos de combate", 7: "Objetos clave" },
+    clave: 7,
+    mt: 3,
+    maxMt: 99,
+    max: 999,
+    mo: [420, 427],
+    sinMo: [],
+    sumas: null
+  }
+};
+
+// docs/js/nucleo/juegos/bw.js
+var LIDER2 = "Líder";
+var ALTO2 = "Alto Mando";
+var PLASMA = "del Equipo Plasma";
+var EVENTOS = 131964 * 8;
+var bw_default = {
+  nombre: "Negro / Blanco",
+  gen: 5,
+  codigos: ["IRB", "IRA"],
+  partida: { ranura: 147456, sumas: 147200, sumasTam: 140, ent: 103424, equipo: 101896, cajasDe: 1024, medallas: 135684, medallasMax: 8, mapa: 103684, pasos: 103804, dinero: 135680, mochila: [99328, 614], liga: EVENTOS + 2400 },
+  // La lista de lugares es la de Negro 2/Blanco 2, donde el 36 pasó a ser el PWT. Es el único que cambia de nombre
+  rutas: MAPAS_BW,
+  salvajes: SALVAJES_BW,
+  lugares: { 36: 84 },
+  salon: null,
+  vencidos: [EVENTOS + 1420, 616],
+  marcaFalsa: null,
+  rivales: "gen5",
+  clases: 105,
+  // Sacados de la ROM con herramientas/generar-datos-bw.py. Randomizar no cambia los números.
+  entrenadores: [
+    [LIDER2, "Zeo", 11],
+    [LIDER2, "Millo", 12],
+    [LIDER2, "Maíz", 13],
+    [LIDER2, "Aloe", 21],
+    [LIDER2, "Camus", 22],
+    [LIDER2, "Camila", 23],
+    [LIDER2, "Yakón", 24],
+    [LIDER2, "Gerania", 25],
+    [LIDER2, "Junco", 131],
+    [LIDER2, "Iris", 132],
+    [LIDER2, "Lirio", 133],
+    [ALTO2, "Anís", 228, 563],
+    [ALTO2, "Lotto", 229, 564],
+    [ALTO2, "Aza", 230, 565],
+    [ALTO2, "Catleya", 231, 566],
+    ["Campeón", "Mirto", 407],
+    ["Rey " + PLASMA, "N", 64, 65, 89, 218, 586, 587],
+    ["Sabio " + PLASMA, "Ghechis", 232],
+    ["Jefe del Metro", "Fero", 406],
+    ["Jefe del Metro", "Caril", 614],
+    ["Rival", "Cheren", 53, 54, 55, 56, 57, 58, 90, 91, 92, 287, 288, 289, 403, 404, 405, 539, 540, 541, 588, 589, 590, 591, 592, 593],
+    ["Rival", "Bel", 59, 60, 61, 491, 492, 493, 494, 495, 496, 498, 499, 500, 507, 508, 509, 594, 595, 596]
+  ],
+  // La primera y la última dependen del inicial y de la versión: por ellas solas no se sabe a cuál se ganó
+  medallas: { primera: 16, de: [null, 21, 22, 23, 24, 25, 131, null], comparten: { 11: 0, 12: 0, 13: 0, 132: 7, 133: 7 }, nombres: ["Trío", "Base", "Élitro", "Voltio", "Temblor", "Jet", "Candelizo", "Leyenda"] },
+  // Acaba con N y Ghechis en vez de con el Campeón, que sale después de la liga. De los tres primeros líderes toca uno, según el inicial, y de Iris y Lirio, otro, según la versión
+  pasos: [[11, 12, 13], [21], [22], [23], [24], [25], [131], [132, 133], [228, 229, 230, 231], [64, 65, 89, 218, 586, 587, 232]],
+  rom: { especies: "a/0/1/6", movs: "a/0/2/1", pp: 5, nivel: "a/0/1/8", textos: "a/0/0/2", entrenadores: "a/0/9/2", equipos: "a/0/9/3" },
+  mochila: {
+    bolsillos: BOLSILLOS5,
+    premios: { 0: [0, 310], 2: [393, 109], 1: [502, 48], 3: [550, 64] },
+    editor: { 4: [310, 83] },
+    nombres: { 0: "Objetos", 1: "Medicinas", 2: "MT y MO", 3: "Bayas", 4: "Objetos clave" },
+    clave: 4,
+    mt: 2,
+    maxMt: 1,
+    max: 999,
+    mo: [420, 425],
+    sinMo: [426, 427],
+    sumas: [[25, 99328, 2496], [26, 101888, 1332], [52, 135680, 236]]
+  }
+};
+
+// docs/js/nucleo/juegos/b2w2.js
+var LIDER3 = "Líder";
+var ALTO3 = "Alto Mando";
+var PLASMA2 = "del Equipo Plasma";
+var EVENTOS2 = 131678 * 8;
+var b2w2_default = {
+  nombre: "Negro 2 / Blanco 2",
+  gen: 5,
+  codigos: ["IRE", "IRD"],
+  partida: { ranura: 155648, sumas: 155392, sumasTam: 148, ent: 103424, equipo: 101896, cajasDe: 1024, medallas: 135428, medallasMax: 8, mapa: 103684, pasos: 103804, dinero: 135424, mochila: [99328, 614], liga: EVENTOS2 + 2400 },
+  rutas: MAPAS_B2W2,
+  salvajes: SALVAJES_B2W2,
+  lugares: null,
+  salon: null,
+  // 1520: la función que en Negro suma 1420, y comprobado ganando a una entrenadora de la Ruta 20
+  vencidos: [EVENTOS2 + 1520, 814],
+  marcaFalsa: null,
+  rivales: "gen5",
+  clases: 236,
+  // Sacados de la ROM con herramientas/generar-datos-bw.py. Los dos juegos llevan los mismos. Los números del 764 al 780 son del modo Desafío.
+  // El rival lleva el nombre que le pone el jugador: aquí, el oficial
+  entrenadores: [
+    [LIDER3, "Cheren", 156, 764],
+    [LIDER3, "Hiedra", 157, 765],
+    [LIDER3, "Camus", 154, 766],
+    [LIDER3, "Camila", 153, 767],
+    [LIDER3, "Yakón", 158, 768],
+    [LIDER3, "Gerania", 155, 769],
+    [LIDER3, "Lirio", 159, 770],
+    [LIDER3, "Ciprián", 160, 771],
+    [ALTO3, "Anís", 38, 143, 772, 777],
+    [ALTO3, "Lotto", 39, 144, 774, 779],
+    [ALTO3, "Aza", 40, 145, 773, 778],
+    [ALTO3, "Catleya", 41, 146, 775, 780],
+    ["Campeona", "Iris", 341, 536, 776, 781],
+    ["Rival", "Matís", 161, 162, 163, 166, 167, 168, 368, 369, 370, 378, 379, 380, 588, 589, 590, 684, 685, 686, 693, 694, 695, 696, 697, 698, 701, 702, 703, 794, 795, 796],
+    ["Sabio " + PLASMA2, "Ghechis", 345],
+    ["Sabio " + PLASMA2, "Menek", 347, 497, 584, 704],
+    ["Trío", "Sombrío", 348, 498, 499, 583, 687, 688, 689],
+    ["Científico", "Acromo", 344, 358, 813],
+    ["Entrenador", "N", 5, 6, 782, 783, 784, 785],
+    ["Entrenador", "Cheren", 371, 632, 709, 710, 711],
+    ["Entrenadora", "Bel", 4, 706, 707, 708],
+    ["Entrenador", "Mirto", 582],
+    ["Jefe del Metro", "Fero", 732],
+    ["Jefe del Metro", "Caril", 733]
+  ],
+  medallas: { primera: 24, de: [156, 157, 154, 153, 158, 155, 159, 160], comparten: { 764: 0, 765: 1, 766: 2, 767: 3, 768: 4, 769: 5, 770: 6, 771: 7 }, nombres: ["Base", "Ponzoña", "Élitro", "Voltio", "Temblor", "Jet", "Leyenda", "Ola"] },
+  // Tras la 8.ª medalla cuentan Acromo y Ghechis, y su nivel se queda hasta pasar la liga; contra cada miembro del Alto Mando manda el suyo (Jose, 31/12/2026).
+  // Solo el modo normal: en el Desafío el juego sube los niveles en marcha y no salen en la ROM
+  pasos: [[156], [157], [154], [153], [158], [155], [159], [160], [344, 345], [38, 39, 40, 41], [341]],
+  rom: { especies: "a/0/1/6", movs: "a/0/2/1", pp: 5, nivel: "a/0/1/8", textos: "a/0/0/2", entrenadores: "a/0/9/1", equipos: "a/0/9/2" },
+  mochila: {
+    bolsillos: BOLSILLOS5B,
+    premios: { 0: [0, 310], 2: [393, 109], 1: [502, 48], 3: [550, 64] },
+    editor: { 4: [310, 83] },
+    nombres: { 0: "Objetos", 1: "Medicinas", 2: "MT y MO", 3: "Bayas", 4: "Objetos clave" },
+    clave: 4,
+    mt: 2,
+    maxMt: 1,
+    max: 999,
+    mo: [420, 425],
+    sinMo: [426, 427],
+    sumas: [[25, 99328, 2540], [26, 101888, 1332], [52, 135424, 240]]
+  }
+};
+
+// docs/js/nucleo/juegos/esm.js
+var LIDER4 = "Líder";
+var ALTO4 = "Alto Mando";
+var MARCAS = 8816 * 8;
+var cuatro = (n) => [n, n + 1, n + 2, n + 3];
+var esm_default = {
+  nombre: "Esmeralda",
+  gen: 3,
+  codigos: ["BPE"],
+  partida: {
+    juego: 3,
+    tamJugador: 3884,
+    tamJuego: 15752,
+    clave: 172,
+    pc: [5272, 50],
+    ent: 0,
+    equipo: 4664,
+    mapa: 4100,
+    x: 4096,
+    y: 4098,
+    dinero: 5264,
+    medallas: MARCAS + 2151,
+    medallasMax: 8,
+    liga: MARCAS + 2148,
+    mochila: [5472, 186],
+    cajas: 20484,
+    cajaTam: 2400,
+    nCajas: 14,
+    grupos: GRUPOS_ESM,
+    memoria: { punteros: 23948, separa: [4012, 15880], cuantos: 148713, equipo: 148716, rival: 149316, enCombate: 9977, tipo: 143340, rivales: 232394, prestado: 512, enJuego: null, resumen: null }
+  },
+  rutas: MAPAS_ESM,
+  salvajes: SALVAJES_ESM,
+  lugares: null,
+  salon: null,
+  vencidos: [MARCAS + 1280, 855],
+  marcaFalsa: null,
+  rivales: "gen3",
+  // Números de pret/pokeemerald y nombres de la ROM española. Detrás del primer combate con cada líder van sus revanchas
+  entrenadores: [
+    [LIDER4, "Petra", 265, ...cuatro(770)],
+    [LIDER4, "Marcial", 266, ...cuatro(774)],
+    [LIDER4, "Erico", 267, ...cuatro(778)],
+    [LIDER4, "Candela", 268, ...cuatro(782)],
+    [LIDER4, "Norman", 269, ...cuatro(786)],
+    [LIDER4, "Alana", 270, ...cuatro(790)],
+    [LIDER4, "Vito y Leti", 271, ...cuatro(794)],
+    [LIDER4, "Galano", 272, ...cuatro(798)],
+    [ALTO4, "Sixto", 261],
+    [ALTO4, "Fátima", 262],
+    [ALTO4, "Nívea", 263],
+    [ALTO4, "Dracón", 264],
+    ["Campeón", "Plubio", 335],
+    ["Entrenador", "Máximo", 804],
+    ["Rival", "Bruno", 520, 521, 522, 523, 524, 525, 526, 527, 528, 592, 593, 599, 661, 662, 663],
+    ["Rival", "Aura", 529, 530, 531, 532, 533, 534, 535, 536, 537, 600, 768, 769, 664, 665, 666],
+    ["Rival", "Blasco", 656, 519, 657, 658, 659, 660],
+    ["Jefe del Equipo Magma", "Magno", 601, 602, 734],
+    ["Magma", "Tatiano", 514, 597, 732],
+    ["Jefe del Equipo Aqua", "Aquiles", 34],
+    ["Aqua", "Tolo", 30],
+    ["Aqua", "Silvina", 32, 33]
+  ],
+  // El 32 y siguientes caben porque `insignias` lleva solo las de un juego: ver index.js
+  medallas: { primera: 32, de: [265, 266, 267, 268, 269, 270, 271, 272], comparten: {}, nombres: ["Piedra", "Puño", "Dinamo", "Calor", "Equilibrio", "Pluma", "Mente", "Lluvia"] },
+  pasos: [[265], [266], [267], [268], [269], [270], [271], [272], [261], [262], [263], [264], [335]],
+  rom: { especies: null, movs: null, pp: 4, nivel: null, textos: null, entrenadores: null, equipos: null },
+  mochila: {
+    bolsillos: BOLSILLOS_ESM,
+    premios: { 0: [0, 30], 2: [60, 16], 3: [76, 64], 4: [140, 46] },
+    editor: { 7: [30, 30] },
+    nombres: { 0: "Objetos", 2: "Poké Balls", 3: "MT y MO", 4: "Bayas", 7: "Objetos clave" },
+    clave: 7,
+    mt: 3,
+    maxMt: 99,
+    max: 99,
+    mo: [420, 427],
+    sinMo: [],
+    sumas: null
+  }
+};
+
+// docs/js/nucleo/datos-rfvh.js
+var BOLSILLOS_RFVH = { "0": [[17, 53], [55, 61], [63, 93], [213, 264], [1121, 1132]], "2": [[1, 12]], "3": [[328, 377], [420, 427]], "4": [[149, 183], [201, 208]], "7": [[99, 103], [1259, 1266], [1268, 1285], [1288, 1288], [1349, 1353], [1355, 1356], [1359, 1374]] };
+var GRUPOS_RFVH = [0, 5, 128, 188, 254, 258, 264, 272, 282, 288, 296, 316, 326, 334, 336, 346, 350, 352, 354, 356, 357, 358, 360, 362, 365, 367, 370, 372, 373, 374, 375, 376, 383, 388, 393, 401, 409, 414, 419, 420, 421, 422, 424];
+var MAPAS_RFVH = [197, 197, 197, 197, 197, 127, 128, 128, 128, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 129, 130, 130, 130, 131, 131, 131, 132, 132, 132, 133, 133, 133, 134, 134, 134, 134, 134, 135, 135, 135, 135, 135, 135, 135, 135, 135, 135, 135, 135, 136, 136, 136, 136, 137, 137, 137, 137, 137, 137, 137, 137, 137, 142, 142, 142, 138, 138, 138, 138, 138, 138, 139, 139, 140, 140, 140, 140, 140, 141, 141, 141, 141, 141, 141, 141, 143, 176, 176, 176, 176, 176, 176, 176, 176, 176, 176, 176, 176, 176, 177, 178, 178, 178, 178, 179, 181, 181, 181, 181, 181, 181, 183, 184, 175, 180, 180, 180, 180, 180, 180, 180, 180, 180, 180, 180, 182, 182, 182, 182, 182, 182, 182, 182, 182, 182, 182, 182, 182, 182, 182, 189, 190, 191, 192, 193, 194, 195, 186, 187, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 175, 188, 196, 188, 175, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 99, 144, 145, 146, 147, 148, 149, 150, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 122, 123, 124, 125, 126, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 89, 89, 89, 89, 90, 90, 90, 90, 90, 90, 91, 91, 91, 91, 91, 91, 91, 91, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 93, 93, 93, 93, 93, 93, 94, 94, 94, 94, 94, 94, 94, 94, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 96, 96, 96, 96, 96, 96, 96, 96, 96, 96, 97, 97, 97, 97, 97, 97, 97, 97, 98, 98, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 103, 103, 103, 103, 105, 105, 106, 106, 107, 107, 108, 109, 111, 111, 112, 112, 113, 113, 113, 116, 116, 117, 117, 117, 119, 119, 120, 123, 124, 126, 149, 149, 149, 149, 149, 149, 149, 144, 144, 144, 144, 144, 145, 145, 145, 145, 145, 146, 146, 146, 146, 146, 146, 146, 146, 147, 147, 147, 147, 147, 147, 147, 147, 148, 148, 148, 148, 148, 150, 150, 150, 150, 150, 155, 160, 153, 166, 166, 170];
+var SALVAJES_RFVH = [5, 6, 7, 8, 42, 44, 45, 46, 64, 65, 66, 67, 68, 69, 70, 71, 77, 78, 79, 86, 87, 88, 89, 90, 91, 92, 95, 96, 97, 98, 99, 100, 102, 103, 104, 105, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 126, 127, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 244, 245, 248, 249, 251, 252];
+
+// docs/js/nucleo/juegos/rfvh.js
+var LIDER5 = "Líder";
+var ALTO5 = "Alto Mando";
+var MARCAS2 = 7904 * 8;
+var tres = (...l) => l.flatMap((n) => [n, n + 1, n + 2]);
+var rfvh_default = {
+  nombre: "Rojo Fuego / Verde Hoja",
+  gen: 3,
+  codigos: ["BPR", "BPG"],
+  partida: {
+    juego: 4,
+    tamJugador: 3876,
+    tamJuego: 15720,
+    clave: 3872,
+    pc: [4760, 30],
+    ent: 0,
+    equipo: 4152,
+    mapa: 4100,
+    x: 4096,
+    y: 4098,
+    dinero: 4752,
+    medallas: MARCAS2 + 2080,
+    medallasMax: 8,
+    liga: MARCAS2 + 2092,
+    mochila: [4880, 186],
+    cajas: 20484,
+    cajaTam: 2400,
+    nCajas: 14,
+    grupos: GRUPOS_RFVH,
+    memoria: { punteros: 20312, separa: [4004, 15848], cuantos: 147497, equipo: 148100, rival: 147500, enCombate: 13433, tipo: 142156, rivales: 231086, prestado: 66048, enJuego: 12352, resumen: 241146 }
+  },
+  rutas: MAPAS_RFVH,
+  salvajes: SALVAJES_RFVH,
+  lugares: null,
+  salon: null,
+  vencidos: [MARCAS2 + 1280, 743],
+  marcaFalsa: [326, 327, 328],
+  rivales: "gen3",
+  // Números de pret/pokefirered. El rival tiene tres de cada combate, según con qué Pokémon empezara, y los dos últimos del Alto Mando y del Campeón son la segunda liga
+  entrenadores: [
+    [LIDER5, "Brock", 414],
+    [LIDER5, "Misty", 415],
+    [LIDER5, "Lt. Surge", 416],
+    [LIDER5, "Erika", 417],
+    [LIDER5, "Koga", 418],
+    [LIDER5, "Sabrina", 420],
+    [LIDER5, "Blaine", 419],
+    [LIDER5, "Giovanni", 350],
+    [ALTO5, "Lorelei", 410, 735],
+    [ALTO5, "Bruno", 411, 736],
+    [ALTO5, "Agatha", 412, 737],
+    [ALTO5, "Lance", 413, 738],
+    ["Campeón", "Azul", ...tres(438, 739)],
+    ["Rival", "Azul", ...tres(326, 329, 332, 426, 429, 432, 435)],
+    ["Jefe del Team Rocket", "Giovanni", 348, 349]
+  ],
+  // Las de Kanto, que en la web son las mismas que en HeartGold/SoulSilver
+  medallas: { primera: 8, de: [414, 415, 416, 417, 418, 420, 419, 350], comparten: {}, nombres: ["Roca", "Cascada", "Trueno", "Arcoíris", "Alma", "Pantano", "Volcán", "Tierra"] },
+  pasos: [[414], [415], [416], [417], [418], [420], [419], [350], [410], [411], [412], [413], [438, 439, 440]],
+  rom: { especies: null, movs: null, pp: 4, nivel: null, textos: null, entrenadores: null, equipos: null },
+  mochila: {
+    bolsillos: BOLSILLOS_RFVH,
+    premios: { 0: [0, 42], 2: [72, 13], 3: [85, 58], 4: [143, 43] },
+    editor: { 7: [42, 30] },
+    nombres: { 0: "Objetos", 2: "Poké Balls", 3: "MT y MO", 4: "Bayas", 7: "Objetos clave" },
+    clave: 7,
+    mt: 3,
+    maxMt: 999,
+    max: 999,
+    mo: [420, 427],
+    sinMo: [],
+    sumas: null
+  }
+};
+
+// docs/js/nucleo/juegos/index.js
+var JUEGOS = { dp: dp_default, pt: pt_default, hgss: hgss_default, bw: bw_default, b2w2: b2w2_default, esm: esm_default, rfvh: rfvh_default };
+var CONSOLAS = {
+  ds: { id: "ds", nombre: "Nintendo DS", ext: ".nds", codigo: 12, partida: 524288, xy: true },
+  gba: { id: "gba", nombre: "Game Boy Advance", ext: ".gba", codigo: 172, partida: 131072, xy: false }
+};
+var EXTENSIONES = Object.values(CONSOLAS).map((c) => c.ext).join();
 
 // docs/js/nucleo/gen3.js
 var TAM_CAJA3 = 80;
@@ -154,7 +577,7 @@ function cifrar3(c, detras = null) {
   x.set(c.subarray(24, 30), C);
   p32(x, D + 4, (iv & 2147483647 | c[66] << 31) >>> 0);
   x[D + 1] = u16(c, 70) - 1;
-  p16(x, D + 2, c[132] & 127 | (nuevo ? 3 : u16(x, D + 2) >> 7 & 15) << 7 | (c[131] & 15) << 11 | c[132] >> 7 << 15);
+  p16(x, D + 2, c[132] & 127 | (nuevo ? c[95] || 3 : u16(x, D + 2) >> 7 & 15) << 7 | (c[131] & 15) << 11 | c[132] >> 7 << 15);
   let suma = 0;
   for (let i = A; i < TAM_CAJA3; i += 2) suma = suma + u16(x, i) & 65535;
   p16(x, 28, suma);
@@ -171,30 +594,25 @@ var FIN = 54224;
 var TROZO = 3968;
 var SECTOR = 4096;
 var FIRMA = 134291493;
-var TAM = [3884, TROZO, TROZO, TROZO, 3848, ...Array(8).fill(TROZO), 2e3];
+var tamanos = (P) => [P.tamJugador, TROZO, TROZO, TROZO, P.tamJuego - 3 * TROZO, ...Array(8).fill(TROZO), 2e3];
 var sitio = (s) => s === 0 ? JUGADOR : s < 5 ? JUEGO + (s - 1) * TROZO : CAJAS + (s - 5) * TROZO;
-var DINERO = JUEGO + 1168;
-var BOLSA = JUEGO + 1376;
-var HUECOS = 186;
-var PC = JUEGO + 1176;
-var HUECOS_PC = 50;
-var CLAVE = JUGADOR + 172;
-function mochila(b, alJuego) {
-  const clave = u32(b, CLAVE), pasar = alJuego ? objetoAlJuego : objetoDeJuego;
-  p32(b, DINERO, (u32(b, DINERO) ^ clave) >>> 0);
-  for (let i = 0, o = BOLSA; i < HUECOS; i++, o += 4) {
+function mochila(b, P, alJuego) {
+  const clave = u32(b, P.clave), pasar = alJuego ? objetoAlJuego : objetoDeJuego;
+  p32(b, P.dinero, (u32(b, P.dinero) ^ clave) >>> 0);
+  for (let i = 0, o = P.mochila[0]; i < P.mochila[1]; i++, o += 4) {
     p16(b, o, pasar(u16(b, o)));
     p16(b, o + 2, u16(b, o + 2) ^ clave & 65535);
   }
-  for (let i = 0, o = PC; i < HUECOS_PC; i++, o += 4) p16(b, o, pasar(u16(b, o)));
+  for (let i = 0, o = P.pc[0]; i < P.pc[1]; i++, o += 4) p16(b, o, pasar(u16(b, o)));
 }
 function suma3(b, o, n) {
   let t = 0;
   for (let i = 0; i < n; i += 4) t = t + u32(b, o + i) >>> 0;
   return (t >>> 16) + (t & 65535) & 65535;
 }
-function juntar3(sav) {
+function juntar3(sav, P) {
   if (sav.length < TAM_PARTIDA3) return { motivo: "tamaño" };
+  const TAM = tamanos(P);
   let mejor = null, alguna = false;
   for (const copia of [0, 14]) {
     const secciones = Array(14).fill(-1);
@@ -215,349 +633,20 @@ function juntar3(sav) {
   if (!mejor) return { motivo: alguna ? "a medio guardar" : "vacia" };
   const b = new Uint8Array(FIN);
   mejor.secciones.forEach((o, s) => b.set(sav.subarray(o, o + TAM[s]), sitio(s)));
-  mochila(b, false);
+  if (u32(b, JUGADOR + 172) === 1 !== (P.clave !== JUGADOR + 172)) return { motivo: "suma" };
+  mochila(b, P, false);
   return { b, secciones: mejor.secciones };
 }
-function repartir3(sav, bloque, secciones) {
-  const r2 = sav.slice(), b = bloque.slice();
-  mochila(b, true);
+function repartir3(sav, bloque, secciones, P) {
+  const TAM = tamanos(P), r2 = sav.slice(), b = bloque.slice();
+  mochila(b, P, true);
   secciones.forEach((o, s) => {
     r2.set(b.subarray(sitio(s), sitio(s) + TAM[s]), o);
     p16(r2, o + 4086, suma3(r2, o, TAM[s]));
   });
   return r2;
 }
-
-// docs/js/nucleo/juegos/dp.js
-var dp_default = {
-  nombre: "Diamante / Perla",
-  gen: 4,
-  codigos: ["ADA", "APA"],
-  partida: { general: 49408, pie: 20, alm: 49408, almTam: 74208, cajas: 4, cajaTam: 4080, nCajas: 18, ent: 100, equipo: 152, mapa: 4664, x: 4672, y: 4676, medallasMax: 8, mochila: [1572, 476] },
-  rutas: MAPAS_PT,
-  salvajes: null,
-  lugares: null,
-  salon: null,
-  vencidos: null,
-  rivales: null,
-  entrenadores: null,
-  medallas: null,
-  pasos: null,
-  rom: null,
-  mochila: null
-};
-
-// docs/js/nucleo/juegos/pt.js
-var pt_default = {
-  nombre: "Platino",
-  gen: 4,
-  codigos: ["CPU"],
-  partida: { general: 53036, pie: 20, alm: 53036, almTam: 74212, cajas: 4, cajaTam: 4080, nCajas: 18, ent: 104, equipo: 160, mapa: 4736, x: 4744, y: 4748, medallasMax: 8, mochila: [1584, 476] },
-  rutas: MAPAS_PT,
-  salvajes: null,
-  lugares: null,
-  salon: null,
-  vencidos: null,
-  rivales: null,
-  entrenadores: null,
-  medallas: null,
-  pasos: null,
-  rom: null,
-  mochila: null
-};
-
-// docs/js/nucleo/datos-premios.js
-var BOLSILLOS4 = { "0": [[68, 136], [213, 327], [428, 428], [485, 491], [505, 531]], "1": [[17, 54]], "2": [[1, 16], [492, 500]], "3": [[328, 427]], "4": [[149, 212]], "5": [[137, 148]], "6": [[55, 67]], "7": [[429, 484], [501, 504], [532, 536]] };
-var BOLSILLOS5 = { "0": [[1, 16], [55, 133], [135, 148], [213, 327], [426, 427], [485, 500], [505, 531], [537, 564], [571, 573], [575, 577], [580, 590], [592, 615]], "1": [[17, 54], [134, 134], [504, 504], [565, 570], [591, 591]], "2": [[328, 425], [618, 620]], "3": [[149, 212]], "4": [[428, 484], [501, 503], [532, 536], [574, 574], [578, 579], [616, 617], [621, 626]] };
-var BOLSILLOS5B = { "0": [[1, 16], [55, 133], [135, 148], [213, 327], [426, 427], [485, 500], [505, 531], [537, 564], [571, 573], [575, 577], [580, 590], [592, 615]], "1": [[17, 54], [134, 134], [504, 504], [565, 570], [591, 591]], "2": [[328, 425], [618, 620]], "3": [[149, 212]], "4": [[428, 484], [501, 503], [532, 536], [574, 574], [578, 579], [616, 617], [621, 638]] };
-
-// docs/js/nucleo/juegos/hgss.js
-var LIDER = "Líder";
-var ALTO = "Alto Mando";
-var EJECUTIVO = "Ejecutivo del Team Rocket";
-var hgss_default = {
-  nombre: "HeartGold / SoulSilver",
-  gen: 4,
-  codigos: ["IPK", "IPG"],
-  partida: { general: 63016, pie: 16, alm: 63232, almTam: 74512, cajas: 0, cajaTam: 4096, nCajas: 18, ent: 100, equipo: 152, mapa: 4660, x: 4668, y: 4672, medallasMax: 16, mochila: [1604, 486] },
-  rutas: MAPAS_HGSS,
-  salvajes: SALVAJES_HGSS,
-  lugares: null,
-  salon: "306:",
-  vencidos: [4292 * 8 + 1360, 738],
-  rivales: "hgss",
-  // Lista de pret/pokeheartgold, comprobada con la ROM de Sacred Gold: conserva los números salvo el 2 y el 3, que en HeartGold son del rival y ahí son
-  // reclutas, y por eso no están. Los de Giovanni, Máximo, Cintia, Lira y Eco, y los que siguen a cada ejecutivo, solo los usa el hack.
-  entrenadores: [
-    [LIDER, "Pegaso", 20, 712],
-    [LIDER, "Antón", 21, 713],
-    [LIDER, "Blanca", 30, 714],
-    [LIDER, "Morti", 31, 715],
-    [LIDER, "Fredo", 32, 716],
-    [LIDER, "Yasmina", 33, 717],
-    [LIDER, "Aníbal", 34, 718],
-    [LIDER, "Débora", 35, 719, 734],
-    [LIDER, "Brock", 253, 720],
-    [LIDER, "Misty", 254, 721],
-    [LIDER, "Lt. Surge", 255, 722],
-    [LIDER, "Erika", 256, 723],
-    [LIDER, "Sachiko", 257, 724],
-    [LIDER, "Sabrina", 258, 725],
-    [LIDER, "Blaine", 259, 726],
-    [LIDER, "Azul", 261, 727],
-    [ALTO, "Mento", 245, 702],
-    [ALTO, "Koga", 247, 703],
-    [ALTO, "Bruno", 418, 704],
-    [ALTO, "Karen", 246, 705],
-    ["Campeón", "Lance", 244, 701, 733],
-    ["Entrenador", "Lance", 675],
-    ["Entrenador", "Rojo", 260],
-    ["Jefe del Team Rocket", "Giovanni", 700, 477],
-    [EJECUTIVO, "Atenea", 478, 479, 107, 475],
-    [EJECUTIVO, "Atlas", 485, 170, 476],
-    [EJECUTIVO, "Protón", 486, 706, 473],
-    [EJECUTIVO, "Petrel", 487, 488, 171, 474],
-    ["Rival", "Plata", 1, ...Array.from({ length: 10 }, (_, i) => 263 + i), 285, 286, 287, 288, 289, 489, 490, 491],
-    ["Campeón", "Máximo", 521],
-    ["Campeona", "Cintia", 526],
-    ["Entrenadora", "Lira", 11, 532],
-    ["Entrenador", "Eco", 19, 531]
-  ],
-  medallas: {
-    primera: 0,
-    de: [20, 21, 30, 31, 34, 33, 32, 35, 253, 254, 255, 256, 257, 258, 259, 261],
-    comparten: {},
-    nombres: ["Céfiro", "Colmena", "Planicie", "Niebla", "Tormenta", "Mineral", "Glaciar", "Dragón", "Roca", "Cascada", "Trueno", "Arcoíris", "Alma", "Pantano", "Volcán", "Tierra"]
-  },
-  pasos: [[20], [21], [30], [31], [32, 33, 34], [35], [245], [247], [418], [246], [244], [253, 254, 255, 256, 257, 258, 259], [261]],
-  rom: { especies: "a/0/0/2", movs: "a/0/1/1", pp: 6, nivel: "a/0/3/3", textos: "a/0/2/7", entrenadores: "a/0/5/5", equipos: "a/0/5/6" },
-  mochila: {
-    bolsillos: BOLSILLOS4,
-    premios: { 0: [0, 165], 3: [215, 101], 1: [328, 40], 4: [368, 64], 2: [432, 24], 6: [456, 30] },
-    editor: { 7: [165, 50], 5: [316, 12] },
-    nombres: { 0: "Objetos", 1: "Medicinas", 2: "Poké Balls", 3: "MT y MO", 4: "Bayas", 5: "Cartas", 6: "Objetos de combate", 7: "Objetos clave" },
-    clave: 7,
-    mt: 3,
-    maxMt: 99,
-    max: 999,
-    mo: [420, 427],
-    sinMo: [],
-    sumas: null
-  }
-};
-
-// docs/js/nucleo/juegos/bw.js
-var LIDER2 = "Líder";
-var ALTO2 = "Alto Mando";
-var PLASMA = "del Equipo Plasma";
-var EVENTOS = 131964 * 8;
-var bw_default = {
-  nombre: "Negro / Blanco",
-  gen: 5,
-  codigos: ["IRB", "IRA"],
-  partida: { ranura: 147456, sumas: 147200, sumasTam: 140, ent: 103424, equipo: 101896, cajasDe: 1024, medallas: 135684, medallasMax: 8, mapa: 103684, pasos: 103804, dinero: 135680, mochila: [99328, 614], liga: EVENTOS + 2400 },
-  // La lista de lugares es la de Negro 2/Blanco 2, donde el 36 pasó a ser el PWT. Es el único que cambia de nombre
-  rutas: MAPAS_BW,
-  salvajes: SALVAJES_BW,
-  lugares: { 36: 84 },
-  salon: null,
-  vencidos: [EVENTOS + 1420, 616],
-  rivales: "gen5",
-  clases: 105,
-  // Sacados de la ROM con herramientas/generar-datos-bw.py. Randomizar no cambia los números.
-  entrenadores: [
-    [LIDER2, "Zeo", 11],
-    [LIDER2, "Millo", 12],
-    [LIDER2, "Maíz", 13],
-    [LIDER2, "Aloe", 21],
-    [LIDER2, "Camus", 22],
-    [LIDER2, "Camila", 23],
-    [LIDER2, "Yakón", 24],
-    [LIDER2, "Gerania", 25],
-    [LIDER2, "Junco", 131],
-    [LIDER2, "Iris", 132],
-    [LIDER2, "Lirio", 133],
-    [ALTO2, "Anís", 228, 563],
-    [ALTO2, "Lotto", 229, 564],
-    [ALTO2, "Aza", 230, 565],
-    [ALTO2, "Catleya", 231, 566],
-    ["Campeón", "Mirto", 407],
-    ["Rey " + PLASMA, "N", 64, 65, 89, 218, 586, 587],
-    ["Sabio " + PLASMA, "Ghechis", 232],
-    ["Jefe del Metro", "Fero", 406],
-    ["Jefe del Metro", "Caril", 614],
-    ["Rival", "Cheren", 53, 54, 55, 56, 57, 58, 90, 91, 92, 287, 288, 289, 403, 404, 405, 539, 540, 541, 588, 589, 590, 591, 592, 593],
-    ["Rival", "Bel", 59, 60, 61, 491, 492, 493, 494, 495, 496, 498, 499, 500, 507, 508, 509, 594, 595, 596]
-  ],
-  // La primera y la última dependen del inicial y de la versión: por ellas solas no se sabe a cuál se ganó
-  medallas: { primera: 16, de: [null, 21, 22, 23, 24, 25, 131, null], comparten: { 11: 0, 12: 0, 13: 0, 132: 7, 133: 7 }, nombres: ["Trío", "Base", "Élitro", "Voltio", "Temblor", "Jet", "Candelizo", "Leyenda"] },
-  // Acaba con N y Ghechis en vez de con el Campeón, que sale después de la liga. De los tres primeros líderes toca uno, según el inicial, y de Iris y Lirio, otro, según la versión
-  pasos: [[11, 12, 13], [21], [22], [23], [24], [25], [131], [132, 133], [228, 229, 230, 231], [64, 65, 89, 218, 586, 587, 232]],
-  rom: { especies: "a/0/1/6", movs: "a/0/2/1", pp: 5, nivel: "a/0/1/8", textos: "a/0/0/2", entrenadores: "a/0/9/2", equipos: "a/0/9/3" },
-  mochila: {
-    bolsillos: BOLSILLOS5,
-    premios: { 0: [0, 310], 2: [393, 109], 1: [502, 48], 3: [550, 64] },
-    editor: { 4: [310, 83] },
-    nombres: { 0: "Objetos", 1: "Medicinas", 2: "MT y MO", 3: "Bayas", 4: "Objetos clave" },
-    clave: 4,
-    mt: 2,
-    maxMt: 1,
-    max: 999,
-    mo: [420, 425],
-    sinMo: [426, 427],
-    sumas: [[25, 99328, 2496], [26, 101888, 1332], [52, 135680, 236]]
-  }
-};
-
-// docs/js/nucleo/juegos/b2w2.js
-var LIDER3 = "Líder";
-var ALTO3 = "Alto Mando";
-var PLASMA2 = "del Equipo Plasma";
-var EVENTOS2 = 131678 * 8;
-var b2w2_default = {
-  nombre: "Negro 2 / Blanco 2",
-  gen: 5,
-  codigos: ["IRE", "IRD"],
-  partida: { ranura: 155648, sumas: 155392, sumasTam: 148, ent: 103424, equipo: 101896, cajasDe: 1024, medallas: 135428, medallasMax: 8, mapa: 103684, pasos: 103804, dinero: 135424, mochila: [99328, 614], liga: EVENTOS2 + 2400 },
-  rutas: MAPAS_B2W2,
-  salvajes: SALVAJES_B2W2,
-  lugares: null,
-  salon: null,
-  // 1520: la función que en Negro suma 1420, y comprobado ganando a una entrenadora de la Ruta 20
-  vencidos: [EVENTOS2 + 1520, 814],
-  rivales: "gen5",
-  clases: 236,
-  // Sacados de la ROM con herramientas/generar-datos-bw.py. Los dos juegos llevan los mismos. Los números del 764 al 780 son del modo Desafío.
-  // El rival lleva el nombre que le pone el jugador: aquí, el oficial
-  entrenadores: [
-    [LIDER3, "Cheren", 156, 764],
-    [LIDER3, "Hiedra", 157, 765],
-    [LIDER3, "Camus", 154, 766],
-    [LIDER3, "Camila", 153, 767],
-    [LIDER3, "Yakón", 158, 768],
-    [LIDER3, "Gerania", 155, 769],
-    [LIDER3, "Lirio", 159, 770],
-    [LIDER3, "Ciprián", 160, 771],
-    [ALTO3, "Anís", 38, 143, 772, 777],
-    [ALTO3, "Lotto", 39, 144, 774, 779],
-    [ALTO3, "Aza", 40, 145, 773, 778],
-    [ALTO3, "Catleya", 41, 146, 775, 780],
-    ["Campeona", "Iris", 341, 536, 776, 781],
-    ["Rival", "Matís", 161, 162, 163, 166, 167, 168, 368, 369, 370, 378, 379, 380, 588, 589, 590, 684, 685, 686, 693, 694, 695, 696, 697, 698, 701, 702, 703, 794, 795, 796],
-    ["Sabio " + PLASMA2, "Ghechis", 345],
-    ["Sabio " + PLASMA2, "Menek", 347, 497, 584, 704],
-    ["Trío", "Sombrío", 348, 498, 499, 583, 687, 688, 689],
-    ["Científico", "Acromo", 344, 358, 813],
-    ["Entrenador", "N", 5, 6, 782, 783, 784, 785],
-    ["Entrenador", "Cheren", 371, 632, 709, 710, 711],
-    ["Entrenadora", "Bel", 4, 706, 707, 708],
-    ["Entrenador", "Mirto", 582],
-    ["Jefe del Metro", "Fero", 732],
-    ["Jefe del Metro", "Caril", 733]
-  ],
-  medallas: { primera: 24, de: [156, 157, 154, 153, 158, 155, 159, 160], comparten: { 764: 0, 765: 1, 766: 2, 767: 3, 768: 4, 769: 5, 770: 6, 771: 7 }, nombres: ["Base", "Ponzoña", "Élitro", "Voltio", "Temblor", "Jet", "Leyenda", "Ola"] },
-  // Tras la 8.ª medalla cuentan Acromo y Ghechis, y su nivel se queda hasta pasar la liga; contra cada miembro del Alto Mando manda el suyo (Jose, 31/12/2026).
-  // Solo el modo normal: en el Desafío el juego sube los niveles en marcha y no salen en la ROM
-  pasos: [[156], [157], [154], [153], [158], [155], [159], [160], [344, 345], [38, 39, 40, 41], [341]],
-  rom: { especies: "a/0/1/6", movs: "a/0/2/1", pp: 5, nivel: "a/0/1/8", textos: "a/0/0/2", entrenadores: "a/0/9/1", equipos: "a/0/9/2" },
-  mochila: {
-    bolsillos: BOLSILLOS5B,
-    premios: { 0: [0, 310], 2: [393, 109], 1: [502, 48], 3: [550, 64] },
-    editor: { 4: [310, 83] },
-    nombres: { 0: "Objetos", 1: "Medicinas", 2: "MT y MO", 3: "Bayas", 4: "Objetos clave" },
-    clave: 4,
-    mt: 2,
-    maxMt: 1,
-    max: 999,
-    mo: [420, 425],
-    sinMo: [426, 427],
-    sumas: [[25, 99328, 2540], [26, 101888, 1332], [52, 135424, 240]]
-  }
-};
-
-// docs/js/nucleo/juegos/esm.js
-var LIDER4 = "Líder";
-var ALTO4 = "Alto Mando";
-var MARCAS = 8816 * 8;
-var cuatro = (n) => [n, n + 1, n + 2, n + 3];
-var esm_default = {
-  nombre: "Esmeralda",
-  gen: 3,
-  codigos: ["BPE"],
-  partida: {
-    ent: 0,
-    equipo: 4664,
-    mapa: 4100,
-    x: 4096,
-    y: 4098,
-    dinero: 5264,
-    medallas: MARCAS + 2151,
-    medallasMax: 8,
-    liga: MARCAS + 2148,
-    mochila: [5472, 186],
-    cajas: 20484,
-    cajaTam: 2400,
-    nCajas: 14,
-    grupos: GRUPOS_ESM,
-    memoria: { enCombate: 9977, tipo: 143340, rivales: 232394 }
-  },
-  rutas: MAPAS_ESM,
-  salvajes: SALVAJES_ESM,
-  lugares: null,
-  salon: null,
-  vencidos: [MARCAS + 1280, 855],
-  rivales: "gen3",
-  // Números de pret/pokeemerald y nombres de la ROM española. Detrás del primer combate con cada líder van sus revanchas
-  entrenadores: [
-    [LIDER4, "Petra", 265, ...cuatro(770)],
-    [LIDER4, "Marcial", 266, ...cuatro(774)],
-    [LIDER4, "Erico", 267, ...cuatro(778)],
-    [LIDER4, "Candela", 268, ...cuatro(782)],
-    [LIDER4, "Norman", 269, ...cuatro(786)],
-    [LIDER4, "Alana", 270, ...cuatro(790)],
-    [LIDER4, "Vito y Leti", 271, ...cuatro(794)],
-    [LIDER4, "Galano", 272, ...cuatro(798)],
-    [ALTO4, "Sixto", 261],
-    [ALTO4, "Fátima", 262],
-    [ALTO4, "Nívea", 263],
-    [ALTO4, "Dracón", 264],
-    ["Campeón", "Plubio", 335],
-    ["Entrenador", "Máximo", 804],
-    ["Rival", "Bruno", 520, 521, 522, 523, 524, 525, 526, 527, 528, 592, 593, 599, 661, 662, 663],
-    ["Rival", "Aura", 529, 530, 531, 532, 533, 534, 535, 536, 537, 600, 768, 769, 664, 665, 666],
-    ["Rival", "Blasco", 656, 519, 657, 658, 659, 660],
-    ["Jefe del Equipo Magma", "Magno", 601, 602, 734],
-    ["Magma", "Tatiano", 514, 597, 732],
-    ["Jefe del Equipo Aqua", "Aquiles", 34],
-    ["Aqua", "Tolo", 30],
-    ["Aqua", "Silvina", 32, 33]
-  ],
-  // El 32 y siguientes caben porque `insignias` lleva solo las de un juego: ver index.js
-  medallas: { primera: 32, de: [265, 266, 267, 268, 269, 270, 271, 272], comparten: {}, nombres: ["Piedra", "Puño", "Dinamo", "Calor", "Equilibrio", "Pluma", "Mente", "Lluvia"] },
-  pasos: [[265], [266], [267], [268], [269], [270], [271], [272], [261], [262], [263], [264], [335]],
-  rom: { especies: null, movs: null, pp: 4, nivel: null, textos: null, entrenadores: null, equipos: null },
-  mochila: {
-    bolsillos: BOLSILLOS3,
-    premios: { 0: [0, 30], 2: [60, 16], 3: [76, 64], 4: [140, 46] },
-    editor: { 7: [30, 30] },
-    nombres: { 0: "Objetos", 2: "Poké Balls", 3: "MT y MO", 4: "Bayas", 7: "Objetos clave" },
-    clave: 7,
-    mt: 3,
-    maxMt: 99,
-    max: 99,
-    mo: [420, 427],
-    sinMo: [],
-    sumas: null
-  }
-};
-
-// docs/js/nucleo/juegos/index.js
-var JUEGOS = { dp: dp_default, pt: pt_default, hgss: hgss_default, bw: bw_default, b2w2: b2w2_default, esm: esm_default };
-var CONSOLAS = {
-  ds: { id: "ds", nombre: "Nintendo DS", ext: ".nds", codigo: 12, partida: 524288, xy: true },
-  gba: { id: "gba", nombre: "Game Boy Advance", ext: ".gba", codigo: 172, partida: 131072, xy: false }
-};
-var EXTENSIONES = Object.values(CONSOLAS).map((c) => c.ext).join();
+var MEMORIAS = Object.values(JUEGOS).filter((j) => j.gen === 3).map((j) => j.partida.memoria);
 
 // docs/js/nucleo/pk.js
 var ORDEN2 = [
@@ -788,7 +877,7 @@ function leerGeneral(b, base, id, enMemoria = false) {
     g.seg = b[t + 17];
     const suyas = Array.from({ length: P.medallasMax }, (_, i) => bit(b, base + P.medallas + i));
     g.medallas = suyas.reduce((n, v) => n + v, 0);
-    g.insignias = suyas.reduce((n, v, i) => n | v << i, 0);
+    g.insignias = suyas.reduce((n, v, i) => n | v << JUEGOS[id].medallas.primera + i, 0);
     const grupo = b[base + P.mapa];
     g.mapa = P.grupos[grupo] + b[base + P.mapa + 1];
     g.lugar = P.zonas[g.mapa] || 0;
@@ -869,7 +958,7 @@ function elegir(b, ini, tam, pie) {
   return ok(otra) ? otra : -1;
 }
 function detectar(b) {
-  if (b.length >= TAM_PARTIDA3 && b.length < 524288) return juntar3(b).b ? "esm" : null;
+  if (b.length >= TAM_PARTIDA3 && b.length < 524288) return Object.keys(PERFILES).find((id) => PERFILES[id].gen === 3 && juntar3(b, PERFILES[id]).b) || null;
   if (b.length < 524288) return null;
   for (const id of ["pt", "hgss", "dp"]) {
     const f = PERFILES[id].general - 12;
@@ -904,7 +993,7 @@ function analizarPartida(b, idForzado) {
   const P = PERFILES[id];
   let base, baseAlm, motivo;
   if (P.gen === 3) {
-    ({ b, motivo } = juntar3(b));
+    ({ b, motivo } = juntar3(b, P));
     base = 0;
     baseAlm = P.cajas;
   } else ({ base, cajas: baseAlm, motivo } = ubicar(b, id));
@@ -1119,7 +1208,7 @@ var alAzar = () => crypto.getRandomValues(new Uint32Array(1))[0];
 function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
   const P = PERFILES[perfil], H = MOCHILA[perfil]?.premios;
   if (!H) throw new NoSePuede("En este juego todavía no se pueden dar premios.");
-  const g3 = P.gen === 3, g5 = P.gen === 5, junta = g3 && juntar3(original), donde = g3 ? { base: 0, cajas: P.cajas, motivo: junta.motivo } : ubicar(original, perfil);
+  const g3 = P.gen === 3, g5 = P.gen === 5, junta = g3 && juntar3(original, P), donde = g3 ? { base: 0, cajas: P.cajas, motivo: junta.motivo } : ubicar(original, perfil);
   if (donde.motivo) throw new NoSePuede("La partida guardada no se puede leer.");
   const b = g3 ? junta.b : original.slice(), { base, cajas } = donde, t = base + P.ent, TAM_CAJA2 = tamCaja(P.gen), ID = g3 ? 10 : g5 ? 20 : 16;
   const descifrar4 = (b2, o) => descifrar(b2, o, false, P.gen), cifrarPokemon2 = (c, detras, viejo) => cifrarPokemon(c, detras, viejo, P.gen), mezclarDetras2 = (d, pid) => g3 ? d.slice() : mezclarDetras(d, pid);
@@ -1163,6 +1252,7 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
   }
   function firmar(c) {
     if (g3) {
+      c[95] = P.juego;
       c[23] = Array.from({ length: cuantos() }, (_, i) => descifrar4(b, equipo(i))?.[23]).find(Boolean) || 7;
       for (let i = 0; i < 8; i++) p162(c, 104 + i * 2, b[t + i]);
       return b[t + 8] & 1;
@@ -1496,7 +1586,7 @@ function abrirPartida(original, perfil, azar = alAzar, anterior = null) {
       return { lista: this.lista(datos), bolsa: this.bolsa(), dinero: u323(b, oDinero) };
     },
     cerrar() {
-      if (g3) return repartir3(original, b, junta.secciones);
+      if (g3) return repartir3(original, b, junta.secciones, P);
       sumas();
       repetirCajas();
       return b;
@@ -1571,7 +1661,7 @@ var nombreEntrenador = (n, perfil) => {
 var premiables = (perfil) => (JUEGOS[perfil]?.entrenadores || []).map(([cargo, nombre]) => ({ cargo, nombre: `${cargo} ${nombre}` }));
 function ganadosEn(a) {
   const r2 = /* @__PURE__ */ new Set(), v = a.vencidos || [], m = JUEGOS[a.perfil]?.medallas;
-  for (const n of POR_NUMERO[a.perfil]?.keys() || []) if (v[n >> 3] >> (n & 7) & 1) r2.add(n);
+  for (const n of POR_NUMERO[a.perfil]?.keys() || []) if (v[n >> 3] >> (n & 7) & 1 && !JUEGOS[a.perfil].marcaFalsa?.includes(n)) r2.add(n);
   m?.de.forEach((n, i) => {
     if (n && (a.insignias || 0) >>> m.primera + i & 1) r2.add(n);
   });
